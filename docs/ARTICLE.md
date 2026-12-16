@@ -185,7 +185,7 @@ ScanNet++ 10 个房间 × 2 组，每组 8 张，Mac GPU：
 | AnySplat | 1.9 → 2.0 s | 0.9× | 15.3 → 15.6 | 7.9% → 8.0% | — | 9.2 → 7.0 GB |
 | Pi3 | 不支持 | — | — | — | — | — |
 
-* **MapAnything 用 bf16 精度完全不变，快 2.7 倍。** 部署脚本在 Mac GPU 上默认用 bf16（`--precision auto`），CPU 上仍用 fp32。端到端示例里的 24 张照片，重建从 20.8 s 降到 8.7 s。
+* **MapAnything 用 bf16 精度完全不变，快 2.7 倍。** 上表的 ScanNet++ 在它的训练数据里，所以又在没见过的 ETH3D 上补跑了一遍 MapAnything-Apache：室内位姿 AUC@5 97.86 → 97.88，直接测距误差 2.05% → 2.04%，8 张照片 5.6 → 2.2 s。部署脚本在 Mac GPU 上默认用 bf16（`--precision auto`），CPU 上仍用 fp32。端到端示例里的 24 张照片，重建从 20.8 s 降到 8.7 s。
 * DA3 的代码把深度头和位姿解算强制设成 fp32（`autocast(enabled=False)`），实测半精度几乎不提速；AnySplat 的骨干本来就是 bf16。
 * Pi3 跑 bf16 会报错：MPS 上的 SVD 只支持 fp32。
 * 基准里（没开低内存模式）MapAnything 用 bf16 时峰值内存反而高了约 2 GB；部署脚本默认开着低内存模式，实测 bf16 峰值 10.4 GB，和 fp32 一样（见 4.5）。

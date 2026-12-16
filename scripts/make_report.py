@@ -133,6 +133,9 @@ def main():
     if fp32:
         parts += ["\n\n## 2. 速度与半精度（ScanNet++，8 张照片，每个房间 2 组，机器上无其他任务）\n",
                   speed_table(fp32, bf16)]
+    eb = load("dense_n_view_bf16_eth3d")
+    if ("mapanything_apache", 8) in eb:
+        parts += ["\n\n## 2b. MapAnything-Apache 在 ETH3D 上用 bf16（部署默认）\n", accuracy_tables(eb)]
     parts += text_block("3. SpatialLM1.1-Qwen-0.5B · SpatialLM-Testset 107 个场景 · 官方随机采样",
                         RES / "spatiallm" / "eval_full.txt")
     parts += text_block("4. 同上 · 贪心解码", RES / "spatiallm" / "eval_full_greedy.txt")
