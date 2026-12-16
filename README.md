@@ -13,8 +13,10 @@
 ## 主要结论
 
 * **照片 → 米制 3D：MapAnything-Apache**（Apache-2.0，可商用）。ETH3D 室内 8 张照片，量 2 米差约 4 cm；拍整间屋子时房间长宽误差中位 13 cm，层高 5 cm。
+* **让用户拍 20–30 张**：多拍主要是消灭尺度"翻车"。11 个激光房间里，最差的那个 8 张时整体大了 27%，32 张时只差 6%；32 张时所有房间都在 9% 以内。
 * **整条链路在 Mac 上离线跑**：8 张照片 Mac GPU 约 7 s（bf16），纯 CPU 约 23 s。只有 3DGS 渲染需要 NVIDIA GPU，判断放不放得下用不到。
 * **"放得下吗"不能只信 SpatialLM**：它漏认的家具被当成空地，"其实放不下却说放得下"占 31%。加上点云做第二意见、两者一致才回答，能直接回答 76% 的情况，正确率 90%。
+* **拍照默认用 1× 主摄**：对照实验证实 DA3 在 124° 超广角照片上位姿会崩，裁成 85° 就恢复；推荐的 MapAnything 不受影响。
 * **SpatialLM 是 CC-BY-NC**：房间尺寸和障碍物都能直接从点云得到，只有门窗识别还离不开它。
 
 ## 模型与在 Mac 上的状态
@@ -89,6 +91,7 @@ envs/mapa/bin/python scripts/make_report.py           # results/tables.md
 ```bash
 # 1. 照片 → 米制点云（Apache-2.0 权重，可商用）
 envs/mapa/bin/python deploy/recon.py --images ~/Desktop/room_photos --out out/room --model mapanything_apache
+#    Mac GPU 上默认 bf16（--precision auto）：精度不变、快 2.7 倍；要和评测数字逐位对照时加 --precision fp32
 
 # 2. 点云 → 房间结构 + 一张 2.0 × 0.9 × 0.85 m 的沙发靠哪面墙放得下
 envs/spatiallm/bin/python deploy/layout.py --points out/room/points.ply --cameras out/room/cameras.json \

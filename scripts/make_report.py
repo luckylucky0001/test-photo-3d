@@ -96,6 +96,31 @@ def md_block(title, path):
     return [f"\n\n## {title}\n", path.read_text().strip()] if path.exists() else []
 
 
+def arrow(x, y):
+    """'a → b' for a metric-scale error, or a single dash when the model has no metric scale."""
+    if x is None or (isinstance(x, float) and np.isnan(x)):
+        return "—"
+    return f"{fmt(x, True, 2)} → {fmt(y, True, 2)}"
+
+
+def fov_table(full, crop):
+    """ScanNet++ at the native 124-degree FOV vs the same frames center-cropped to 85 degrees."""
+    rows = ["| 模型 | 位姿 AUC@5：124° → 85° | AUC@30 | 射线方向误差（°） | 形状误差 | 直接测距误差 | ETH3D 室内 AUC@5（参照） |",
+            "|---|---|---|---|---|---|---|"]
+    for m in ORDER:
+        if (m, 8) not in crop or (m, 8) not in full:
+            continue
+        a, c = full[(m, 8)]["datasets"]["scannetppv2"], crop[(m, 8)]["datasets"]["scannetppv2"]
+        e = full[(m, 8)]["datasets"].get("eth3d_indoor", {})
+        rows.append(f"| {PRETTY[m]} | {fmt(a['pose_auc_5'])} → **{fmt(c['pose_auc_5'])}** | "
+                    f"{fmt(a['pose_auc_30'])} → {fmt(c['pose_auc_30'])} | "
+                    f"{fmt(a['ray_dirs_err_deg'], d=2)} → {fmt(c['ray_dirs_err_deg'], d=2)} | "
+                    f"{fmt(a['shape_dist_rel_err'], True, 2)} → {fmt(c['shape_dist_rel_err'], True, 2)} | "
+                    f"{arrow(a['metric_dist_rel_err'], c['metric_dist_rel_err'])} | "
+                    f"{fmt(e.get('pose_auc_5'))} |")
+    return "\n".join(rows)
+
+
 def main():
     res = load()
     parts = ["# 完整数据\n",
@@ -122,6 +147,12 @@ def main():
         parts += text_block(f"9. SpatialLM 排查 · 前 50 个场景 · {name}（pred = 种子 0）", RES / "spatiallm" / f"eval_subset50_{name}.txt")
     parts += md_block("10. 房间尺寸 vs 激光扫描（16 张照片）", RES / "room_size" / "table.md")
     parts += md_block("11. 照片张数与整体尺度（8 / 16 / 32 张）", RES / "room_size_views" / "table.md")
+    crop = load("dense_n_view_fov85")
+    if crop:
+        parts += ["\n\n## 12. 视场角对照实验：ScanNet++ 同一批照片中心裁成 85°（8 张，每个房间 5 组）\n",
+                  "同样的房间、同样抽中的照片、同样的 518×336 输入，只把 124° 的原图在原分辨率下居中裁成水平 85°"
+                  "（1752×1168 → 848×565，内参与深度真值同步裁剪）。裁剪也让照片之间的重叠变少。\n",
+                  fov_table(res, crop)]
     (RES / "tables.md").write_text("\n".join(parts) + "\n")
     old_png = RES / "accuracy.png"
     if old_png.exists():

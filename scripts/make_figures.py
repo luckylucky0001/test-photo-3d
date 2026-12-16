@@ -465,6 +465,49 @@ def fig_room_size(theme, prev):
     save(fig, OUT / "room-size-vs-laser", theme, prev)
 
 
+# ---------------------------------------------------------------- field-of-view control experiment
+FOV_TITLE = "把 124° 超广角照片裁成 85°：DA3 回到 ETH3D 的水平，其他模型反而略降"
+
+
+def fig_fov(theme, prev, D, F):
+    t = THEMES[theme]
+    models = [m for m in NAMES if (m, 8) in F and (m, 8) in D]
+    if len(models) < 2:
+        return
+    models.sort(key=lambda m: D[(m, 8)]["datasets"]["scannetppv2"]["pose_auc_5"])
+    fig, axs = fig_axes(t, 1180, 215 + 56 * len(models), ncols=2, left_px=160, top_px=165, bottom_px=40, wspace=0.14)
+    heading(fig, t, FOV_TITLE,
+            "ScanNet++ 10 个房间 × 5 组 × 8 张，同样的照片在原分辨率下居中裁成水平 85°（与 ETH3D 相同），内参与深度真值同步裁剪；\n"
+            "裁剪也让照片之间的重叠变少")
+    legend_keys(fig, t, [("原图 124°", t["s"][0], {"face": t["bg"]}), ("裁成 85°", t["s"][0], {}),
+                         ("同一模型在 ETH3D 室内（85°，参照）", t["s"][1], {"marker": "D"})], y_px=96)
+    panels = [("pose_auc_5", "相机位姿 AUC@5°（越高越好）"), ("ray_dirs_err_deg", "射线方向误差（°，越低越好）")]
+    for ax, (key, title) in zip(axs, panels):
+        panel_title(ax, t, title)
+        for i, m in enumerate(models):
+            a = D[(m, 8)]["datasets"]["scannetppv2"][key]
+            b = F[(m, 8)]["datasets"]["scannetppv2"][key]
+            e = D[(m, 8)]["datasets"][MAIN][key]
+            ax.plot([a, b], [i, i], color=t["grid"], lw=2.5, zorder=2, solid_capstyle="round")
+            ax.plot([e], [i - 0.3], "D", ms=6.5, color=t["s"][1], mec=t["bg"], mew=1.4, zorder=3)
+            dot(ax, t, a, i, t["s"][0], face=t["bg"])
+            dot(ax, t, b, i, t["s"][0])
+            fmt = (lambda v: f"{v:.0f}") if key == "pose_auc_5" else (lambda v: f"{v:.1f}°")
+            ax.annotate(f"{fmt(a)} → {fmt(b)}", (max(a, b), i), xytext=(10, 0), textcoords="offset points",
+                        va="center", fontsize=9, color=t["ink2"])
+        if key == "pose_auc_5":
+            ax.set_xlim(0, 112)
+            ax.set_xticks(range(0, 101, 20))
+        else:
+            hi = max(max(D[(m, 8)]["datasets"]["scannetppv2"][key], F[(m, 8)]["datasets"]["scannetppv2"][key])
+                     for m in models)
+            ax.set_xlim(0, hi * 1.3)
+            ax.xaxis.set_major_formatter(plt.FuncFormatter(lambda x, _: f"{x:g}°"))
+    axs[0].set_yticks(range(len(models)), [NAMES[m] for m in models], fontsize=10, color=t["ink"])
+    axs[0].set_ylim(-0.75, len(models) - 0.4)
+    save(fig, OUT / "fov-crop", theme, prev)
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--preview")
@@ -473,6 +516,7 @@ if __name__ == "__main__":
     D = load_dense()
     S = {p: load_dense(f"dense_n_view_speed_{p}") for p in ("fp32", "bf16")}
     dev = load_device()
+    F = load_dense("dense_n_view_fov85")
     for th in ("light", "dark"):
         fig_accuracy(th, a.preview, D)
         fig_views(th, a.preview, D)
@@ -482,4 +526,5 @@ if __name__ == "__main__":
         fig_spatiallm(th, a.preview)
         fig_fit(th, a.preview)
         fig_room_size(th, a.preview)
+        fig_fov(th, a.preview, D, F)
     print("figures ->", sorted(p.name for p in OUT.glob("*.svg")))

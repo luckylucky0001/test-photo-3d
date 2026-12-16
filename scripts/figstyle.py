@@ -13,6 +13,7 @@ plt.rcParams.update({
     "font.family": ["PingFang SC", "Hiragino Sans GB", "Arial Unicode MS"],
     "svg.fonttype": "path",
     "axes.unicode_minus": False,
+    "svg.hashsalt": "recon-bench",  # deterministic element ids -> regenerating an unchanged figure gives no git diff
 })
 
 THEMES = {

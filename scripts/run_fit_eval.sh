@@ -22,4 +22,6 @@ $PY -W ignore scripts/eval_fit.py --out results/fit_eval/full \
 $PY -W ignore scripts/eval_fit.py --out results/fit_eval/vote50 \
   --variant sample=$O/pred --variant greedy=$O/pred_greedy \
   --variant vote5=$O/pred+$O/pred_seed1+$O/pred_seed2+$O/pred_seed3+$O/pred_seed4
+# point-cloud occupancy as a second opinion (parameters picked on scenes 0-29, scored on the other 77)
+$PY -W ignore scripts/eval_fit_occupancy.py --pred $O/pred_greedy --out results/fit_eval/occupancy
 echo done

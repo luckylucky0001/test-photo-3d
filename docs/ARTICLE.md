@@ -6,11 +6,11 @@
 ## 太长不看
 
 1. **照片 → 米制 3D，选 MapAnything-Apache。** 9 个开源模型里，只有它同时做到位姿准、能直接量：ETH3D 室内 8 张照片，量 2 米的距离平均差约 4 cm（2.1%）。权重是 Apache-2.0，可以商用，而且比它的非商用版本还准。
-2. **拍一整间屋子时，房间长宽误差中位 13 cm（3.7%），层高 5 cm。** 但 11 个真实房间里有 1 个整体尺度偏了 22%，所以空位只比家具长出一点时，不要给硬结论。
+2. **拍一整间屋子（16 张）时，房间长宽误差中位 13 cm（3.7%），层高 5 cm。** 但偶尔整体尺度会偏很多：11 个真实房间里有 1 个偏了 22%，拍到 32 张时它降到 6%，所有房间都在 9% 以内。所以要引导用户拍 20–30 张，并且空位只比家具长出一点时不给硬结论。
 3. **整条链路在 Mac 上离线跑**：8 张照片在 Mac GPU 上约 7 s（bf16，精度不变），纯 CPU 约 23 s，不需要 NVIDIA 显卡。只有逼真的 3DGS 渲染离不开 CUDA，而判断放不放得下用不到它。
 4. **SpatialLM 能把点云变成墙、门、窗和家具框，但它是 CC-BY-NC，不能直接商用。** 床、沙发识别得很好（97%、79%），墙、门、窗比官方报告值低 6–15 个点，原因排查见 4.7。
 5. **"放得下吗"不能只信 SpatialLM。** 它漏认的家具会被当成空地，"其实放不下却说放得下"高达 31%。再用点云本身做第二意见，两者一致才回答：能直接回答 76% 的情况，正确率 90%，其余提示用户确认。
-6. **拍照用 1× 主摄，别用 0.5× 超广角**：在 124° 超广角照片上，DA3 全系的位姿 AUC@5 掉到原来的三成以下，VGGT 掉一半。
+6. **拍照默认用 1× 主摄**：对照实验证实，DA3 在 124° 超广角照片上位姿 AUC@5 只有 7–20，同样的照片裁成 85° 就回到 51–78。推荐的 MapAnything 不受影响，手机的 0.5× 超广角没有测过。
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="figures/architecture-dark.svg">
@@ -117,13 +117,33 @@ ETH3D 室内 7 个场景 × 5 组照片（共 35 组），Mac GPU，fp32：
 
 ### 4.2 一个反直觉的现象：ScanNet++ 上大多数模型突然变差
 
-DA3 全系和 VGGT 在 ScanNet++ 房间上的位姿 AUC@5 只有 7–24，而在 ETH3D 室内是 52–75。查相机参数发现：ScanNet++ 的照片是单反鱼眼去畸变后的 **124° 超广角**，ETH3D 是 85°，手机主摄大约 70°。
+DA3 全系和 VGGT 在 ScanNet++ 房间上的位姿 AUC@5 只有 7–24，而在 ETH3D 室内是 52–75。查相机参数发现：ScanNet++ 的照片是单反鱼眼去畸变后的 **124° 超广角**，ETH3D 是 85°，手机主摄大约 70°。射线方向误差（反映模型对焦距 / 视场角的估计）也对得上：DA3 在 ScanNet++ 上是 5.5–7.6°，在 ETH3D 室内只有 0.8–1.5°。
 
-证据是射线方向误差（反映模型对焦距 / 视场角的估计）：DA3 在 ScanNet++ 上是 5.5–7.6°，在 ETH3D 室内只有 0.8–1.5°；VGGT 1.9° 对 0.8°。也就是说这些模型在超广角照片上**连视场角都估错了**，后面的位姿自然跟着错。
+但两套数据的场景也不一样，光凭这些还不能断定是视场角的锅。所以我做了一个**对照实验**：同样 10 个房间、同样抽中的照片、同样 518×336 的模型输入，只把原图在原分辨率下居中裁成水平 85°（1752×1168 → 848×565），内参和深度真值同步裁剪。
 
-也有模型反过来：Pi3（87.8 对 46.7）和 WorldMirror（70.1 对 53.0）在 ScanNet++ 上反而更好，射线误差也只有 0.2–0.4°，说明它们的训练数据里见过这类超广角照片。MapAnything 在两边都是 97–98，一个原因是 ScanNet++（训练划分）在它的训练数据里。
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="figures/fov-crop-dark.svg">
+  <img src="figures/fov-crop.svg" alt="ScanNet++ 照片从 124° 裁成 85° 前后各模型的位姿精度与射线方向误差" width="100%">
+</picture>
 
-结论：**对手机照片来说，ETH3D 室内的数字更有参考价值**；ScanNet++ 的数字主要提醒一件事，**别用 0.5× 超广角镜头拍**，换个模型结果可能天差地别。
+| 模型 | 位姿 AUC@5：124° → 85° | 10 个房间里回升的 | 射线方向误差 | 同一模型在 ETH3D 室内 |
+|---|---|---|---|---|
+| DA3-Nested | 20.3 → **77.6** | 10 | 5.5° → 0.7° | 71.9 |
+| DA3-Giant | 18.8 → **74.8** | 10 | 5.5° → 0.8° | 74.9 |
+| DA3-Large | 6.6 → **51.4** | 10 | 7.6° → 1.3° | 58.3 |
+| VGGT | 24.2 → 20.2 | 4 | 1.9° → 4.1° | 51.9 |
+| MapAnything-Apache | 98.3 → 94.1 | 0 | 0.1° → 1.3° | 97.9 |
+| Pi3 | 87.8 → 64.0 | 0 | 0.2° → 0.8° | 46.7 |
+| WorldMirror | 70.1 → 51.2 | 1 | 0.4° → 1.2° | 53.0 |
+
+* **DA3：确认是视场角的问题。** 三个 DA3 模型裁剪后 10 个房间全部回升，基本回到各自在 ETH3D 室内的水平（Giant 74.8 对 74.9），射线误差也降到 1° 左右。DA3-Nested 的直接测距误差同时从 7.4% 降到 4.6%。
+* **VGGT：不是视场角的问题。** 裁剪后平均反而从 24 降到 20，10 个房间里 4 升 6 降，单个房间在 1 到 67 之间乱跳。它在 ETH3D 室内也只有 52，在这类房间上本来就不稳。
+* **其余模型裁剪后都下降**：MapAnything-Apache 10 个房间全降（98 → 94，测距误差 0.3% → 1.4%），Pi3 88 → 64，WorldMirror 70 → 51。裁剪让每张照片看到的东西变少、照片之间的重叠也变少，这是裁剪本身的代价。DA3 在付出这个代价之后仍然大幅回升，更说明它的问题出在视场角上。
+* Pi3 和 WorldMirror 在 124° 原图上比在 ETH3D 上还好，可能是训练数据里见过这类相机；MapAnything 的训练数据则明确包含 ScanNet++ 的训练划分，同款相机、同类房间，所以它在 ScanNet++ 上的数字偏乐观。
+
+结论：**对手机照片来说，ETH3D 室内的数字更有参考价值。** 超广角对 DA3 是灾难，对推荐的 MapAnything 没有坏处；但这里的超广角是单反去畸变后的照片，手机的 0.5× 超广角没有测过。所以 App 里默认引导用 1× 主摄更稳妥，以后换模型也不会踩坑。
+
+> 这个实验只能把视野裁小、不能放大，所以它回答的是"同样的照片，视野窄一点会怎样"。"同一个位置用超广角多拍到一些东西"是否对 MapAnything 更好，还需要用手机实拍来验证。
 
 ### 4.3 4 张还是 8 张
 
@@ -375,7 +395,7 @@ ETH3D 的办公室，12 张照片：MapAnything-Apache 重建 9 s，SpatialLM �
 
 ### 6.3 拍照建议（直接写进 App 的引导里）
 
-* **用 1× 主摄，不要切到 0.5× 超广角。** 4.2 节说明，换到超广角后，除 MapAnything 外的模型位姿精度会大跌。
+* **默认用 1× 主摄。** 4.2 的对照实验显示，DA3 在超广角照片上位姿会崩；MapAnything 在 124° 上没问题，但手机的 0.5× 没测过，主摄是更稳妥的默认值。
 * **20–30 张、相邻照片有一半以上重叠**，沿着墙走一圈（4.6：32 张比 16 张少了一个尺度偏 22% 的翻车房间）；或者绕屋子拍一段视频，每隔约 0.5 秒抽一帧。
 * **每个墙角都要拍到，墙和地面、墙和天花板的交线都要入镜。** 层高和墙线靠的就是这些。
 * 避开大面积镜子、玻璃和逆光的窗户。
@@ -413,6 +433,9 @@ scripts/setup.sh                                      # 锁定上游 commit、�
 .tools/bin/python scripts/download_benchmark_data.py  # ~88 GB → data/
 scripts/run_benchmark.sh "8 4"                        # 主评测，断网
 scripts/run_followups.sh                              # SpatialLM 评测 → 摆放可靠性 → 房间尺寸 → 速度/精度 → 端到端示例
+scripts/run_room_views.sh                             # 8 / 16 / 32 张照片的整体尺度（4.6）
+scripts/run_fov_crop.sh                               # 视场角对照实验（4.2）
+scripts/run_device_compare.sh                         # Mac GPU 与纯 CPU（4.5）
 envs/mapa/bin/python scripts/make_figures.py          # 本文所有数据图
 envs/mapa/bin/python scripts/make_diagrams.py         # 架构图与评测流程图
 envs/spatiallm/bin/python scripts/make_showcase_figures.py
@@ -424,7 +447,7 @@ envs/spatiallm/bin/python scripts/make_showcase_figures.py
 
 * 所有表格（每个模型 × 每个数据集 × 4 / 8 张照片、速度、SpatialLM、房间尺寸、摆放检查）：[`results/tables.md`](../results/tables.md)
 * 原始结果，每组照片一行：[`results/dense_n_view/`](../results/dense_n_view)（`<模型>/<张数>v/<数据集>_per_set.jsonl`）
-* SpatialLM 官方评测输出：[`results/spatiallm/`](../results/spatiallm)；摆放检查：[`results/fit_eval/`](../results/fit_eval)；房间尺寸：[`results/room_size/`](../results/room_size)
+* SpatialLM 官方评测输出：[`results/spatiallm/`](../results/spatiallm)；摆放检查：[`results/fit_eval/`](../results/fit_eval)；房间尺寸：[`results/room_size/`](../results/room_size)、[`results/room_size_views/`](../results/room_size_views)
 
 ## 附录 C：数据与致谢
 

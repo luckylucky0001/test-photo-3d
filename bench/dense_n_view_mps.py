@@ -16,6 +16,7 @@ Run:  envs/mapa/bin/python bench/dense_n_view_mps.py --model vggt --num-views 8
 """
 
 import argparse
+import math
 import json
 import os
 import sys
@@ -130,10 +131,45 @@ def pairwise_dist_rel_err(gt, pr, mask, rng, n_pairs=20000, min_dist=0.5):
     return float(np.median(np.abs(dp[keep] - dg[keep]) / dg[keep]))
 
 
+def install_fov_crop(deg):
+    """Controlled field-of-view experiment: center-crop every ScanNet++ view at its *source* resolution
+    (image, rendered depth, intrinsics) to a horizontal FOV of `deg` before the benchmark's usual resize
+    to 518x336. Same scenes, same sampled frames, same model input size -> only the FOV changes.
+    Patched in-process, so it needs --workers 0 (spawned loader workers would re-import the original)."""
+    import mapanything.datasets.wai.scannetpp as snpp
+
+    orig = snpp.load_frame
+    shown = []
+
+    def load_frame_cropped(scene_root, name, *a, **kw):
+        v = orig(scene_root, name, *a, **kw)
+        K = v["intrinsics"].clone()
+        H, W = v["image"].shape[-2:]
+        cw = min(W, int(round(2 * float(K[0, 0]) * math.tan(math.radians(deg / 2)))))
+        ch = min(H, int(round(cw * H / W)))
+        x0 = min(max(int(round(float(K[0, 2]) - cw / 2)), 0), W - cw)
+        y0 = min(max(int(round(float(K[1, 2]) - ch / 2)), 0), H - ch)
+        v["image"] = v["image"][..., y0:y0 + ch, x0:x0 + cw]
+        v["rendered_depth"] = v["rendered_depth"][y0:y0 + ch, x0:x0 + cw]
+        K[0, 2] -= x0
+        K[1, 2] -= y0
+        v["intrinsics"] = K
+        if not shown:
+            hfov = 2 * math.degrees(math.atan(cw / 2 / float(K[0, 0])))
+            print(f"[fov-crop] {W}x{H} -> {cw}x{ch} at ({x0},{y0}), horizontal FOV {hfov:.1f} deg", flush=True)
+            shown.append(1)
+        return v
+
+    snpp.load_frame = load_frame_cropped
+
+
 @torch.no_grad()
 def run(args):
     device = torch.device("mps" if torch.backends.mps.is_available() else "cpu")
     counts = write_scene_lists()
+    if args.fov_crop:
+        install_fov_crop(args.fov_crop)
+        args.workers = 0
     hydra_model, extra, _, is_metric, lic = MODELS[args.model]
 
     with initialize_config_dir(config_dir=str(MAPA / "configs"), version_base=None):
@@ -175,6 +211,7 @@ def run(args):
         "torch": torch.__version__,
         "precision": args.precision,
         "model_load_s": load_s,
+        "fov_crop_deg": args.fov_crop or None,
         "datasets": {},
     }
     peak_mem = 0
@@ -309,4 +346,6 @@ if __name__ == "__main__":
     ap.add_argument("--workers", type=int, default=6)
     ap.add_argument("--precision", default="fp32", choices=["fp32", "bf16"], help="bf16 = torch.autocast on MPS")
     ap.add_argument("--tag", default="", help="results sub-folder suffix (e.g. 'speed')")
+    ap.add_argument("--fov-crop", type=float, default=0,
+                    help="ScanNet++ only: center-crop views to this horizontal FOV in degrees (0 = off); forces --workers 0")
     run(ap.parse_args())
