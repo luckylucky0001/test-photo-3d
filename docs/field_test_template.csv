@@ -1,0 +1,5 @@
+room,long_side_m,short_side_m,ceiling_m,item,item_l_m,item_w_m,item_h_m,fits_in_reality,notes
+living_room,4.62,3.48,2.75,,,,,,卷尺量地面两条边（墙到墙）和层高
+living_room,,,,3人沙发,2.10,0.92,0.85,yes,靠电视对面那面墙
+bedroom,3.60,3.05,2.75,,,,,,
+bedroom,,,,1.8m 双人床,2.10,1.90,0.50,no,

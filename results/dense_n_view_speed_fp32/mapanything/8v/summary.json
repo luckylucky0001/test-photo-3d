@@ -1,0 +1,30 @@
+{
+  "model": "mapanything",
+  "num_views": 8,
+  "weights_license": "CC-BY-NC-4.0",
+  "is_metric": true,
+  "device": "mps",
+  "torch": "2.15.0",
+  "precision": "fp32",
+  "model_load_s": 13.376562118530273,
+  "datasets": {
+    "scannetppv2": {
+      "n_sets": 20,
+      "n_scenes": 10,
+      "pointmaps_abs_rel": 0.008512541640084238,
+      "pointmaps_inlier_thres_103": 0.9770467646420002,
+      "z_depth_abs_rel": 0.0075006160186603665,
+      "z_depth_inlier_thres_103": 0.9682019621133804,
+      "ray_dirs_err_deg": 0.14390716180205346,
+      "pose_ate_rmse": 0.0015554745839156951,
+      "pose_auc_5": 98.5,
+      "pose_auc_30": 99.7202380952381,
+      "metric_scale_abs_rel": 0.001866885736671975,
+      "metric_dist_rel_err": 0.003261911100707948,
+      "shape_dist_rel_err": 0.002497746841982007,
+      "latency_s": 5.387866175174713,
+      "latency_s_median": 5.3447253704071045
+    }
+  },
+  "peak_mps_driver_mem_gb": 10.899308544
+}

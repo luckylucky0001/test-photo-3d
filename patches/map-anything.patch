@@ -1,0 +1,30 @@
+diff --git a/mapanything/utils/geometry.py b/mapanything/utils/geometry.py
+index dbef72e..c2d6785 100644
+--- a/mapanything/utils/geometry.py
++++ b/mapanything/utils/geometry.py
+@@ -412,8 +412,10 @@ def recover_pinhole_intrinsics_from_ray_directions(
+         b_x = x_flat.unsqueeze(2)  # [B, N, 1]
+ 
+         # Compute A^T A and A^T b for each batch
+-        ATA_x = torch.bmm(A_x.transpose(1, 2), A_x)  # [B, 2, 2]
+-        ATb_x = torch.bmm(A_x.transpose(1, 2), b_x)  # [B, 2, 1]
++        # sums of products instead of torch.bmm: bmm with this shape ([B,2,N]x[B,N,2], N~3k)
++        # hangs on Apple MPS (torch 2.15 / macOS 27); mathematically identical
++        ATA_x = (A_x.unsqueeze(3) * A_x.unsqueeze(2)).sum(1)  # [B, 2, 2]
++        ATb_x = (A_x * b_x).sum(1).unsqueeze(2)  # [B, 2, 1]
+ 
+         # Solve the system for each batch
+         solution_x = torch.linalg.solve(ATA_x, ATb_x).squeeze(2)  # [B, 2]
+@@ -423,8 +425,10 @@ def recover_pinhole_intrinsics_from_ray_directions(
+         A_y = torch.stack([ones, ratio_y], dim=2)  # [B, N, 2]
+         b_y = y_flat.unsqueeze(2)  # [B, N, 1]
+ 
+-        ATA_y = torch.bmm(A_y.transpose(1, 2), A_y)  # [B, 2, 2]
+-        ATb_y = torch.bmm(A_y.transpose(1, 2), b_y)  # [B, 2, 1]
++        # sums of products instead of torch.bmm: bmm with this shape ([B,2,N]x[B,N,2], N~3k)
++        # hangs on Apple MPS (torch 2.15 / macOS 27); mathematically identical
++        ATA_y = (A_y.unsqueeze(3) * A_y.unsqueeze(2)).sum(1)  # [B, 2, 2]
++        ATb_y = (A_y * b_y).sum(1).unsqueeze(2)  # [B, 2, 1]
+ 
+         solution_y = torch.linalg.solve(ATA_y, ATb_y).squeeze(2)  # [B, 2]
+         cy, fy = solution_y[:, 0], solution_y[:, 1]

@@ -1,0 +1,29 @@
+{
+ "source": "third_party/SpatialLM/README.md @ 8913c44, 'Zero-shot Detection on Videos', SpatialLM1.1-Qwen-0.5B column",
+ "metric": "F1 @ 0.25 IoU",
+ "f1_025": {
+  "wall": 0.682,
+  "door": 0.474,
+  "window": 0.514,
+  "curtain": 0.37,
+  "nightstand": 0.67,
+  "chandelier": 0.368,
+  "wardrobe": 0.396,
+  "bed": 0.9520000000000001,
+  "sofa": 0.691,
+  "chair": 0.32299999999999995,
+  "cabinet": 0.11199999999999999,
+  "dining table": 0.242,
+  "plants": 0.263,
+  "tv cabinet": 0.273,
+  "coffee table": 0.649,
+  "side table": 0.09699999999999999,
+  "air conditioner": 0.24,
+  "dresser": 0.467,
+  "stool": 0.308,
+  "refrigerator": 0.16699999999999998,
+  "painting": 0.382,
+  "carpet": 0.24100000000000002,
+  "tv": 0.18
+ }
+}

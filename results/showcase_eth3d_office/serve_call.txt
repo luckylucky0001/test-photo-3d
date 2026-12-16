@@ -1,0 +1,9 @@
+200 5.295197s
+Archive:  results/showcase_eth3d_office/serve_reconstruction.zip
+  Length      Date    Time    Name
+---------  ---------- -----   ----
+  7326855  12-17-2026 04:37   points.ply
+     2387  12-17-2026 04:37   cameras.json
+      116  12-17-2026 04:37   meta.json
+---------                     -------
+  7329358                     3 files

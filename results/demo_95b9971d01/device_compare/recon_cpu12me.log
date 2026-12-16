@@ -1,0 +1,46 @@
+Using cache found in ~/.cache/torch/hub/facebookresearch_dinov2_main
+Loading pretrained dinov2_vitg14 from torch hub
+Non-CUDA device detected. Using conservative default minibatch size of 1 for memory efficient dense prediction head inference.
+Non-CUDA device detected. Using conservative default minibatch size of 1 for memory efficient dense prediction head inference.
+{
+ "model": "mapanything_apache",
+ "weights_license": "Apache-2.0",
+ "metric_scale": true,
+ "units": "metres",
+ "precision": "fp32",
+ "device": "cpu",
+ "num_images": 8,
+ "model_load_s": 10.2,
+ "inference_s": 14.05,
+ "inference_s_all_runs": [
+  14.21,
+  14.05
+ ],
+ "torch_threads": 12,
+ "mem_efficient": true,
+ "peak_mem_gb": 10.36,
+ "num_points": 369501,
+ "bbox_extent": [
+  3.7760000228881836,
+  2.3989999294281006,
+  3.8380000591278076
+ ]
+}
+       43.67 real       140.87 user         5.78 sys
+         10364846080  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+              600115  page reclaims
+              299978  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+                3622  voluntary context switches
+              351334  involuntary context switches
+       1105817731086  instructions retired
+        565525927452  cycles elapsed
+          8797183488  peak memory footprint

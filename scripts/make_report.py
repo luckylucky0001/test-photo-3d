@@ -1,0 +1,133 @@
+"""Collect every results/**/summary.json into one markdown file of full tables (results/tables.md).
+
+The charts for the article are made by scripts/make_figures.py; this file is the raw-number appendix."""
+
+import json
+from pathlib import Path
+
+import numpy as np
+
+ROOT = Path(__file__).resolve().parents[1]
+RES = ROOT / "results"
+ORDER = ["mapanything", "mapanything_apache", "da3_nested", "da3_giant", "da3_large", "vggt", "pi3", "worldmirror",
+         "anysplat"]
+PRETTY = {
+    "mapanything": "MapAnything",
+    "mapanything_apache": "MapAnything-Apache",
+    "da3_nested": "DA3-Nested-Giant-Large-1.1",
+    "da3_giant": "DA3-Giant-1.1",
+    "da3_large": "DA3-Large-1.1",
+    "vggt": "VGGT-1B",
+    "pi3": "Pi3",
+    "worldmirror": "WorldMirror",
+    "anysplat": "AnySplat",
+}
+DS = {"eth3d_indoor": "ETH3D 室内（7 个场景）", "eth3d_outdoor": "ETH3D 室外（6 个场景）",
+      "eth3d": "ETH3D 全部（13 个场景）", "scannetppv2": "ScanNet++ v2 真实房间（10 个，124° 超广角）"}
+
+
+def load(sub="dense_n_view"):
+    from make_figures import add_subsets  # same indoor/outdoor split as the charts
+
+    out = {}
+    for f in sorted((RES / sub).glob("*/*v/summary.json")):
+        s = json.loads(f.read_text())
+        add_subsets(s, f.parent)
+        out[(s["model"], s["num_views"])] = s
+    return out
+
+
+def fmt(x, pct=False, d=1):
+    if x is None or (isinstance(x, float) and np.isnan(x)):
+        return "—"
+    return f"{x * 100:.{d}f}%" if pct else f"{x:.{d}f}"
+
+
+def accuracy_tables(res):
+    lines = []
+    views = sorted({n for _, n in res})
+    for n in sorted(views, reverse=True):
+        for ds in DS:
+            rows = [(m, res[(m, n)]) for m in ORDER if (m, n) in res and ds in res[(m, n)]["datasets"]]
+            if not rows:
+                continue
+            lines.append(f"\n#### {DS[ds]} · {n} 张照片 · {rows[0][1]['datasets'][ds]['n_sets']} 组\n")
+            lines.append("| 模型 | 权重许可 | 米制 | 位姿 AUC@5 ↑ | 位姿 AUC@30 ↑ | 点图相对误差 ↓ | "
+                         "深度相对误差 ↓ | 尺度误差 ↓ | **直接测距误差** ↓ | 形状误差 ↓ | 射线误差 ↓ | 延迟中位数 |")
+            lines.append("|---|---|---|---|---|---|---|---|---|---|---|---|")
+            for m, s in rows:
+                d = s["datasets"][ds]
+                lines.append(
+                    f"| {PRETTY[m]} | {s['weights_license']} | {'✅' if s['is_metric'] else '—'} "
+                    f"| {fmt(d['pose_auc_5'])} | {fmt(d['pose_auc_30'])} | {fmt(d['pointmaps_abs_rel'], True)} "
+                    f"| {fmt(d['z_depth_abs_rel'], True)} | {fmt(d['metric_scale_abs_rel'], True)} "
+                    f"| {fmt(d['metric_dist_rel_err'], True)} | {fmt(d['shape_dist_rel_err'], True)} "
+                    f"| {fmt(d['ray_dirs_err_deg'], d=2)}° | {fmt(d['latency_s_median'], d=2)} s |"
+                )
+    return "\n".join(lines)
+
+
+def speed_table(fp32, bf16):
+    lines = ["| 模型 | fp32 秒 / 8 张 | bf16 秒 / 8 张 | 加速 | fp32 峰值显存 (GB) | bf16 峰值显存 (GB) | "
+             "ΔAUC@5（bf16−fp32） | Δ点图误差（bf16−fp32） |", "|---|---|---|---|---|---|---|---|"]
+    for m in ORDER:
+        a, b = fp32.get((m, 8)), bf16.get((m, 8))
+        if not a:
+            continue
+        da = a["datasets"]["scannetppv2"]
+        la = da["latency_s_median"]
+        if b:
+            db = b["datasets"]["scannetppv2"]
+            lb = db["latency_s_median"]
+            lines.append(f"| {PRETTY[m]} | {la:.2f} | {lb:.2f} | {la / lb:.2f}× | {a['peak_mps_driver_mem_gb']:.1f} "
+                         f"| {b['peak_mps_driver_mem_gb']:.1f} "
+                         f"| {db['pose_auc_5'] - da['pose_auc_5']:+.1f} "
+                         f"| {(db['pointmaps_abs_rel'] - da['pointmaps_abs_rel']) * 100:+.2f} pt |")
+        else:
+            lines.append(f"| {PRETTY[m]} | {la:.2f} | — | — | {a['peak_mps_driver_mem_gb']:.1f} | — | — | — |")
+    return "\n".join(lines)
+
+
+def text_block(title, path):
+    return [f"\n\n## {title}\n", "```", path.read_text().strip(), "```"] if path.exists() else []
+
+
+def md_block(title, path):
+    return [f"\n\n## {title}\n", path.read_text().strip()] if path.exists() else []
+
+
+def main():
+    res = load()
+    parts = ["# 完整数据\n",
+             "由 `scripts/make_report.py` 从 `results/` 下的 summary.json 自动生成。图表与解读见 "
+             "[docs/ARTICLE.md](../docs/ARTICLE.md)。\n",
+             "## 1. 稠密多视角几何（MapAnything 基准协议，Apple M6，MPS，fp32）\n",
+             "ETH3D 室内 = delivery_area、kicker、office、pipes、relief、relief_2、terrains（按照片判定）。\n",
+             accuracy_tables(res)]
+    fp32, bf16 = load("dense_n_view_speed_fp32"), load("dense_n_view_speed_bf16")
+    if fp32:
+        parts += ["\n\n## 2. 速度与半精度（ScanNet++，8 张照片，每个房间 2 组，机器上无其他任务）\n",
+                  speed_table(fp32, bf16)]
+    parts += text_block("3. SpatialLM1.1-Qwen-0.5B · SpatialLM-Testset 107 个场景 · 官方随机采样",
+                        RES / "spatiallm" / "eval_full.txt")
+    parts += text_block("4. 同上 · 贪心解码", RES / "spatiallm" / "eval_full_greedy.txt")
+    parts += md_block("5. “放得下吗”与人工布局的一致性（107 个场景）", RES / "fit_eval" / "full" / "table.md")
+    parts += md_block("6. 同上 · 前 50 个场景，比较随机采样、贪心与 5 次投票", RES / "fit_eval" / "vote50" / "table.md")
+    parts += md_block("7. 障碍物来源：SpatialLM 家具框 / 点云占地 / 两者一致才回答（后 77 个场景，参数在前 30 个上选定）",
+                      RES / "fit_eval" / "occupancy" / "table.md")
+    for name, title in (("pred", "随机采样"), ("pred_greedy", "贪心 · Mac GPU bf16"),
+                        ("pred_greedy_cpu_fp32", "贪心 · CPU fp32"), ("pred_greedy_flip", "贪心 · 稀疏卷积核镜像（对照：方向错了会怎样）")):
+        parts += text_block(f"8. SpatialLM 排查 · 前 30 个场景 · {title}", RES / "spatiallm" / f"eval_subset30_{name}.txt")
+    for name in ("pred", "pred_seed1", "pred_seed2", "pred_seed3", "pred_greedy"):
+        parts += text_block(f"9. SpatialLM 排查 · 前 50 个场景 · {name}（pred = 种子 0）", RES / "spatiallm" / f"eval_subset50_{name}.txt")
+    parts += md_block("10. 房间尺寸 vs 激光扫描（16 张照片）", RES / "room_size" / "table.md")
+    parts += md_block("11. 照片张数与整体尺度（8 / 16 / 32 张）", RES / "room_size_views" / "table.md")
+    (RES / "tables.md").write_text("\n".join(parts) + "\n")
+    old_png = RES / "accuracy.png"
+    if old_png.exists():
+        old_png.unlink()
+    print((RES / "tables.md").read_text())
+
+
+if __name__ == "__main__":
+    main()

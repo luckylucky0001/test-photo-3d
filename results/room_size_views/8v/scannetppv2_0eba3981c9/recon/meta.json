@@ -1,0 +1,23 @@
+{
+ "model": "mapanything_apache",
+ "weights_license": "Apache-2.0",
+ "metric_scale": true,
+ "units": "metres",
+ "precision": "fp32",
+ "device": "mps",
+ "num_images": 8,
+ "model_load_s": 9.7,
+ "inference_s": 5.77,
+ "inference_s_all_runs": [
+  5.77
+ ],
+ "torch_threads": 2,
+ "mem_efficient": true,
+ "peak_mem_gb": 10.37,
+ "num_points": 684859,
+ "bbox_extent": [
+  7.784999847412109,
+  4.191999912261963,
+  8.479999542236328
+ ]
+}

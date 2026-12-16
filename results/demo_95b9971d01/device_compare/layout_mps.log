@@ -1,0 +1,86 @@
+The attention mask and the pad token id were not set. As a consequence, you may observe unexpected behavior. Please pass your input's `attention_mask` to obtain reliable results.
+Setting `pad_token_id` to `eos_token_id`:None for open-end generation.
+The attention mask is not set and cannot be inferred from input because pad token is same as eos token. As a consequence, you may observe unexpected behavior. Please pass your input's `attention_mask` to obtain reliable results.
+{
+ "room_extent_m": [
+  2.3,
+  3.575
+ ],
+ "ceiling_height_m": 2.36,
+ "timing": {
+  "device": "mps:0",
+  "model_load_s": 2.8,
+  "layout_s": 7.0,
+  "torch_threads": 2,
+  "new_tokens": 252,
+  "input_points": 66074,
+  "tokens_per_s": 35.9,
+  "peak_mem_gb": 4.32
+ },
+ "fit_check": {
+  "item_LxWxH_m": [
+   2.0,
+   0.9,
+   0.85
+  ],
+  "clearance_m": 0.05,
+  "walls": [
+   {
+    "wall_id": 0,
+    "wall_length_m": 2.3,
+    "longest_free_run_m": 0.177,
+    "fits": false
+   },
+   {
+    "wall_id": 1,
+    "wall_length_m": 3.375,
+    "longest_free_run_m": 0.026,
+    "fits": false
+   },
+   {
+    "wall_id": 2,
+    "wall_length_m": 3.575,
+    "longest_free_run_m": 0.026,
+    "fits": false
+   },
+   {
+    "wall_id": 3,
+    "wall_length_m": 0.5,
+    "longest_free_run_m": 0.177,
+    "fits": false
+   },
+   {
+    "wall_id": 4,
+    "wall_length_m": 0.2,
+    "longest_free_run_m": 0.002,
+    "fits": false
+   },
+   {
+    "wall_id": 5,
+    "wall_length_m": 1.8,
+    "longest_free_run_m": 0.0,
+    "fits": false
+   }
+  ],
+  "any_wall_fits": false
+ }
+}
+6 walls, 2 openings, 1 objects -> results/demo_95b9971d01/device_compare/layout_mps/summary.json
+       16.10 real         9.80 user         8.52 sys
+          4318855168  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+              166360  page reclaims
+              163558  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+                6096  voluntary context switches
+              215829  involuntary context switches
+        173438070486  instructions retired
+         74208497607  cycles elapsed
+          4724493072  peak memory footprint

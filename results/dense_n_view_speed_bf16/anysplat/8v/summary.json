@@ -1,0 +1,30 @@
+{
+  "model": "anysplat",
+  "num_views": 8,
+  "weights_license": "MIT",
+  "is_metric": false,
+  "device": "mps",
+  "torch": "2.15.0",
+  "precision": "bf16",
+  "model_load_s": 12.237156867980957,
+  "datasets": {
+    "scannetppv2": {
+      "n_sets": 20,
+      "n_scenes": 10,
+      "pointmaps_abs_rel": 0.17647293091285973,
+      "pointmaps_inlier_thres_103": 0.24279236529797005,
+      "z_depth_abs_rel": 0.13067150437273084,
+      "z_depth_inlier_thres_103": 0.1783833000577033,
+      "ray_dirs_err_deg": 2.0425292283296583,
+      "pose_ate_rmse": 0.05324666834220747,
+      "pose_auc_5": 15.607142857142856,
+      "pose_auc_30": 73.41071428571426,
+      "metric_scale_abs_rel": null,
+      "metric_dist_rel_err": null,
+      "shape_dist_rel_err": 0.07966972272843123,
+      "latency_s": 2.0161463260650634,
+      "latency_s_median": 2.0041013956069946
+    }
+  },
+  "peak_mps_driver_mem_gb": 7.031554048
+}

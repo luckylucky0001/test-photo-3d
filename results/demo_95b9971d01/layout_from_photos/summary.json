@@ -1,0 +1,243 @@
+{
+ "room_extent_m": [
+  2.4,
+  3.575
+ ],
+ "ceiling_height_m": 2.36,
+ "walls": [
+  {
+   "id": 0,
+   "a": [
+    -1.2365943291263108,
+    -0.9777110283490771
+   ],
+   "b": [
+    1.1634056708736893,
+    -0.9777110283490771
+   ],
+   "length_m": 2.4,
+   "height_m": 2.36
+  },
+  {
+   "id": 1,
+   "a": [
+    -1.2365943291263108,
+    -0.9777110283490771
+   ],
+   "b": [
+    -1.2365943291263108,
+    2.597288971650923
+   ],
+   "length_m": 3.575,
+   "height_m": 2.36
+  },
+  {
+   "id": 2,
+   "a": [
+    1.1634056708736893,
+    -0.9777110283490771
+   ],
+   "b": [
+    1.1634056708736893,
+    2.597288971650923
+   ],
+   "length_m": 3.575,
+   "height_m": 2.36
+  },
+  {
+   "id": 3,
+   "a": [
+    -1.2365943291263108,
+    2.597288971650923
+   ],
+   "b": [
+    1.1634056708736893,
+    2.597288971650923
+   ],
+   "length_m": 2.4,
+   "height_m": 2.36
+  }
+ ],
+ "openings": [
+  {
+   "type": "door",
+   "wall_id": 1,
+   "center": [
+    -1.2365943291263108,
+    1.3472889716509229,
+    1.1869406805387797
+   ],
+   "width_m": 1.0,
+   "height_m": 2.36
+  },
+  {
+   "type": "window",
+   "wall_id": 1,
+   "center": [
+    -1.2365943291263108,
+    -0.502711028349077,
+    1.5869406805387798
+   ],
+   "width_m": 0.68,
+   "height_m": 1.18
+  }
+ ],
+ "objects": [
+  {
+   "class": "chair",
+   "center": [
+    -0.9365943291263109,
+    0.572288971650923,
+    0.4119406805387797
+   ],
+   "size_m": [
+    0.531,
+    0.609,
+    0.812
+   ],
+   "yaw_rad": -1.5708000000000002
+  },
+  {
+   "class": "cupboard",
+   "center": [
+    0.8384056708736891,
+    0.822288971650923,
+    1.1869406805387797
+   ],
+   "size_m": [
+    3.531,
+    0.672,
+    2.359
+   ],
+   "yaw_rad": -1.5708000000000002
+  }
+ ],
+ "timing": {
+  "device": "mps:0",
+  "decode": "greedy -> sample(seed 0) after a repetition loop",
+  "model_load_s": 2.7,
+  "layout_s": 8.5,
+  "torch_threads": 2,
+  "new_tokens": 573,
+  "input_points": 91053,
+  "tokens_per_s": 67.6,
+  "peak_mem_gb": 4.35
+ },
+ "fit_verdict": "does_not_fit",
+ "fit_check": {
+  "item_LxWxH_m": [
+   2.0,
+   0.9,
+   0.85
+  ],
+  "clearance_m": 0.05,
+  "walls": [
+   {
+    "wall_id": 0,
+    "wall_length_m": 2.4,
+    "longest_free_run_m": 1.719,
+    "fits": false,
+    "blocked_by": [
+     "object:cupboard",
+     "wall"
+    ],
+    "place_at_m": null
+   },
+   {
+    "wall_id": 1,
+    "wall_length_m": 3.575,
+    "longest_free_run_m": 1.264,
+    "fits": false,
+    "blocked_by": [
+     "door_swing",
+     "object:chair",
+     "wall"
+    ],
+    "place_at_m": null
+   },
+   {
+    "wall_id": 2,
+    "wall_length_m": 3.575,
+    "longest_free_run_m": 0.014,
+    "fits": false,
+    "blocked_by": [
+     "object:cupboard",
+     "wall"
+    ],
+    "place_at_m": null
+   },
+   {
+    "wall_id": 3,
+    "wall_length_m": 2.4,
+    "longest_free_run_m": 0.839,
+    "fits": false,
+    "blocked_by": [
+     "door_swing",
+     "object:cupboard",
+     "wall"
+    ],
+    "place_at_m": null
+   }
+  ],
+  "any_wall_fits": false,
+  "max_free_run_m": 1.719
+ },
+ "fit_check_point_cloud": {
+  "item_LxWxH_m": [
+   2.0,
+   0.9,
+   0.85
+  ],
+  "clearance_m": 0.05,
+  "walls": [
+   {
+    "wall_id": 0,
+    "wall_length_m": 2.4,
+    "longest_free_run_m": 0.9,
+    "fits": false,
+    "blocked_by": [
+     "occupied",
+     "wall"
+    ],
+    "place_at_m": null
+   },
+   {
+    "wall_id": 1,
+    "wall_length_m": 3.575,
+    "longest_free_run_m": 0.563,
+    "fits": false,
+    "blocked_by": [
+     "door_swing",
+     "occupied",
+     "wall"
+    ],
+    "place_at_m": null
+   },
+   {
+    "wall_id": 2,
+    "wall_length_m": 3.575,
+    "longest_free_run_m": 0.3,
+    "fits": false,
+    "blocked_by": [
+     "occupied",
+     "wall"
+    ],
+    "place_at_m": null
+   },
+   {
+    "wall_id": 3,
+    "wall_length_m": 2.4,
+    "longest_free_run_m": 0.841,
+    "fits": false,
+    "blocked_by": [
+     "door_swing",
+     "occupied",
+     "wall"
+    ],
+    "place_at_m": null
+   }
+  ],
+  "any_wall_fits": false,
+  "max_free_run_m": 0.9
+ }
+}

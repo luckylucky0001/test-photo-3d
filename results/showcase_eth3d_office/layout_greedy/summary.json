@@ -1,0 +1,194 @@
+{
+ "room_extent_m": [
+  3.375,
+  4.525
+ ],
+ "ceiling_height_m": 4.1,
+ "walls": [
+  {
+   "id": 0,
+   "a": [
+    -1.8503112776337063,
+    -1.1793600050867068
+   ],
+   "b": [
+    1.5246887223662937,
+    -1.1793600050867068
+   ],
+   "length_m": 3.375,
+   "height_m": 4.1
+  },
+  {
+   "id": 1,
+   "a": [
+    -1.8503112776337063,
+    -1.1793600050867068
+   ],
+   "b": [
+    -1.8503112776337063,
+    3.3456399949132933
+   ],
+   "length_m": 4.525,
+   "height_m": 4.1
+  },
+  {
+   "id": 2,
+   "a": [
+    1.5246887223662937,
+    -1.1793600050867068
+   ],
+   "b": [
+    1.5246887223662937,
+    3.3456399949132933
+   ],
+   "length_m": 4.525,
+   "height_m": 4.1
+  },
+  {
+   "id": 3,
+   "a": [
+    -1.8503112776337063,
+    3.3456399949132933
+   ],
+   "b": [
+    1.5246887223662937,
+    3.3456399949132933
+   ],
+   "length_m": 3.375,
+   "height_m": 4.1
+  }
+ ],
+ "openings": [
+  {
+   "type": "door",
+   "wall_id": 0,
+   "center": [
+    -0.8503112776337063,
+    -1.1793600050867068,
+    1.3633523479323482
+   ],
+   "width_m": 1.1,
+   "height_m": 2.62
+  },
+  {
+   "type": "window",
+   "wall_id": 3,
+   "center": [
+    -0.17531127763370624,
+    3.3456399949132933,
+    2.238352347932348
+   ],
+   "width_m": 1.98,
+   "height_m": 2.16
+  }
+ ],
+ "objects": [
+  {
+   "class": "desk",
+   "center": [
+    -0.17531127763370624,
+    1.8456399949132931,
+    0.6883523479323482
+   ],
+   "size_m": [
+    2.203,
+    1.969,
+    1.281
+   ],
+   "yaw_rad": -1.5708000000000002
+  },
+  {
+   "class": "curtain",
+   "center": [
+    1.1246887223662938,
+    3.2456399949132937,
+    1.9883523479323482
+   ],
+   "size_m": [
+    0.797,
+    0.172,
+    3.875
+   ],
+   "yaw_rad": -3.1416
+  },
+  {
+   "class": "curtain",
+   "center": [
+    -1.5003112776337062,
+    3.2456399949132937,
+    1.9883523479323482
+   ],
+   "size_m": [
+    0.797,
+    0.172,
+    3.875
+   ],
+   "yaw_rad": -3.1416
+  }
+ ],
+ "timing": {
+  "device": "mps:0",
+  "model_load_s": 2.6,
+  "layout_s": 5.2,
+  "torch_threads": 2,
+  "new_tokens": 265,
+  "input_points": 195897,
+  "tokens_per_s": 51.0,
+  "peak_mem_gb": 5.76
+ },
+ "fit_check": {
+  "item_LxWxH_m": [
+   1.2,
+   0.6,
+   0.75
+  ],
+  "clearance_m": 0.05,
+  "walls": [
+   {
+    "wall_id": 0,
+    "wall_length_m": 3.375,
+    "longest_free_run_m": 1.805,
+    "fits": true,
+    "blocked_by": [
+     "door_swing",
+     "wall"
+    ],
+    "place_at_m": 2.453
+   },
+   {
+    "wall_id": 1,
+    "wall_length_m": 4.525,
+    "longest_free_run_m": 3.905,
+    "fits": true,
+    "blocked_by": [
+     "door_swing",
+     "wall"
+    ],
+    "place_at_m": 2.552
+   },
+   {
+    "wall_id": 2,
+    "wall_length_m": 4.525,
+    "longest_free_run_m": 4.485,
+    "fits": true,
+    "blocked_by": [
+     "wall"
+    ],
+    "place_at_m": 2.263
+   },
+   {
+    "wall_id": 3,
+    "wall_length_m": 3.375,
+    "longest_free_run_m": 0.695,
+    "fits": false,
+    "blocked_by": [
+     "object:desk",
+     "wall"
+    ],
+    "place_at_m": null
+   }
+  ],
+  "any_wall_fits": true,
+  "max_free_run_m": 4.485
+ }
+}

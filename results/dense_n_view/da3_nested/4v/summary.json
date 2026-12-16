@@ -1,0 +1,47 @@
+{
+  "model": "da3_nested",
+  "num_views": 4,
+  "weights_license": "CC-BY-NC-4.0",
+  "is_metric": true,
+  "device": "mps",
+  "torch": "2.15.0",
+  "precision": "fp32",
+  "model_load_s": 9.248372793197632,
+  "datasets": {
+    "eth3d": {
+      "n_sets": 65,
+      "n_scenes": 13,
+      "pointmaps_abs_rel": 0.06608998283134916,
+      "pointmaps_inlier_thres_103": 0.7536598333743594,
+      "z_depth_abs_rel": 0.04446583849539121,
+      "z_depth_inlier_thres_103": 0.7138889786506997,
+      "ray_dirs_err_deg": 0.8113778430681963,
+      "pose_ate_rmse": 0.017301118554299423,
+      "pose_auc_5": 78.87179487179486,
+      "pose_auc_30": 93.65811965811966,
+      "metric_scale_abs_rel": 0.11299724544470127,
+      "metric_dist_rel_err": 0.1019271325176725,
+      "shape_dist_rel_err": 0.033342582882883456,
+      "latency_s": 3.214054481799786,
+      "latency_s_median": 3.1137888431549072
+    },
+    "scannetppv2": {
+      "n_sets": 50,
+      "n_scenes": 10,
+      "pointmaps_abs_rel": 0.1383224027696997,
+      "pointmaps_inlier_thres_103": 0.30897387117438485,
+      "z_depth_abs_rel": 0.12514429568313062,
+      "z_depth_inlier_thres_103": 0.1341319645780277,
+      "ray_dirs_err_deg": 5.34344358921051,
+      "pose_ate_rmse": 0.04527912237366609,
+      "pose_auc_5": 19.733333333333334,
+      "pose_auc_30": 75.45555555555555,
+      "metric_scale_abs_rel": 0.05377647824352607,
+      "metric_dist_rel_err": 0.07411971315741539,
+      "shape_dist_rel_err": 0.056874771043658255,
+      "latency_s": 2.800648078918457,
+      "latency_s_median": 2.794983744621277
+    }
+  },
+  "peak_mps_driver_mem_gb": 12.027379712
+}

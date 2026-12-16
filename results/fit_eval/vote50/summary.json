@@ -1,0 +1,250 @@
+{
+ "n_scenes": 50,
+ "items": {
+  "sofa_3seat": [
+   2.0,
+   0.9,
+   0.85
+  ],
+  "double_bed": [
+   1.8,
+   2.1,
+   0.5
+  ],
+  "wardrobe": [
+   1.2,
+   0.6,
+   2.0
+  ],
+  "desk": [
+   1.2,
+   0.6,
+   0.75
+  ],
+  "bookcase": [
+   0.8,
+   0.35,
+   1.8
+  ]
+ },
+ "variants": {
+  "sample": {
+   "runs": 1,
+   "n_failed": 0,
+   "floor_area_rel_err_median": 0.09222566912960001,
+   "ceiling_abs_err_m_median": 0.13999999999999968,
+   "items": {
+    "sofa_3seat": {
+     "accuracy": 0.64,
+     "gt_fits_rate": 0.42,
+     "majority_baseline": 0.5800000000000001,
+     "balanced_accuracy": 0.6436781609195402,
+     "false_fit": 11,
+     "gt_not_fit": 29,
+     "missed_fit": 7,
+     "gt_fit": 21,
+     "free_run_abs_err_m_median": 0.5270000000000001
+    },
+    "double_bed": {
+     "accuracy": 0.82,
+     "gt_fits_rate": 0.14,
+     "majority_baseline": 0.86,
+     "balanced_accuracy": 0.7757475083056479,
+     "false_fit": 7,
+     "gt_not_fit": 43,
+     "missed_fit": 2,
+     "gt_fit": 7,
+     "free_run_abs_err_m_median": 0.323
+    },
+    "wardrobe": {
+     "accuracy": 0.86,
+     "gt_fits_rate": 0.86,
+     "majority_baseline": 0.86,
+     "balanced_accuracy": 0.7990033222591362,
+     "false_fit": 2,
+     "gt_not_fit": 7,
+     "missed_fit": 5,
+     "gt_fit": 43,
+     "free_run_abs_err_m_median": 0.6374999999999997
+    },
+    "desk": {
+     "accuracy": 0.86,
+     "gt_fits_rate": 0.94,
+     "majority_baseline": 0.94,
+     "balanced_accuracy": 0.7695035460992907,
+     "false_fit": 1,
+     "gt_not_fit": 3,
+     "missed_fit": 6,
+     "gt_fit": 47,
+     "free_run_abs_err_m_median": 0.6374999999999997
+    },
+    "bookcase": {
+     "accuracy": 0.96,
+     "gt_fits_rate": 0.92,
+     "majority_baseline": 0.92,
+     "balanced_accuracy": 0.8641304347826086,
+     "false_fit": 1,
+     "gt_not_fit": 4,
+     "missed_fit": 1,
+     "gt_fit": 46,
+     "free_run_abs_err_m_median": 0.5859999999999999
+    }
+   },
+   "overall": {
+    "accuracy": 0.828,
+    "majority_baseline": 0.832,
+    "balanced_accuracy": 0.8080686330119116,
+    "false_fit_rate": 0.2558139534883721,
+    "missed_fit_rate": 0.12804878048780488,
+    "free_run_abs_err_m_median": 0.5270000000000001
+   }
+  },
+  "greedy": {
+   "runs": 1,
+   "n_failed": 0,
+   "floor_area_rel_err_median": 0.08106892389093524,
+   "ceiling_abs_err_m_median": 0.1100000219739996,
+   "items": {
+    "sofa_3seat": {
+     "accuracy": 0.6,
+     "gt_fits_rate": 0.42,
+     "majority_baseline": 0.5800000000000001,
+     "balanced_accuracy": 0.6026272577996716,
+     "false_fit": 12,
+     "gt_not_fit": 29,
+     "missed_fit": 8,
+     "gt_fit": 21,
+     "free_run_abs_err_m_median": 0.7435
+    },
+    "double_bed": {
+     "accuracy": 0.76,
+     "gt_fits_rate": 0.14,
+     "majority_baseline": 0.86,
+     "balanced_accuracy": 0.681063122923588,
+     "false_fit": 9,
+     "gt_not_fit": 43,
+     "missed_fit": 3,
+     "gt_fit": 7,
+     "free_run_abs_err_m_median": 0.3975
+    },
+    "wardrobe": {
+     "accuracy": 0.86,
+     "gt_fits_rate": 0.86,
+     "majority_baseline": 0.86,
+     "balanced_accuracy": 0.7990033222591362,
+     "false_fit": 2,
+     "gt_not_fit": 7,
+     "missed_fit": 5,
+     "gt_fit": 43,
+     "free_run_abs_err_m_median": 0.8194999999999999
+    },
+    "desk": {
+     "accuracy": 0.88,
+     "gt_fits_rate": 0.94,
+     "majority_baseline": 0.94,
+     "balanced_accuracy": 0.7801418439716312,
+     "false_fit": 1,
+     "gt_not_fit": 3,
+     "missed_fit": 5,
+     "gt_fit": 47,
+     "free_run_abs_err_m_median": 0.7595000000000001
+    },
+    "bookcase": {
+     "accuracy": 0.96,
+     "gt_fits_rate": 0.92,
+     "majority_baseline": 0.92,
+     "balanced_accuracy": 0.8641304347826086,
+     "false_fit": 1,
+     "gt_not_fit": 4,
+     "missed_fit": 1,
+     "gt_fit": 46,
+     "free_run_abs_err_m_median": 0.7820000000000003
+    }
+   },
+   "overall": {
+    "accuracy": 0.812,
+    "majority_baseline": 0.832,
+    "balanced_accuracy": 0.7875779920589903,
+    "false_fit_rate": 0.29069767441860467,
+    "missed_fit_rate": 0.13414634146341464,
+    "free_run_abs_err_m_median": 0.6045
+   }
+  },
+  "vote5": {
+   "runs": 5,
+   "n_failed": 0,
+   "floor_area_rel_err_median": 0.07631141214548098,
+   "ceiling_abs_err_m_median": 0.1100000219739996,
+   "items": {
+    "sofa_3seat": {
+     "accuracy": 0.62,
+     "gt_fits_rate": 0.42,
+     "majority_baseline": 0.5800000000000001,
+     "balanced_accuracy": 0.6198686371100164,
+     "false_fit": 11,
+     "gt_not_fit": 29,
+     "missed_fit": 8,
+     "gt_fit": 21,
+     "free_run_abs_err_m_median": 0.6890000000000001,
+     "runs_disagree_rate": 0.4
+    },
+    "double_bed": {
+     "accuracy": 0.78,
+     "gt_fits_rate": 0.14,
+     "majority_baseline": 0.86,
+     "balanced_accuracy": 0.6926910299003322,
+     "false_fit": 8,
+     "gt_not_fit": 43,
+     "missed_fit": 3,
+     "gt_fit": 7,
+     "free_run_abs_err_m_median": 0.40299999999999997,
+     "runs_disagree_rate": 0.24
+    },
+    "wardrobe": {
+     "accuracy": 0.86,
+     "gt_fits_rate": 0.86,
+     "majority_baseline": 0.86,
+     "balanced_accuracy": 0.7990033222591362,
+     "false_fit": 2,
+     "gt_not_fit": 7,
+     "missed_fit": 5,
+     "gt_fit": 43,
+     "free_run_abs_err_m_median": 0.823,
+     "runs_disagree_rate": 0.24
+    },
+    "desk": {
+     "accuracy": 0.86,
+     "gt_fits_rate": 0.94,
+     "majority_baseline": 0.94,
+     "balanced_accuracy": 0.7695035460992907,
+     "false_fit": 1,
+     "gt_not_fit": 3,
+     "missed_fit": 6,
+     "gt_fit": 47,
+     "free_run_abs_err_m_median": 0.7689999999999998,
+     "runs_disagree_rate": 0.22
+    },
+    "bookcase": {
+     "accuracy": 0.94,
+     "gt_fits_rate": 0.92,
+     "majority_baseline": 0.92,
+     "balanced_accuracy": 0.7391304347826086,
+     "false_fit": 2,
+     "gt_not_fit": 4,
+     "missed_fit": 1,
+     "gt_fit": 46,
+     "free_run_abs_err_m_median": 0.7785,
+     "runs_disagree_rate": 0.04
+    }
+   },
+   "overall": {
+    "accuracy": 0.812,
+    "majority_baseline": 0.832,
+    "balanced_accuracy": 0.7903431650595576,
+    "false_fit_rate": 0.27906976744186046,
+    "missed_fit_rate": 0.1402439024390244,
+    "free_run_abs_err_m_median": 0.6160000000000001
+   }
+  }
+ }
+}

@@ -1,0 +1,74 @@
+The attention mask and the pad token id were not set. As a consequence, you may observe unexpected behavior. Please pass your input's `attention_mask` to obtain reliable results.
+Setting `pad_token_id` to `eos_token_id`:None for open-end generation.
+The attention mask is not set and cannot be inferred from input because pad token is same as eos token. As a consequence, you may observe unexpected behavior. Please pass your input's `attention_mask` to obtain reliable results.
+{
+ "room_extent_m": [
+  2.325,
+  3.6
+ ],
+ "ceiling_height_m": 2.26,
+ "timing": {
+  "device": "cpu",
+  "model_load_s": 0.4,
+  "layout_s": 12.1,
+  "torch_threads": 2,
+  "new_tokens": 285,
+  "input_points": 66106,
+  "tokens_per_s": 23.6,
+  "peak_mem_gb": 5.49
+ },
+ "fit_check": {
+  "item_LxWxH_m": [
+   2.0,
+   0.9,
+   0.85
+  ],
+  "clearance_m": 0.05,
+  "walls": [
+   {
+    "wall_id": 0,
+    "wall_length_m": 2.325,
+    "longest_free_run_m": 0.244,
+    "fits": false
+   },
+   {
+    "wall_id": 1,
+    "wall_length_m": 3.6,
+    "longest_free_run_m": 0.019,
+    "fits": false
+   },
+   {
+    "wall_id": 2,
+    "wall_length_m": 3.6,
+    "longest_free_run_m": 0.019,
+    "fits": false
+   },
+   {
+    "wall_id": 3,
+    "wall_length_m": 2.325,
+    "longest_free_run_m": 0.244,
+    "fits": false
+   }
+  ],
+  "any_wall_fits": false
+ }
+}
+4 walls, 2 openings, 4 objects -> results/demo_95b9971d01/device_compare/layout_cpu2/summary.json
+       18.52 real        20.17 user         8.07 sys
+          5487362048  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+              239978  page reclaims
+              155236  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+                4371  voluntary context switches
+              450231  involuntary context switches
+        282929780216  instructions retired
+        115758599067  cycles elapsed
+          2888340808  peak memory footprint

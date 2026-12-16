@@ -1,0 +1,15 @@
+# heavy / machine-local things (re-create with scripts/setup.sh + scripts/download_*.py)
+.tools/
+envs/
+third_party/
+data/
+outputs/
+logs/
+__pycache__/
+*.pyc
+.DS_Store
+# large generated geometry
+*.ply
+*.rrd
+*.npz
+*.zip

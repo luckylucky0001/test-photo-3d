@@ -1,0 +1,127 @@
+The attention mask and the pad token id were not set. As a consequence, you may observe unexpected behavior. Please pass your input's `attention_mask` to obtain reliable results.
+Setting `pad_token_id` to `eos_token_id`:None for open-end generation.
+The attention mask is not set and cannot be inferred from input because pad token is same as eos token. As a consequence, you may observe unexpected behavior. Please pass your input's `attention_mask` to obtain reliable results.
+{
+ "room_extent_m": [
+  2.325,
+  3.625
+ ],
+ "ceiling_height_m": 2.3,
+ "timing": {
+  "device": "mps:0",
+  "decode": "greedy",
+  "model_load_s": 2.7,
+  "layout_s": 4.3,
+  "torch_threads": 2,
+  "new_tokens": 308,
+  "input_points": 66210,
+  "tokens_per_s": 71.0,
+  "peak_mem_gb": 4.32
+ },
+ "fit_verdict": "does_not_fit",
+ "fit_check": {
+  "item_LxWxH_m": [
+   2.0,
+   0.9,
+   0.85
+  ],
+  "clearance_m": 0.05,
+  "walls": [
+   {
+    "wall_id": 0,
+    "wall_length_m": 1.775,
+    "longest_free_run_m": 1.735,
+    "fits": false,
+    "blocked_by": [
+     "wall"
+    ],
+    "place_at_m": null
+   },
+   {
+    "wall_id": 1,
+    "wall_length_m": 3.45,
+    "longest_free_run_m": 1.37,
+    "fits": false,
+    "blocked_by": [
+     "door_swing",
+     "object:dining_chair",
+     "wall"
+    ],
+    "place_at_m": null
+   },
+   {
+    "wall_id": 2,
+    "wall_length_m": 0.65,
+    "longest_free_run_m": 0.63,
+    "fits": false,
+    "blocked_by": [
+     "wall"
+    ],
+    "place_at_m": null
+   },
+   {
+    "wall_id": 3,
+    "wall_length_m": 0.55,
+    "longest_free_run_m": 0.53,
+    "fits": false,
+    "blocked_by": [
+     "wall"
+    ],
+    "place_at_m": null
+   },
+   {
+    "wall_id": 4,
+    "wall_length_m": 2.975,
+    "longest_free_run_m": 2.095,
+    "fits": false,
+    "blocked_by": [
+     "door_swing",
+     "wall"
+    ],
+    "place_at_m": null
+   },
+   {
+    "wall_id": 5,
+    "wall_length_m": 0.525,
+    "longest_free_run_m": 0.505,
+    "fits": false,
+    "blocked_by": [
+     "wall"
+    ],
+    "place_at_m": null
+   },
+   {
+    "wall_id": 7,
+    "wall_length_m": 1.8,
+    "longest_free_run_m": 0.875,
+    "fits": false,
+    "blocked_by": [
+     "door_swing",
+     "wall"
+    ],
+    "place_at_m": null
+   }
+  ],
+  "any_wall_fits": false,
+  "max_free_run_m": 2.095
+ }
+}
+8 walls, 2 openings, 1 objects -> results/demo_95b9971d01/device_compare/layout_mpsbf16/summary.json
+       12.96 real        10.72 user         7.59 sys
+          4319117312  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+              165554  page reclaims
+              163291  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+                4410  voluntary context switches
+              169357  involuntary context switches
+        189833105823  instructions retired
+         73854433720  cycles elapsed
+          4739320544  peak memory footprint

@@ -1,0 +1,485 @@
+"""Data figures for docs/ARTICLE.md (light + dark SVG), drawn from results/.  Missing inputs are skipped.
+
+  envs/mapa/bin/python scripts/make_figures.py [--preview DIR]
+"""
+
+import argparse
+import json
+import re
+import sys
+from pathlib import Path
+
+import numpy as np
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from figstyle import THEMES, plt, save  # noqa: E402
+
+ROOT = Path(__file__).resolve().parents[1]
+RES = ROOT / "results"
+OUT = ROOT / "docs" / "figures"
+NAMES = {"mapanything": "MapAnything", "mapanything_apache": "MapAnything-Apache", "da3_nested": "DA3-Nested",
+         "da3_giant": "DA3-Giant", "da3_large": "DA3-Large", "vggt": "VGGT", "pi3": "Pi3",
+         "worldmirror": "WorldMirror", "anysplat": "AnySplat"}
+METRIC = {"mapanything", "mapanything_apache", "da3_nested"}
+DS_NAME = {"eth3d": "ETH3D 全部", "eth3d_indoor": "ETH3D 室内", "eth3d_outdoor": "ETH3D 室外",
+           "scannetppv2": "ScanNet++ 房间"}
+# judged from the photos (sky / building exteriors vs halls, labs, corridors, an office)
+ETH3D_INDOOR = {"delivery_area", "kicker", "office", "pipes", "relief", "relief_2", "terrains"}
+MAIN = "eth3d_indoor"  # the headline dataset: unseen by every model and closest to "photos of a home"
+
+
+def add_subsets(s, run_dir):
+    """ETH3D indoor / outdoor subsets, aggregated exactly like the summary (nan-mean over sets)."""
+    f = run_dir / "eth3d_per_set.jsonl"
+    if not f.exists():
+        return
+    rows = [json.loads(line) for line in f.read_text().splitlines() if line.strip()]
+    for name, keep in (("eth3d_indoor", lambda sc: sc in ETH3D_INDOOR), ("eth3d_outdoor", lambda sc: sc not in ETH3D_INDOOR)):
+        sub = [r for r in rows if keep(r["scene"])]
+        if not sub:
+            continue
+        keys = [k for k in sub[0] if k != "scene"]
+        agg = {"n_sets": len(sub), "n_scenes": len({r["scene"] for r in sub})}
+        for k in keys:
+            vals = np.array([r[k] for r in sub], dtype=float)
+            agg[k] = None if np.all(np.isnan(vals)) else float(np.nanmean(vals))
+        agg["latency_s_median"] = float(np.median([r["latency_s"] for r in sub]))
+        s["datasets"][name] = agg
+
+
+def load_dense(sub="dense_n_view"):
+    out = {}
+    for f in sorted((RES / sub).glob("*/*v/summary.json")):
+        s = json.loads(f.read_text())
+        add_subsets(s, f.parent)
+        out[(s["model"], s["num_views"])] = s
+    return out
+
+
+# ---------------------------------------------------------------- shared chart chrome
+def fig_axes(t, w, h, ncols=1, wspace=0.08, left=0.2, right=0.97, top=0.78, bottom=0.12, widths=None,
+             left_px=None, top_px=None, bottom_px=None, right_px=None):
+    """Margins may be given in pixels (left_px / top_px / bottom_px / right_px) so they don't change with figure size."""
+    left = left_px / w if left_px else left
+    right = 1 - right_px / w if right_px else right
+    top = 1 - top_px / h if top_px else top
+    bottom = bottom_px / h if bottom_px else bottom
+    fig, axs = plt.subplots(1, ncols, figsize=(w / 100, h / 100), dpi=100, sharey=True,
+                            gridspec_kw=dict(wspace=wspace, width_ratios=widths))
+    fig.patch.set_facecolor(t["bg"])
+    fig.subplots_adjust(left=left, right=right, top=top, bottom=bottom)
+    axs = np.atleast_1d(axs)
+    for ax in axs:
+        ax.set_facecolor(t["bg"])
+        for sp in ax.spines.values():
+            sp.set_visible(False)
+        ax.tick_params(colors=t["ink2"], labelsize=9.5, length=0, pad=6)
+        ax.grid(axis="x", color=t["grid"], lw=0.8)
+        ax.set_axisbelow(True)
+    return fig, axs
+
+
+def heading(fig, t, title, sub):
+    h = fig.get_figheight() * 100
+    fig.text(0.02, 1 - 16 / h, title, fontsize=15, fontweight="bold", color=t["ink"], va="top")
+    fig.text(0.02, 1 - 46 / h, sub, fontsize=10, color=t["ink2"], va="top")
+
+
+def panel_title(ax, t, s):
+    ax.set_title(s, loc="left", fontsize=10.5, color=t["ink"], fontweight="bold", pad=10)
+
+
+def legend_keys(fig, t, items, y_px=None):
+    """Legend row under the subtitle: coloured mark + text in ink (never in the series colour)."""
+    from matplotlib.lines import Line2D
+
+    h = fig.get_figheight() * 100
+    y = 1 - (78 if y_px is None else y_px) / h
+    handles = [Line2D([], [], marker=kw.get("marker", "o"), color=c, markerfacecolor=kw.get("face", c), ms=8,
+                      mew=1.6, linestyle="none") for _, c, kw in items]
+    fig.legend(handles, [lbl for lbl, _, _ in items], loc="upper left", bbox_to_anchor=(0.012, y), ncol=len(items),
+               frameon=False, fontsize=9.5, labelcolor=t["ink2"], handletextpad=0.3, columnspacing=1.6,
+               borderaxespad=0)
+
+
+def hbar(ax, y, x0, w, color, h=0.42, round_end=True, z=3):
+    """Horizontal bar, square at the baseline and 4 px rounded at the data end.  Call after the limits are set."""
+    from matplotlib.patches import FancyBboxPatch, Rectangle
+
+    if w <= 0:
+        return
+    fig = ax.figure
+    pos = ax.get_position()
+    dx = np.ptp(ax.get_xlim()) / (pos.width * fig.get_figwidth() * fig.dpi)
+    dy = np.ptp(ax.get_ylim()) / (pos.height * fig.get_figheight() * fig.dpi)
+    r = 4 * dx
+    if round_end and w > 2 * r:
+        ax.add_patch(FancyBboxPatch((x0, y - h / 2), w, h, boxstyle=f"round,pad=0,rounding_size={r}",
+                                    mutation_aspect=dy / dx, fc=color, ec="none", zorder=z))
+        ax.add_patch(Rectangle((x0, y - h / 2), w - r, h, fc=color, ec="none", zorder=z))
+    else:
+        ax.add_patch(Rectangle((x0, y - h / 2), w, h, fc=color, ec="none", zorder=z))
+
+
+def gap_px(ax, px=2):
+    fig = ax.figure
+    return px * np.ptp(ax.get_xlim()) / (ax.get_position().width * fig.get_figwidth() * fig.dpi)
+
+
+def dot(ax, t, x, y, color, face=None, z=4):
+    ax.plot([x], [y], "o", ms=8.5, color=color, mfc=face or color, mec=color if face else t["bg"],
+            mew=1.6 if face else 1.8, zorder=z)
+
+
+# ---------------------------------------------------------------- 1. accuracy overview (8 views)
+def fig_accuracy(theme, prev, D):
+    t = THEMES[theme]
+    models = [m for m in NAMES if (m, 8) in D]
+    if len(models) < 2:
+        return
+    models.sort(key=lambda m: D[(m, 8)]["datasets"][MAIN]["pose_auc_5"])
+    y = np.arange(len(models))
+    fig, axs = fig_axes(t, 1180, 190 + 46 * len(models), ncols=3, left_px=215, top_px=150, bottom_px=40, wspace=0.2)
+    heading(fig, t, "8 张照片时各模型的几何精度",
+            "每个场景 5 组照片。ETH3D 室内对所有模型都是没见过的数据，视角接近手机，是主要参考；"
+            "ScanNet++ 是 124° 超广角且在 MapAnything 的训练集里")
+    legend_keys(fig, t, [(DS_NAME[MAIN] + "（7 个场景）", t["s"][0], {}), (DS_NAME["scannetppv2"] + "（10 个，超广角）", t["s"][1], {})])
+    specs = [("pose_auc_5", "相机位姿 AUC@5°（越高越好）", 1, (0, 100), "{:.0f}"),
+             ("shape_dist_rel_err", "形状误差（去掉尺度后，越低越好）", 100, None, "{:.1f}%"),
+             ("metric_dist_rel_err", "直接测距误差（不做任何对齐，越低越好）", 100, None, "{:.1f}%")]
+    for ax, (key, title, k, lim, f) in zip(axs, specs):
+        panel_title(ax, t, title)
+        vmax = 0
+        for i, m in enumerate(models):
+            d = D[(m, 8)]["datasets"]
+            v = {ds: d[ds].get(key) for ds in (MAIN, "scannetppv2")}
+            if key == "metric_dist_rel_err" and m not in METRIC:
+                ax.text(0.02, i, "无真实尺度，不能直接量", color=t["ink2"], fontsize=9, va="center",
+                        transform=ax.get_yaxis_transform())
+                continue
+            vals = [x * k for x in v.values() if x is not None]
+            if not vals:
+                continue
+            vmax = max(vmax, *vals)
+            ax.plot([min(vals), max(vals)], [i, i], color=t["grid"], lw=2.5, zorder=2, solid_capstyle="round")
+            for j, ds in enumerate(("scannetppv2", MAIN)):
+                if v[ds] is not None:
+                    dot(ax, t, v[ds] * k, i, t["s"][1 if ds == "scannetppv2" else 0])
+            e = v[MAIN] * k
+            ax.annotate(f.format(e), (e, i), xytext=(0, 9), textcoords="offset points", ha="center",
+                        fontsize=8.5, color=t["ink"])
+        if lim:
+            ax.set_xlim(*lim)
+        else:
+            ax.set_xlim(0, max(vmax * 1.15, 1))
+            ax.xaxis.set_major_formatter(plt.FuncFormatter(lambda x, _: f"{x:g}%"))
+    axs[0].set_yticks(y, [NAMES[m] + ("（米制）" if m in METRIC else "") for m in models], fontsize=10, color=t["ink"])
+    axs[0].set_ylim(-0.7, len(models) - 0.3)
+    save(fig, OUT / "accuracy-8views", theme, prev)
+
+
+# ---------------------------------------------------------------- 2. 4 vs 8 views
+def fig_views(theme, prev, D):
+    t = THEMES[theme]
+    models = [m for m in NAMES if (m, 8) in D and (m, 4) in D]
+    if len(models) < 2:
+        return
+    models.sort(key=lambda m: D[(m, 8)]["datasets"][MAIN]["pose_auc_5"])
+    fig, axs = fig_axes(t, 1180, 190 + 46 * len(models), ncols=3, left_px=160, top_px=150, bottom_px=40, wspace=0.16)
+    heading(fig, t, "照片从 4 张加到 8 张：精度变化不大，耗时翻倍",
+            "ETH3D 室内 7 个场景，空心 = 4 张，实心 = 8 张；耗时为 Mac GPU、fp32 下一次推理的中位数")
+    legend_keys(fig, t, [("4 张", t["s"][0], {"face": t["bg"]}), ("8 张", t["s"][0], {})])
+    panels = [("pose_auc_5", "相机位姿 AUC@5°（越高越好）", 1), ("shape_dist_rel_err", "形状误差（越低越好）", 100),
+              ("latency_s_median", "一次推理耗时（秒）", 1)]
+    for ax, (key, title, k) in zip(axs, panels):
+        panel_title(ax, t, title)
+        for i, m in enumerate(models):
+            a = D[(m, 4)]["datasets"][MAIN][key] * k
+            b = D[(m, 8)]["datasets"][MAIN][key] * k
+            ax.plot([a, b], [i, i], color=t["grid"], lw=2.5, zorder=2, solid_capstyle="round")
+            dot(ax, t, a, i, t["s"][0], face=t["bg"])
+            dot(ax, t, b, i, t["s"][0])
+            if key == "latency_s_median":
+                ax.annotate(f"{a:.1f} → {b:.1f} s", (max(a, b), i), xytext=(10, 0), textcoords="offset points",
+                            va="center", fontsize=9, color=t["ink2"])
+        if key == "pose_auc_5":
+            ax.set_xlim(0, 100)
+        elif key == "latency_s_median":
+            ax.set_xlim(0, 11)
+            ax.xaxis.set_major_formatter(plt.FuncFormatter(lambda x, _: f"{x:g} s"))
+        else:
+            ax.xaxis.set_major_formatter(plt.FuncFormatter(lambda x, _: f"{x:g}%"))
+            ax.set_xlim(0, None)
+    axs[0].set_yticks(range(len(models)), [NAMES[m] for m in models], fontsize=10, color=t["ink"])
+    axs[0].set_ylim(-0.7, len(models) - 0.3)
+    save(fig, OUT / "views-4-vs-8", theme, prev)
+
+
+# ---------------------------------------------------------------- 3. speed vs accuracy
+def fig_speed_accuracy(theme, prev, D, S):
+    t = THEMES[theme]
+    pts = []
+    for m in NAMES:
+        if (m, 8) in D and (m, 8) in S.get("fp32", {}):
+            lat = S["fp32"][(m, 8)]["datasets"]["scannetppv2"]["latency_s_median"]
+            pts.append((m, lat, D[(m, 8)]["datasets"][MAIN]["pose_auc_5"]))
+    if len(pts) < 3:
+        return
+    fig, axs = fig_axes(t, 1000, 600, left_px=80, right=0.84, top_px=120, bottom_px=60)
+    ax = axs[0]
+    ax.grid(axis="y", color=t["grid"], lw=0.8)
+    heading(fig, t, "速度与精度：右上角最好",
+            "横轴：8 张照片一次推理耗时（Mac GPU，fp32，机器上无其他任务）；纵轴：ETH3D 室内位姿 AUC@5°")
+    legend_keys(fig, t, [("能输出真实尺度（米制）", t["s"][0], {}), ("只有相对尺度", t["muted"], {})])
+    # pairs that sit on top of each other: one label above, one below
+    nudge = {"mapanything_apache": (8, 9), "mapanything": (8, -10), "worldmirror": (8, 9), "vggt": (8, -10)}
+    for m, x, yv in pts:
+        c = t["s"][0] if m in METRIC else t["muted"]
+        dot(ax, t, x, yv, c, z=5)
+        ax.annotate(NAMES[m], (x, yv), xytext=nudge.get(m, (8, 0)), textcoords="offset points", va="center",
+                    fontsize=9.5, color=t["ink"])
+    ax.set_xlim(0, max(p[1] for p in pts) * 1.25)
+    ax.set_ylim(0, 100)
+    ax.set_xlabel("推理耗时（秒，越左越快）", color=t["ink2"], fontsize=9.5)
+    ax.set_ylabel("位姿 AUC@5°（越高越好）", color=t["ink2"], fontsize=9.5)
+    save(fig, OUT / "speed-vs-accuracy", theme, prev)
+
+
+# ---------------------------------------------------------------- 4. fp32 vs bf16
+def fig_precision(theme, prev, S):
+    t = THEMES[theme]
+    models = [m for m in NAMES if (m, 8) in S.get("fp32", {}) and (m, 8) in S.get("bf16", {})]
+    if len(models) < 2:
+        return
+    lat = {p: {m: S[p][(m, 8)]["datasets"]["scannetppv2"]["latency_s_median"] for m in models} for p in S}
+    models.sort(key=lambda m: -lat["fp32"][m])
+    fig, axs = fig_axes(t, 1000, 160 + 44 * len(models), left_px=160, right=0.92, top_px=120, bottom_px=40)
+    ax = axs[0]
+    heading(fig, t, "半精度（bf16）在 Mac GPU 上快多少",
+            "8 张照片一次推理耗时（ScanNet++，每个房间 2 组）；精度几乎不变，见正文表格。"
+            "Pi3 不支持：MPS 上的 SVD 只能用 fp32")
+    legend_keys(fig, t, [("fp32（默认）", t["muted"], {}), ("bf16 自动混合精度", t["s"][0], {})])
+    for i, m in enumerate(models):
+        a, b = lat["fp32"][m], lat["bf16"][m]
+        ax.plot([a, b], [i, i], color=t["grid"], lw=2.5, zorder=2, solid_capstyle="round")
+        dot(ax, t, a, i, t["muted"])
+        dot(ax, t, b, i, t["s"][0])
+        ax.annotate(f"{a / b:.1f}×", (max(a, b), i), xytext=(10, 0), textcoords="offset points", va="center",
+                    fontsize=9.5, color=t["ink"])
+    ax.set_yticks(range(len(models)), [NAMES[m] for m in models], fontsize=10, color=t["ink"])
+    ax.set_ylim(-0.7, len(models) - 0.3)
+    ax.set_xlim(0, max(lat["fp32"].values()) * 1.15)
+    ax.xaxis.set_major_formatter(plt.FuncFormatter(lambda x, _: f"{x:g} s"))
+    save(fig, OUT / "fp32-vs-bf16", theme, prev)
+
+
+# ---------------------------------------------------------------- 5. CPU vs GPU, whole pipeline
+def load_device():
+    O = RES / "demo_95b9971d01" / "device_compare"
+    rows = []
+    for tag, label in [("mpsbf16", "Mac GPU · bf16（部署默认）"), ("mps", "Mac GPU · fp32"),
+                       ("cpu2", "CPU · 2 线程（默认）"), ("cpu6", "CPU · 6 线程"),
+                       ("cpu12", "CPU · 12 线程"), ("cpu12me", "CPU · 12 线程 + 低内存模式")]:
+        try:
+            m = json.loads((O / f"recon_{tag}" / "meta.json").read_text())
+            lt = json.loads((O / f"layout_{tag}" / "summary.json").read_text())["timing"]
+        except FileNotFoundError:
+            continue
+        rows.append(dict(tag=tag, label=label, recon=float(np.mean(m["inference_s_all_runs"][1:] or
+                                                                   m["inference_s_all_runs"])),
+                         layout=lt["layout_s"], mem=m["peak_mem_gb"], mem_layout=lt["peak_mem_gb"]))
+    return rows
+
+
+def fig_device(theme, prev, rows):
+    t = THEMES[theme]
+    if len(rows) < 2:
+        return
+    rows = rows[::-1]
+    fig, axs = fig_axes(t, 1180, 190 + 46 * len(rows), ncols=2, left_px=225, top_px=150, bottom_px=40, wspace=0.12,
+                        widths=[1.6, 1])
+    heading(fig, t, "同一条流水线：Mac GPU 与纯 CPU",
+            "8 张照片 → MapAnything-Apache → SpatialLM → 摆放检查；不含只在启动时加载一次的模型（约 11 s）")
+    legend_keys(fig, t, [("重建（MapAnything-Apache）", t["s"][0], {"marker": "s"}),
+                         ("布局（SpatialLM）", t["s"][1], {"marker": "s"})])
+    for ax in axs:
+        ax.set_ylim(-0.6, len(rows) - 0.4)
+    ax = axs[0]
+    panel_title(ax, t, "耗时（秒）")
+    ax.set_xlim(0, max(r["recon"] + r["layout"] for r in rows) * 1.15)
+    g = gap_px(ax)
+    for i, r in enumerate(rows):
+        hbar(ax, i, 0, r["recon"], t["s"][0], round_end=False)
+        hbar(ax, i, r["recon"] + g, r["layout"] - g, t["s"][1])
+        tot = r["recon"] + r["layout"]
+        ax.text(tot + 0.8, i, f"{tot:.0f} s", va="center", fontsize=9.5, color=t["ink"])
+    ax = axs[1]
+    panel_title(ax, t, "重建这一步的峰值内存（GB）")
+    ax.set_xlim(0, max(r["mem"] for r in rows) * 1.25)
+    for i, r in enumerate(rows):
+        hbar(ax, i, 0, r["mem"], t["s"][0])
+        ax.text(r["mem"] + 0.4, i, f"{r['mem']:.1f}", va="center", fontsize=9.5, color=t["ink"])
+    axs[0].set_yticks(range(len(rows)), [r["label"] for r in rows], fontsize=10, color=t["ink"])
+    save(fig, OUT / "cpu-vs-gpu", theme, prev)
+
+
+# ---------------------------------------------------------------- 6. SpatialLM F1
+def parse_eval(path):
+    out = {}
+    if not Path(path).exists():
+        return out
+    for line in Path(path).read_text().splitlines():
+        m = re.match(r"\|\s*([a-z][a-z _]*?)\s*\|\s*([0-9.]+|--)\s*\|\s*([0-9.]+|--)\s*\|", line)
+        if m and m.group(2) != "--":
+            out[m.group(1)] = float(m.group(2))
+    return out
+
+
+def fig_spatiallm(theme, prev):
+    t = THEMES[theme]
+    A = parse_eval(RES / "spatiallm" / "eval_full.txt")
+    B = parse_eval(RES / "spatiallm" / "eval_full_greedy.txt")
+    if not A:
+        return
+    keep = ["wall", "door", "window", "bed", "sofa", "wardrobe", "nightstand", "dining table", "coffee table",
+            "tv cabinet", "chair", "cabinet", "carpet", "curtain", "chandelier", "painting"]
+    cn = {"wall": "墙", "door": "门", "window": "窗", "bed": "床", "sofa": "沙发", "wardrobe": "衣柜",
+          "nightstand": "床头柜", "dining table": "餐桌", "coffee table": "茶几", "tv cabinet": "电视柜", "chair": "椅子",
+          "cabinet": "柜子", "carpet": "地毯", "curtain": "窗帘", "chandelier": "吊灯", "painting": "挂画"}
+    cats = [c for c in keep if c in A][::-1]
+    fig, axs = fig_axes(t, 1000, 150 + 34 * len(cats), left_px=90, right=0.95, top_px=120, bottom_px=40)
+    ax = axs[0]
+    heading(fig, t, "SpatialLM 在 107 个测试房间上的识别 F1（IoU ≥ 0.25）",
+            "官方测试集与官方评测脚本；空心点是官方 README 报告值，用来检验 Mac 移植是否跑对")
+    Of = RES / "spatiallm" / "official_readme_f1.json"
+    O = json.loads(Of.read_text())["f1_025"] if Of.exists() else {}
+    items = [("本机 Mac · 官方随机采样", t["s"][0], {})] + ([("本机 Mac · 贪心解码", t["s"][1], {})] if B else []) + \
+        ([("官方 README 报告值（CUDA）", t["s"][2], {"face": t["bg"]})] if O else [])
+    legend_keys(fig, t, items)
+    for i, c in enumerate(cats):
+        vs = [A[c] * 100] + ([B[c] * 100] if c in B else []) + ([O[c] * 100] if c in O else [])
+        if c in O:
+            dot(ax, t, O[c] * 100, i, t["s"][2], face=t["bg"], z=3)
+        ax.plot([min(vs), max(vs)], [i, i], color=t["grid"], lw=2.5, zorder=2, solid_capstyle="round")
+        if c in B:
+            dot(ax, t, B[c] * 100, i, t["s"][1])
+        dot(ax, t, A[c] * 100, i, t["s"][0])
+        ax.annotate(f"{A[c] * 100:.0f}", (A[c] * 100, i), xytext=(0, 8), textcoords="offset points", ha="center",
+                    fontsize=8.5, color=t["ink"])
+        if i == len(cats) - 3:  # separator between layout and furniture
+            pass
+    ax.axhline(len(cats) - 3.5, color=t["axis"], lw=0.8)
+    ax.set_yticks(range(len(cats)), [cn[c] for c in cats], fontsize=10, color=t["ink"])
+    ax.set_xlim(0, 100)
+    ax.set_ylim(-0.7, len(cats) - 0.3)
+    ax.xaxis.set_major_formatter(plt.FuncFormatter(lambda x, _: f"{x:g}%"))
+    save(fig, OUT / "spatiallm-f1", theme, prev)
+
+
+# ---------------------------------------------------------------- 7. fit-check reliability
+def fig_fit(theme, prev):
+    t = THEMES[theme]
+    f = RES / "fit_eval" / "occupancy" / "summary.json"
+    if not f.exists():
+        return
+    S = json.loads(f.read_text())
+    V, two = S["variants"], S["two_opinions"]
+    rows = [  # label, accuracy, false fits, missed fits
+        ("SpatialLM 识别的家具当障碍", V["spatiallm"]["overall"]),
+        ("点云里有东西就当障碍", V["occupancy"]["overall"]),
+        (f"两者一致才回答（{two['confident_share']:.0%} 的情况）",
+         {"accuracy": two["accuracy_when_confident"], "false_fit_rate": two["false_fit_rate_when_confident"],
+          "missed_fit_rate": two["missed_fit_rate_when_confident"]}),
+    ][::-1]
+    base = V["spatiallm"]["overall"]["majority_baseline"]
+    fig, axs = fig_axes(t, 1180, 170 + 56 * len(rows), ncols=3, left_px=250, top_px=120, bottom_px=40, wspace=0.16)
+    heading(fig, t, "“放得下吗”：只靠 SpatialLM 认家具不够，加上点云做第二意见",
+            f"{S['n_scenes']} 个测试房间 × 5 种家具，以人工标注布局上的判断为准；参数只在另外 30 个房间上调过。"
+            f"虚线：每种家具都猜更常见的答案能达到的正确率（{base:.0%}）")
+    specs = [("accuracy", "判断正确率（越高越好）"), ("false_fit_rate", "其实放不下，却说放得下（越低越好）"),
+             ("missed_fit_rate", "其实放得下，却说放不下（越低越好）")]
+    for ax, (k, title) in zip(axs, specs):
+        panel_title(ax, t, title)
+        ax.set_ylim(-0.6, len(rows) - 0.4)
+        ax.set_xlim(0, 100 if k == "accuracy" else 40)
+        ax.xaxis.set_major_formatter(plt.FuncFormatter(lambda x, _: f"{x:g}%"))
+        if k == "accuracy":
+            ax.axvline(base * 100, color=t["ink2"], lw=1.2, ls=(0, (3, 3)), zorder=1)
+        for i, (_, o) in enumerate(rows):
+            x = o[k] * 100
+            hbar(ax, i, 0, x, t["s"][0] if i == 0 else t["axis"])  # highlight the recommended answer
+            ax.text(x + 1.2, i, f"{x:.0f}%", va="center", fontsize=9.5, color=t["ink"], zorder=4,
+                    fontweight="bold" if i == 0 else "normal",
+                    bbox=dict(boxstyle="square,pad=0.15", fc=t["bg"], ec="none"))  # hides the baseline behind the text
+    axs[0].set_yticks(range(len(rows)), [r[0] for r in rows], fontsize=10, color=t["ink"])
+    save(fig, OUT / "fit-reliability", theme, prev)
+
+
+# ---------------------------------------------------------------- 8. room size vs laser scan
+def fig_room_size(theme, prev):
+    t = THEMES[theme]
+    f = RES / "room_size" / "summary.json"
+    if not f.exists():
+        return
+    R = json.loads(f.read_text())["rooms"]
+    R.sort(key=lambda r: r["gt"]["extent_m"][0] * r["gt"]["extent_m"][1])
+    fig, axs = fig_axes(t, 1180, 210 + 40 * len(R), ncols=3, left_px=205, top_px=150, bottom_px=40, wspace=0.14,
+                        right_px=95)
+    heading(fig, t, "房间尺寸 vs 激光扫描真值",
+            f"{len(R)} 个真实房间，每个 16 张照片 → MapAnything-Apache → SpatialLM；误差 = 估计值 − 激光实测（厘米）。"
+            "最右一列：由相机位置算出的整体尺度误差")
+    legend_keys(fig, t, [("长边", t["s"][0], {}), ("短边", t["s"][0], {"face": t["bg"]}), ("层高", t["s"][2], {})])
+    specs = [("cloud", "照片点云直接量：长 / 短边"), ("layout", "SpatialLM 布局：长 / 短边"), ("layout_ceiling", "层高（SpatialLM 布局）")]
+    lim = 0
+    for r in R:
+        for k in ("cloud", "layout"):
+            lim = max(lim, abs(r["err"][k]["long_m"]), abs(r["err"][k]["short_m"]), abs(r["err"][k]["ceiling_m"]))
+    lim = min(max(lim * 100 * 1.1, 10), 150)
+    for ax, (k, title) in zip(axs, specs):
+        panel_title(ax, t, title)
+        ax.axvline(0, color=t["ink2"], lw=1.5, ls=(0, (6, 4)), zorder=1)
+        for i, r in enumerate(R):
+            if k == "layout_ceiling":
+                e = r["err"]["layout"]["ceiling_m"] * 100
+                dot(ax, t, np.clip(e, -lim, lim), i, t["s"][2])
+                cs = r.get("camera_scale")
+                if cs:
+                    ax.annotate(f"{(cs - 1) * 100:+.1f}%", (1.0, i), xycoords=("axes fraction", "data"), xytext=(14, 0),
+                                textcoords="offset points", va="center", ha="left", fontsize=9.5,
+                                color=t["ink"] if abs(cs - 1) > 0.05 else t["ink2"],
+                                fontweight="bold" if abs(cs - 1) > 0.05 else "normal")
+                continue
+            a, b = r["err"][k]["long_m"] * 100, r["err"][k]["short_m"] * 100
+            ax.plot([np.clip(min(a, b), -lim, lim), np.clip(max(a, b), -lim, lim)], [i, i], color=t["grid"], lw=2.5,
+                    zorder=2, solid_capstyle="round")
+            dot(ax, t, np.clip(b, -lim, lim), i, t["s"][0], face=t["bg"])
+            dot(ax, t, np.clip(a, -lim, lim), i, t["s"][0])
+        ax.set_xlim(-lim, lim)
+        ax.xaxis.set_major_formatter(plt.FuncFormatter(lambda x, _: f"{x:+g}" if x else "0"))
+    label = lambda r: ("ETH3D 办公室" if r["dataset"] == "eth3d" else "ScanNet++ " + r["room"].split("_", 1)[1][:6]) + \
+        f"  {r['gt']['extent_m'][0]:.1f}×{r['gt']['extent_m'][1]:.1f} m"
+    axs[2].annotate("整体尺度", (1.0, 1.0), xycoords="axes fraction", xytext=(14, 12), textcoords="offset points",
+                    ha="left", va="bottom", fontsize=10.5, fontweight="bold", color=t["ink"])
+    axs[0].set_yticks(range(len(R)), [label(r) for r in R], fontsize=9.5, color=t["ink"])
+    axs[0].set_ylim(-0.7, len(R) - 0.3)
+    save(fig, OUT / "room-size-vs-laser", theme, prev)
+
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--preview")
+    a = ap.parse_args()
+    OUT.mkdir(parents=True, exist_ok=True)
+    D = load_dense()
+    S = {p: load_dense(f"dense_n_view_speed_{p}") for p in ("fp32", "bf16")}
+    dev = load_device()
+    for th in ("light", "dark"):
+        fig_accuracy(th, a.preview, D)
+        fig_views(th, a.preview, D)
+        fig_speed_accuracy(th, a.preview, D, S)
+        fig_precision(th, a.preview, S)
+        fig_device(th, a.preview, dev)
+        fig_spatiallm(th, a.preview)
+        fig_fit(th, a.preview)
+        fig_room_size(th, a.preview)
+    print("figures ->", sorted(p.name for p in OUT.glob("*.svg")))

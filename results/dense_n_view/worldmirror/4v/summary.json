@@ -1,0 +1,47 @@
+{
+  "model": "worldmirror",
+  "num_views": 4,
+  "weights_license": "Tencent Hunyuan Community License",
+  "is_metric": false,
+  "device": "mps",
+  "torch": "2.15.0",
+  "precision": "fp32",
+  "model_load_s": 7.419012784957886,
+  "datasets": {
+    "eth3d": {
+      "n_sets": 65,
+      "n_scenes": 13,
+      "pointmaps_abs_rel": 0.06803724083942003,
+      "pointmaps_inlier_thres_103": 0.6743257560496904,
+      "z_depth_abs_rel": 0.04915426615446519,
+      "z_depth_inlier_thres_103": 0.5583129266019778,
+      "ray_dirs_err_deg": 1.2054536860722762,
+      "pose_ate_rmse": 0.023746627727921684,
+      "pose_auc_5": 57.8974358974359,
+      "pose_auc_30": 86.93162393162393,
+      "metric_scale_abs_rel": null,
+      "metric_dist_rel_err": null,
+      "shape_dist_rel_err": 0.03494459383476239,
+      "latency_s": 2.549707607122568,
+      "latency_s_median": 2.5079097747802734
+    },
+    "scannetppv2": {
+      "n_sets": 50,
+      "n_scenes": 10,
+      "pointmaps_abs_rel": 0.041364648980088535,
+      "pointmaps_inlier_thres_103": 0.8013236136268824,
+      "z_depth_abs_rel": 0.03756797018460929,
+      "z_depth_inlier_thres_103": 0.7100087485183031,
+      "ray_dirs_err_deg": 0.33900037467479704,
+      "pose_ate_rmse": 0.010542389844047713,
+      "pose_auc_5": 71.0,
+      "pose_auc_30": 93.8,
+      "metric_scale_abs_rel": null,
+      "metric_dist_rel_err": null,
+      "shape_dist_rel_err": 0.014949480388313532,
+      "latency_s": 2.4827541971206664,
+      "latency_s_median": 2.4789384603500366
+    }
+  },
+  "peak_mps_driver_mem_gb": 7.6365824
+}

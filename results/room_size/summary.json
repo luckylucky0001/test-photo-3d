@@ -1,0 +1,536 @@
+{
+ "summary": {
+  "n_rooms": 11,
+  "stages": {
+   "cloud": {
+    "side_abs_err_m_median": 0.13415109744985987,
+    "side_abs_err_m_max": 0.5591396471991246,
+    "side_rel_err_median": 0.037465831712555756,
+    "sides_within_5cm": 0.045454545454545456,
+    "sides_within_10cm": 0.45454545454545453,
+    "ceiling_abs_err_m_median": 0.046518922507016836
+   },
+   "layout": {
+    "side_abs_err_m_median": 0.13955687554217322,
+    "side_abs_err_m_max": 0.6529065106916665,
+    "side_rel_err_median": 0.041488692370208025,
+    "sides_within_5cm": 0.13636363636363635,
+    "sides_within_10cm": 0.36363636363636365,
+    "ceiling_abs_err_m_median": 0.046614982882049016
+   }
+  },
+  "camera_scale": {
+   "abs_err_median": 0.02612589962024625,
+   "abs_err_max": 0.21914219666955992,
+   "within_3pct": 0.6363636363636364
+  }
+ },
+ "rooms": [
+  {
+   "room": "eth3d_office",
+   "dataset": "eth3d",
+   "n_photos": 16,
+   "gt": {
+    "extent_m": [
+     4.436119139670108,
+     3.1390723937222016
+    ],
+    "ceiling_m": 3.9886929133400266,
+    "method": "fused laser depth of the 26 photos (no semantics), percentile extents"
+   },
+   "pred": {
+    "cloud": {
+     "extent_m": [
+      4.85118941343843,
+      3.4571184676826032
+     ],
+     "ceiling_m": 4.291859931022839
+    },
+    "layout": {
+     "extent_m": [
+      4.375,
+      3.325
+     ],
+     "ceiling_m": 4.12
+    }
+   },
+   "err": {
+    "cloud": {
+     "long_m": 0.41507027376832184,
+     "short_m": 0.31804607396040163,
+     "ceiling_m": 0.3031670176828123,
+     "long_rel": 0.09356607897577533,
+     "short_rel": 0.10131848969028516
+    },
+    "layout": {
+     "long_m": -0.06111913967010807,
+     "short_m": 0.18592760627779858,
+     "ceiling_m": 0.13130708665997348,
+     "long_rel": -0.013777614564845343,
+     "short_rel": 0.05923011098744753
+    }
+   },
+   "camera_scale": 1.0006347272047071
+  },
+  {
+   "room": "scannetppv2_0eba3981c9",
+   "dataset": "scannetppv2",
+   "n_photos": 16,
+   "gt": {
+    "extent_m": [
+     7.794635631854032,
+     7.7779065106916665
+    ],
+    "ceiling_m": 4.101479971836811,
+    "method": "laser mesh, labelled wall/floor/ceiling vertices"
+   },
+   "pred": {
+    "cloud": {
+     "extent_m": [
+      7.260287354700698,
+      7.218766863492542
+     ],
+     "ceiling_m": 3.8852695739106053
+    },
+    "layout": {
+     "extent_m": [
+      7.275,
+      7.125
+     ],
+     "ceiling_m": 3.82
+    }
+   },
+   "err": {
+    "cloud": {
+     "long_m": -0.5343482771533337,
+     "short_m": -0.5591396471991246,
+     "ceiling_m": -0.216210397926206,
+     "long_rel": -0.0685533362162092,
+     "short_rel": -0.07188819336289527
+    },
+    "layout": {
+     "long_m": -0.5196356318540314,
+     "short_m": -0.6529065106916665,
+     "ceiling_m": -0.2814799718368115,
+     "long_rel": -0.06666580150718743,
+     "short_rel": -0.08394373341903352
+    }
+   },
+   "camera_scale": 0.927653418587437
+  },
+  {
+   "room": "scannetppv2_13b4efaf62",
+   "dataset": "scannetppv2",
+   "n_photos": 16,
+   "gt": {
+    "extent_m": [
+     4.079948324513808,
+     2.7950133330580904
+    ],
+    "ceiling_m": 2.4705617532542727,
+    "method": "laser mesh, labelled wall/floor/ceiling vertices"
+   },
+   "pred": {
+    "cloud": {
+     "extent_m": [
+      3.8925838070419623,
+      2.844838676675687
+     ],
+     "ceiling_m": 2.513310938647292
+    },
+    "layout": {
+     "extent_m": [
+      3.825,
+      2.8
+     ],
+     "ceiling_m": 2.54
+    }
+   },
+   "err": {
+    "cloud": {
+     "long_m": -0.18736451747184546,
+     "short_m": 0.049825343617596385,
+     "ceiling_m": 0.04274918539301931,
+     "long_rel": -0.04592325749473138,
+     "short_rel": 0.017826513751575308
+    },
+    "layout": {
+     "long_m": -0.25494832451380756,
+     "short_m": 0.004986666941909412,
+     "ceiling_m": 0.0694382467457273,
+     "long_rel": -0.062488125886787746,
+     "short_rel": 0.001784129929875283
+    }
+   },
+   "camera_scale": 1.0088742171736396
+  },
+  {
+   "room": "scannetppv2_1cbb105c6a",
+   "dataset": "scannetppv2",
+   "n_photos": 16,
+   "gt": {
+    "extent_m": [
+     3.760074570746627,
+     3.456869781046614
+    ],
+    "ceiling_m": 2.413385017117951,
+    "method": "laser mesh, labelled wall/floor/ceiling vertices"
+   },
+   "pred": {
+    "cloud": {
+     "extent_m": [
+      3.9022980796980105,
+      3.5829484669949503
+     ],
+     "ceiling_m": 2.5040561599768116
+    },
+    "layout": {
+     "extent_m": [
+      3.875,
+      3.55
+     ],
+     "ceiling_m": 2.46
+    }
+   },
+   "err": {
+    "cloud": {
+     "long_m": 0.14222350895138325,
+     "short_m": 0.1260786859483365,
+     "ceiling_m": 0.09067114285886069,
+     "long_rel": 0.03782465115396431,
+     "short_rel": 0.036471922268985345
+    },
+    "layout": {
+     "long_m": 0.11492542925337279,
+     "short_m": 0.09313021895338602,
+     "ceiling_m": 0.046614982882049016,
+     "long_rel": 0.030564667559386298,
+     "short_rel": 0.026940621097156166
+    }
+   },
+   "camera_scale": 1.0281516765676375
+  },
+  {
+   "room": "scannetppv2_3c8d535d49",
+   "dataset": "scannetppv2",
+   "n_photos": 16,
+   "gt": {
+    "extent_m": [
+     6.695664700482332,
+     6.540757906096902
+    ],
+    "ceiling_m": 2.682079259829225,
+    "method": "laser mesh, labelled wall/floor/ceiling vertices"
+   },
+   "pred": {
+    "cloud": {
+     "extent_m": [
+      6.599733440033471,
+      6.452170949079935
+     ],
+     "ceiling_m": 2.6601396840985165
+    },
+    "layout": {
+     "extent_m": [
+      6.55,
+      6.25
+     ],
+     "ceiling_m": 2.66
+    }
+   },
+   "err": {
+    "cloud": {
+     "long_m": -0.0959312604488618,
+     "short_m": -0.0885869570169664,
+     "ceiling_m": -0.021939575730708594,
+     "long_rel": -0.014327369236687024,
+     "short_rel": -0.013543836706506284
+    },
+    "layout": {
+     "long_m": -0.1456647004823326,
+     "short_m": -0.29075790609690166,
+     "ceiling_m": -0.022079259829224984,
+     "long_rel": -0.021755076903991238,
+     "short_rel": -0.04445324383981168
+    }
+   },
+   "camera_scale": 0.9857589393554156
+  },
+  {
+   "room": "scannetppv2_413085a827",
+   "dataset": "scannetppv2",
+   "n_photos": 16,
+   "gt": {
+    "extent_m": [
+     4.021813362517079,
+     3.012759241422202
+    ],
+    "ceiling_m": 2.435801087971334,
+    "method": "laser mesh, labelled wall/floor/ceiling vertices"
+   },
+   "pred": {
+    "cloud": {
+     "extent_m": [
+      3.8725758847218943,
+      3.0691764368982244
+     ],
+     "ceiling_m": 2.458671870967243
+    },
+    "layout": {
+     "extent_m": [
+      4.075,
+      3.025
+     ],
+     "ceiling_m": 2.44
+    }
+   },
+   "err": {
+    "cloud": {
+     "long_m": -0.14923747779518504,
+     "short_m": 0.0564171954760222,
+     "ceiling_m": 0.022870782995909167,
+     "long_rel": -0.0371070122711472,
+     "short_rel": 0.01872608826498526
+    },
+    "layout": {
+     "long_m": 0.05318663748292085,
+     "short_m": 0.012240758577797717,
+     "ceiling_m": 0.004198912028666069,
+     "long_rel": 0.013224541441583363,
+     "short_rel": 0.00406297270936902
+    }
+   },
+   "camera_scale": 1.0115506085434967
+  },
+  {
+   "room": "scannetppv2_696317583f",
+   "dataset": "scannetppv2",
+   "n_photos": 16,
+   "gt": {
+    "extent_m": [
+     2.491082475236506,
+     2.2870592134241905
+    ],
+    "ceiling_m": 2.4744244671381934,
+    "method": "laser mesh, labelled wall/floor/ceiling vertices"
+   },
+   "pred": {
+    "cloud": {
+     "extent_m": [
+      2.5482825383362258,
+      2.3558219450865145
+     ],
+     "ceiling_m": 2.5209433896452103
+    },
+    "layout": {
+     "extent_m": [
+      2.3,
+      2.3
+     ],
+     "ceiling_m": 2.48
+    }
+   },
+   "err": {
+    "cloud": {
+     "long_m": 0.05720006309971959,
+     "short_m": 0.06876273166232405,
+     "ceiling_m": 0.046518922507016836,
+     "long_rel": 0.02296193067404922,
+     "short_rel": 0.030066004088880726
+    },
+    "layout": {
+     "long_m": -0.19108247523650634,
+     "short_m": 0.012940786575809327,
+     "ceiling_m": 0.005575532861806565,
+     "long_rel": -0.07670660330841304,
+     "short_rel": 0.005658264770694044
+    }
+   },
+   "camera_scale": 1.0304344194868826
+  },
+  {
+   "room": "scannetppv2_7c31a42404",
+   "dataset": "scannetppv2",
+   "n_photos": 16,
+   "gt": {
+    "extent_m": [
+     3.097159810921922,
+     2.950602311069083
+    ],
+    "ceiling_m": 2.26536426819378,
+    "method": "laser mesh, labelled wall/floor/ceiling vertices"
+   },
+   "pred": {
+    "cloud": {
+     "extent_m": [
+      3.303274019388831,
+      3.204911252076516
+     ],
+     "ceiling_m": 2.4048073075029177
+    },
+    "layout": {
+     "extent_m": [
+      3.25,
+      3.1
+     ],
+     "ceiling_m": 2.36
+    }
+   },
+   "err": {
+    "cloud": {
+     "long_m": 0.20611420846690898,
+     "short_m": 0.2543089410074333,
+     "ceiling_m": 0.1394430393091377,
+     "long_rel": 0.06654942626468978,
+     "short_rel": 0.08618882322887163
+    },
+    "layout": {
+     "long_m": 0.15284018907807795,
+     "short_m": 0.1493976889309172,
+     "ceiling_m": 0.09463573180621987,
+     "long_rel": 0.04934849940229028,
+     "short_rel": 0.05063294649043584
+    }
+   },
+   "camera_scale": 1.067164861561621
+  },
+  {
+   "room": "scannetppv2_95b9971d01",
+   "dataset": "scannetppv2",
+   "n_photos": 16,
+   "gt": {
+    "extent_m": [
+     3.5493383884192835,
+     2.3160286210261227
+    ],
+    "ceiling_m": 2.3232578980530616,
+    "method": "laser mesh, labelled wall/floor/ceiling vertices"
+   },
+   "pred": {
+    "cloud": {
+     "extent_m": [
+      3.6253406861553206,
+      2.377777438172398
+     ],
+     "ceiling_m": 2.351750168711098
+    },
+    "layout": {
+     "extent_m": [
+      3.6,
+      2.375
+     ],
+     "ceiling_m": 2.34
+    }
+   },
+   "err": {
+    "cloud": {
+     "long_m": 0.07600229773603706,
+     "short_m": 0.061748817146275226,
+     "ceiling_m": 0.02849227065803639,
+     "long_rel": 0.021413088699577355,
+     "short_rel": 0.02666150866430884
+    },
+    "layout": {
+     "long_m": 0.05066161158071658,
+     "short_m": 0.058971378973877275,
+     "ceiling_m": 0.01674210194693826,
+     "long_rel": 0.014273536652919418,
+     "short_rel": 0.025462284204307392
+    }
+   },
+   "camera_scale": 1.0261258996202463
+  },
+  {
+   "room": "scannetppv2_a4c043ac48",
+   "dataset": "scannetppv2",
+   "n_photos": 16,
+   "gt": {
+    "extent_m": [
+     4.662384718372276,
+     3.514602941087853
+    ],
+    "ceiling_m": 2.74872927856114,
+    "method": "laser mesh, labelled wall/floor/ceiling vertices"
+   },
+   "pred": {
+    "cloud": {
+     "extent_m": [
+      5.09202929814523,
+      3.7145332009008403
+     ],
+     "ceiling_m": 2.878839440850263
+    },
+    "layout": {
+     "extent_m": [
+      5.075,
+      3.65
+     ],
+     "ceiling_m": 3.1
+    }
+   },
+   "err": {
+    "cloud": {
+     "long_m": 0.42964457977295467,
+     "short_m": 0.1999302598129873,
+     "ceiling_m": 0.1301101622891232,
+     "long_rel": 0.09215124999872415,
+     "short_rel": 0.056885589400634866
+    },
+    "layout": {
+     "long_m": 0.41261528162772443,
+     "short_m": 0.13539705891214693,
+     "ceiling_m": 0.3512707214388602,
+     "long_rel": 0.08849876330492436,
+     "short_rel": 0.03852414090060436
+    }
+   },
+   "camera_scale": 1.21914219666956
+  },
+  {
+   "room": "scannetppv2_cc5ea8026c",
+   "dataset": "scannetppv2",
+   "n_photos": 16,
+   "gt": {
+    "extent_m": [
+     2.8687166921721996,
+     1.8934182233305632
+    ],
+    "ceiling_m": 2.4213429140486635,
+    "method": "laser mesh, labelled wall/floor/ceiling vertices"
+   },
+   "pred": {
+    "cloud": {
+     "extent_m": [
+      2.7842740875780914,
+      1.8084262658803207
+     ],
+     "ceiling_m": 2.3840657254741084
+    },
+    "layout": {
+     "extent_m": [
+      2.725,
+      1.775
+     ],
+     "ceiling_m": 2.4
+    }
+   },
+   "err": {
+    "cloud": {
+     "long_m": -0.08444260459410824,
+     "short_m": -0.08499195745024246,
+     "ceiling_m": -0.03727718857455509,
+     "long_rel": -0.029435672342453617,
+     "short_rel": -0.0448881057565506
+    },
+    "layout": {
+     "long_m": -0.1437166921721995,
+     "short_m": -0.11841822333056329,
+     "ceiling_m": -0.02134291404866362,
+     "long_rel": -0.05009790355539671,
+     "short_rel": -0.06254203211494558
+    }
+   },
+   "camera_scale": 0.9855216907815688
+  }
+ ]
+}

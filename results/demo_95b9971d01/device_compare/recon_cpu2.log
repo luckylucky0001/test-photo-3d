@@ -1,0 +1,44 @@
+Using cache found in ~/.cache/torch/hub/facebookresearch_dinov2_main
+Loading pretrained dinov2_vitg14 from torch hub
+{
+ "model": "mapanything_apache",
+ "weights_license": "Apache-2.0",
+ "metric_scale": true,
+ "units": "metres",
+ "precision": "fp32",
+ "device": "cpu",
+ "num_images": 8,
+ "model_load_s": 10.72,
+ "inference_s": 21.98,
+ "inference_s_all_runs": [
+  21.45,
+  21.98
+ ],
+ "torch_threads": 2,
+ "mem_efficient": false,
+ "peak_mem_gb": 16.3,
+ "num_points": 369533,
+ "bbox_extent": [
+  3.7760000228881836,
+  2.3989999294281006,
+  3.8380000591278076
+ ]
+}
+       59.70 real        84.43 user         8.68 sys
+         16299786240  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+             3325088  page reclaims
+              113533  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+                3693  voluntary context switches
+              252307  involuntary context switches
+       1126937842121  instructions retired
+        384825683821  cycles elapsed
+         20868071384  peak memory footprint

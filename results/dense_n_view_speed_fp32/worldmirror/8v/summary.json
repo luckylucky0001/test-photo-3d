@@ -1,0 +1,30 @@
+{
+  "model": "worldmirror",
+  "num_views": 8,
+  "weights_license": "Tencent Hunyuan Community License",
+  "is_metric": false,
+  "device": "mps",
+  "torch": "2.15.0",
+  "precision": "fp32",
+  "model_load_s": 7.576625823974609,
+  "datasets": {
+    "scannetppv2": {
+      "n_sets": 20,
+      "n_scenes": 10,
+      "pointmaps_abs_rel": 0.040428545256145296,
+      "pointmaps_inlier_thres_103": 0.8515125865116715,
+      "z_depth_abs_rel": 0.035479558134102265,
+      "z_depth_inlier_thres_103": 0.7812896160408854,
+      "ray_dirs_err_deg": 0.31912950947880747,
+      "pose_ate_rmse": 0.012572488987068814,
+      "pose_auc_5": 71.32142857142857,
+      "pose_auc_30": 93.97023809523809,
+      "metric_scale_abs_rel": null,
+      "metric_dist_rel_err": null,
+      "shape_dist_rel_err": 0.01340320142917335,
+      "latency_s": 5.534688174724579,
+      "latency_s_median": 5.5237895250320435
+    }
+  },
+  "peak_mps_driver_mem_gb": 10.865147904
+}

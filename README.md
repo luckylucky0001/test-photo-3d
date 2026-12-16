@@ -1,0 +1,119 @@
+# 几张照片 → 房间 3D → 家具放不放得下（Apple Silicon 本地离线评测）
+
+在一台 **Apple M6 / 32 GB / macOS 27** 的 Mac 上，把 9 个开源 3D 重建模型（来自 6 个项目）和 SpatialLM 全部装好、**断网**跑标准评测，
+并给出能直接用的部署代码：照片 → 米制点云 → 墙/门/窗/家具 → 某件家具靠哪面墙放得下。
+
+**📖 评测文章（图表、架构图、数据分析）：[docs/ARTICLE.md](docs/ARTICLE.md)** · 完整数字：[results/tables.md](results/tables.md)
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/figures/architecture-dark.svg">
+  <img src="docs/figures/architecture.svg" alt="照片 → MapAnything-Apache → 重力/曼哈顿对齐 → SpatialLM → 摆放检查" width="100%">
+</picture>
+
+## 主要结论
+
+* **照片 → 米制 3D：MapAnything-Apache**（Apache-2.0，可商用）。ETH3D 室内 8 张照片，量 2 米差约 4 cm；拍整间屋子时房间长宽误差中位 13 cm，层高 5 cm。
+* **整条链路在 Mac 上离线跑**：8 张照片 Mac GPU 约 7 s（bf16），纯 CPU 约 23 s。只有 3DGS 渲染需要 NVIDIA GPU，判断放不放得下用不到。
+* **"放得下吗"不能只信 SpatialLM**：它漏认的家具被当成空地，"其实放不下却说放得下"占 31%。加上点云做第二意见、两者一致才回答，能直接回答 76% 的情况，正确率 90%。
+* **SpatialLM 是 CC-BY-NC**：房间尺寸和障碍物都能直接从点云得到，只有门窗识别还离不开它。
+
+## 模型与在 Mac 上的状态
+
+| 模型 | 作用 | 权重许可 | 在 Mac 上 |
+|---|---|---|---|
+| MapAnything / **MapAnything-Apache**（Meta） | 多图 → 相机 + 稠密点云，**米制尺度** | CC-BY-NC / **Apache-2.0** | ✅ 原生 PyTorch，MPS；修了一处 MPS 卡死 |
+| Depth Anything 3（字节 Seed）：Giant-1.1 / Nested-Giant-Large-1.1 / **Large-1.1** | 任意视角几何；Nested 有米制尺度 | CC-BY-NC / CC-BY-NC / **Apache-2.0** | ✅ 去掉 xformers，colmap 导出改为懒加载 |
+| VGGT-1B（Meta） | 多图 → 相机 + 深度 | CC-BY-NC（商用版需在 HF 申请） | ✅ |
+| **Pi3**（对照） | 多图几何 | **BSD-2** | ✅ |
+| HunyuanWorld-Mirror（腾讯） | 多图 → 几何 + 3DGS | 腾讯混元社区许可 | ⚠️ 几何 ✅；3DGS 渲染需 CUDA |
+| **AnySplat** | 多图 → 3DGS | **MIT** | ⚠️ 相机/深度 ✅；3DGS 渲染需 CUDA |
+| SpatialLM1.1-Qwen-0.5B（群核） | 点云 → 墙/门/窗/家具框 | CC-BY-NC | ✅ 用纯 PyTorch 重写了 `spconv.SubMConv3d`，关闭 flash-attn |
+
+> 个人研究、自测：CC-BY-NC 权重可以用。给客户做商用产品：只用 **粗体** 许可的权重，并自行到官方仓库复核条款。
+
+## 评测数据（个人可直接下载，无需机构申请）
+
+| 评测 | 内容 | 本仓库用了 |
+|---|---|---|
+| MapAnything 稠密多视角基准（HF `facebook/map-anything-benchmarking`） | ETH3D + ScanNet++ v2，激光扫描真值；位姿 / 点图 / 深度 / 米制尺度 | ETH3D 全部 13 个场景（7 室内 + 6 室外）+ ScanNet++ 测试集最小的 10 个房间 |
+| SpatialLM-Testset（HF `manycore-research/SpatialLM-Testset`） | 107 个室内点云 + 人工标注布局 | 全量，官方 `eval.py` |
+| 房间尺寸（本仓库新增） | ScanNet++ 带语义的激光网格、ETH3D 办公室激光深度融合 | 11 个真实房间的长、宽、层高 |
+
+在官方指标之外加了**直接测距误差**：不做任何对齐，直接比较"模型量出的两点距离"和真实距离，也就是"拿它量 2 米的墙会差多少"。
+
+## 目录
+
+```
+docs/ARTICLE.md               评测文章
+docs/figures/                 文章用图（SVG，浅色 / 深色各一份，跟随 GitHub 主题切换）
+deploy/recon.py               照片文件夹 → points.ply + cameras.json + meta.json（--device mps|cpu|cuda）
+deploy/layout.py              点云 → 重力/曼哈顿对齐 → SpatialLM → 房间尺寸 + 家具摆放检查
+deploy/fitcheck.py            摆放检查：二维平面图上逐面墙找连续空位；家具框和点云两个意见一致才回答
+deploy/serve.py               可选：本机 HTTP 接口（只绑 127.0.0.1，前台运行，Ctrl-C 退出）
+bench/dense_n_view_mps.py     官方稠密多视角基准的 MPS 移植（同数据、同采样、同指标）+ 新增指标与计时
+bench/adapters/               WorldMirror、AnySplat 接到同一评测接口
+bench/shims/                  spconv / torch_scatter / xformers 的纯 PyTorch 替身
+bench/spatiallm_mps.py        SpatialLM 在 Mac 上推理（--greedy 可选贪心解码）
+scripts/setup.sh              一键复现环境（锁定上游 commit、打补丁、uv 装依赖）
+scripts/download_*.py         下载权重 / 评测数据
+scripts/run_*.sh              各项评测（全部断网）
+scripts/eval_fit.py           "放得下吗"与人工布局的一致性（随机采样 / 贪心 / 5 次投票）
+scripts/eval_fit_occupancy.py 障碍物来自家具框、点云，或两者一致才回答
+scripts/field_test.py         用卷尺验证真实房间（模板 docs/field_test_template.csv）
+scripts/eval_room_size.py     房间长宽、层高 vs 激光扫描
+scripts/eval_room_views.py    8 / 16 / 32 张照片的整体尺度
+scripts/make_*.py             文章的图、架构图、完整数据表
+patches/                      对上游仓库的三处最小改动
+requirements/                 两个 Python 环境的锁定依赖
+results/                      全部评测结果（逐组 jsonl、汇总 json、表格）
+```
+
+## 复现
+
+```bash
+scripts/setup.sh                                      # 建 .tools/uv、envs/mapa (py3.12)、envs/spatiallm (py3.11)
+.tools/bin/python scripts/download_weights.py         # ~42 GB → ~/.cache/huggingface
+.tools/bin/python scripts/download_benchmark_data.py  # ~88 GB → data/
+scripts/run_benchmark.sh "8 4"                        # 主评测，断网（HF_HUB_OFFLINE + 代理指向关闭端口）
+scripts/run_followups.sh                              # SpatialLM → 摆放一致性 → 示例 → 房间尺寸 → 速度/精度 → 端到端示例
+envs/mapa/bin/python scripts/make_figures.py          # 文章的数据图
+envs/mapa/bin/python scripts/make_diagrams.py         # 架构图、评测流程图
+envs/spatiallm/bin/python scripts/make_showcase_figures.py
+envs/mapa/bin/python scripts/make_report.py           # results/tables.md
+```
+
+32 GB 统一内存下**不要同时跑两个 GPU 任务**，实测会把 swap 吃满。
+
+## 部署用法
+
+```bash
+# 1. 照片 → 米制点云（Apache-2.0 权重，可商用）
+envs/mapa/bin/python deploy/recon.py --images ~/Desktop/room_photos --out out/room --model mapanything_apache
+
+# 2. 点云 → 房间结构 + 一张 2.0 × 0.9 × 0.85 m 的沙发靠哪面墙放得下
+envs/spatiallm/bin/python deploy/layout.py --points out/room/points.ply --cameras out/room/cameras.json \
+    --out out/room/layout --fit 2.0x0.9x0.85
+#    summary.json 里的 fit_verdict：fits / does_not_fit / please_check（家具框和点云意见不一致时）
+#    默认贪心解码，同一组照片永远给同一个答案；--decode sample 是官方随机采样
+
+# 没有 GPU 的机器：两步都加 --device cpu（MapAnything 默认开启低内存模式）
+envs/mapa/bin/python deploy/recon.py --images ~/Desktop/room_photos --out out/room --device cpu --threads 12
+
+# 可选：本机 API（前台运行，不会开机自启）
+envs/mapa/bin/python deploy/serve.py --model mapanything_apache --port 8765
+curl -F images=@1.jpg -F images=@2.jpg -F images=@3.jpg http://127.0.0.1:8765/reconstruct -o room.zip
+```
+
+## 不会开机自启
+
+本仓库没有任何 launchd plist、登录项、cron 或 `brew services`；所有脚本都在前台运行、跑完即退出。
+需要清理时，删除本目录，以及：
+
+* `~/.cache/huggingface/hub/models--*`（模型权重）
+* `~/.cache/torch/hub`（DINOv2 初始化权重）
+* `~/.local/share/uv/python`、`~/.cache/uv`（uv 下载的 Python 和包缓存）
+
+## 数据与许可
+
+ETH3D 为 CC BY-NC-SA 4.0；SpatialLM-Testset 为 CC BY-NC 4.0；ScanNet++ 只用于计算指标，本仓库不分发它的任何图像或几何。
+本仓库暂未附带许可证文件；改写自上游的代码（如 `bench/dense_n_view_mps.py` 源自 MapAnything，Apache-2.0）各按其上游许可。

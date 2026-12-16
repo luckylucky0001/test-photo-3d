@@ -1,0 +1,263 @@
+{
+ "room_extent_m": [
+  2.325,
+  3.525
+ ],
+ "ceiling_height_m": 2.3,
+ "walls": [
+  {
+   "id": 0,
+   "a": [
+    0.12239120528261932,
+    0.01907994715823886
+   ],
+   "b": [
+    2.4473912052826194,
+    0.01907994715823886
+   ],
+   "length_m": 2.325,
+   "height_m": 2.3
+  },
+  {
+   "id": 1,
+   "a": [
+    0.12239120528261932,
+    0.01907994715823886
+   ],
+   "b": [
+    0.12239120528261932,
+    3.544079947158239
+   ],
+   "length_m": 3.525,
+   "height_m": 2.3
+  },
+  {
+   "id": 2,
+   "a": [
+    2.4473912052826194,
+    0.01907994715823886
+   ],
+   "b": [
+    2.4473912052826194,
+    2.944079947158239
+   ],
+   "length_m": 2.925,
+   "height_m": 2.3
+  },
+  {
+   "id": 3,
+   "a": [
+    1.8473912052826194,
+    2.944079947158239
+   ],
+   "b": [
+    2.4473912052826194,
+    2.944079947158239
+   ],
+   "length_m": 0.6,
+   "height_m": 2.3
+  },
+  {
+   "id": 4,
+   "a": [
+    1.8473912052826194,
+    2.944079947158239
+   ],
+   "b": [
+    1.8473912052826194,
+    3.544079947158239
+   ],
+   "length_m": 0.6,
+   "height_m": 2.3
+  },
+  {
+   "id": 5,
+   "a": [
+    0.12239120528261932,
+    3.544079947158239
+   ],
+   "b": [
+    1.8473912052826194,
+    3.544079947158239
+   ],
+   "length_m": 1.725,
+   "height_m": 2.3
+  }
+ ],
+ "openings": [
+  {
+   "type": "window",
+   "wall_id": 1,
+   "center": [
+    0.12239120528261932,
+    3.069079947158239,
+    0.7679230274026094
+   ],
+   "width_m": 0.62,
+   "height_m": 1.44
+  }
+ ],
+ "objects": [],
+ "timing": {
+  "device": "mps:0",
+  "model_load_s": 0.7,
+  "layout_s": 3.2,
+  "torch_threads": 2,
+  "new_tokens": 194,
+  "input_points": 72874,
+  "tokens_per_s": 59.9,
+  "peak_mem_gb": 4.34
+ },
+ "fit_verdict": "fits",
+ "fit_check": {
+  "item_LxWxH_m": [
+   2.0,
+   0.9,
+   0.85
+  ],
+  "clearance_m": 0.05,
+  "walls": [
+   {
+    "wall_id": 0,
+    "wall_length_m": 2.325,
+    "longest_free_run_m": 2.285,
+    "fits": true,
+    "blocked_by": [
+     "wall"
+    ],
+    "place_at_m": 1.163
+   },
+   {
+    "wall_id": 1,
+    "wall_length_m": 3.525,
+    "longest_free_run_m": 2.72,
+    "fits": true,
+    "blocked_by": [
+     "low_window",
+     "wall"
+    ],
+    "place_at_m": 1.38
+   },
+   {
+    "wall_id": 2,
+    "wall_length_m": 2.925,
+    "longest_free_run_m": 2.885,
+    "fits": true,
+    "blocked_by": [
+     "wall"
+    ],
+    "place_at_m": 1.462
+   },
+   {
+    "wall_id": 3,
+    "wall_length_m": 0.6,
+    "longest_free_run_m": 0.58,
+    "fits": false,
+    "blocked_by": [
+     "wall"
+    ],
+    "place_at_m": null
+   },
+   {
+    "wall_id": 4,
+    "wall_length_m": 0.6,
+    "longest_free_run_m": 0.58,
+    "fits": false,
+    "blocked_by": [
+     "wall"
+    ],
+    "place_at_m": null
+   },
+   {
+    "wall_id": 5,
+    "wall_length_m": 1.725,
+    "longest_free_run_m": 1.605,
+    "fits": false,
+    "blocked_by": [
+     "low_window",
+     "wall"
+    ],
+    "place_at_m": null
+   }
+  ],
+  "any_wall_fits": true,
+  "max_free_run_m": 2.885
+ },
+ "fit_check_point_cloud": {
+  "item_LxWxH_m": [
+   2.0,
+   0.9,
+   0.85
+  ],
+  "clearance_m": 0.05,
+  "walls": [
+   {
+    "wall_id": 0,
+    "wall_length_m": 2.325,
+    "longest_free_run_m": 1.912,
+    "fits": false,
+    "blocked_by": [
+     "occupied",
+     "wall"
+    ],
+    "place_at_m": null
+   },
+   {
+    "wall_id": 1,
+    "wall_length_m": 3.525,
+    "longest_free_run_m": 2.72,
+    "fits": true,
+    "blocked_by": [
+     "low_window",
+     "wall"
+    ],
+    "place_at_m": 1.38
+   },
+   {
+    "wall_id": 2,
+    "wall_length_m": 2.925,
+    "longest_free_run_m": 0.226,
+    "fits": false,
+    "blocked_by": [
+     "occupied",
+     "wall"
+    ],
+    "place_at_m": null
+   },
+   {
+    "wall_id": 3,
+    "wall_length_m": 0.6,
+    "longest_free_run_m": 0.304,
+    "fits": false,
+    "blocked_by": [
+     "occupied",
+     "wall"
+    ],
+    "place_at_m": null
+   },
+   {
+    "wall_id": 4,
+    "wall_length_m": 0.6,
+    "longest_free_run_m": 0.58,
+    "fits": false,
+    "blocked_by": [
+     "wall"
+    ],
+    "place_at_m": null
+   },
+   {
+    "wall_id": 5,
+    "wall_length_m": 1.725,
+    "longest_free_run_m": 1.605,
+    "fits": false,
+    "blocked_by": [
+     "low_window",
+     "wall"
+    ],
+    "place_at_m": null
+   }
+  ],
+  "any_wall_fits": true,
+  "max_free_run_m": 2.72
+ }
+}

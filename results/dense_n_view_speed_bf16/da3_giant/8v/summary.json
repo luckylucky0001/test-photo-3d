@@ -1,0 +1,30 @@
+{
+  "model": "da3_giant",
+  "num_views": 8,
+  "weights_license": "CC-BY-NC-4.0",
+  "is_metric": false,
+  "device": "mps",
+  "torch": "2.15.0",
+  "precision": "bf16",
+  "model_load_s": 7.618220806121826,
+  "datasets": {
+    "scannetppv2": {
+      "n_sets": 20,
+      "n_scenes": 10,
+      "pointmaps_abs_rel": 0.14569911938160657,
+      "pointmaps_inlier_thres_103": 0.2859983914997429,
+      "z_depth_abs_rel": 0.10918576600961387,
+      "z_depth_inlier_thres_103": 0.14923693371238186,
+      "ray_dirs_err_deg": 5.45772420167923,
+      "pose_ate_rmse": 0.043369824731032056,
+      "pose_auc_5": 18.035714285714285,
+      "pose_auc_30": 76.48214285714286,
+      "metric_scale_abs_rel": null,
+      "metric_dist_rel_err": null,
+      "shape_dist_rel_err": 0.057707345299422744,
+      "latency_s": 4.887174820899963,
+      "latency_s_median": 4.8458534479141235
+    }
+  },
+  "peak_mps_driver_mem_gb": 15.2649728
+}
