@@ -1,0 +1,98 @@
+{
+ "16": {
+  "photos": 16,
+  "scale_factors": [
+   1.0006,
+   0.9277,
+   1.0089,
+   1.0282,
+   0.9858,
+   1.0116,
+   1.0304,
+   1.0672,
+   1.0261,
+   1.2191,
+   0.9855
+  ],
+  "trials": 5885,
+  "flip_rate": 0.03092608326253186,
+  "bands": {
+   "0.0": {
+    "answered_share": 1.0,
+    "wrong_among_answered": 0.03092608326253186,
+    "false_fit_rate": 0.07018370230805464,
+    "missed_fit_rate": 0.008771929824561403,
+    "flips_caught": 0.0
+   },
+   "0.03": {
+    "answered_share": 0.9478334749362787,
+    "wrong_among_answered": 0.020078881319469343,
+    "false_fit_rate": 0.04930662557781202,
+    "missed_fit_rate": 0.004406499586890664,
+    "flips_caught": 0.3846153846153846
+   },
+   "0.05": {
+    "answered_share": 0.9179269328802039,
+    "wrong_among_answered": 0.01906701221769715,
+    "false_fit_rate": 0.048580786026200876,
+    "missed_fit_rate": 0.00392156862745098,
+    "flips_caught": 0.4340659340659341
+   },
+   "0.1": {
+    "answered_share": 0.832625318606627,
+    "wrong_among_answered": 0.014693877551020407,
+    "false_fit_rate": 0.0425249169435216,
+    "missed_fit_rate": 0.00235640648011782,
+    "flips_caught": 0.6043956043956045
+   }
+  }
+ },
+ "32": {
+  "photos": 32,
+  "scale_factors": [
+   1.0196,
+   0.9245,
+   1.0,
+   1.0217,
+   0.9838,
+   1.0124,
+   1.0297,
+   1.0892,
+   1.0265,
+   1.0558,
+   0.9879
+  ],
+  "trials": 5885,
+  "flip_rate": 0.022429906542056073,
+  "bands": {
+   "0.0": {
+    "answered_share": 1.0,
+    "wrong_among_answered": 0.022429906542056073,
+    "false_fit_rate": 0.044747998115873766,
+    "missed_fit_rate": 0.009835194045720362,
+    "flips_caught": 0.0
+   },
+   "0.03": {
+    "answered_share": 0.9481733220050977,
+    "wrong_among_answered": 0.013620071684587814,
+    "false_fit_rate": 0.02817622950819672,
+    "missed_fit_rate": 0.005788313120176406,
+    "flips_caught": 0.4242424242424242
+   },
+   "0.05": {
+    "answered_share": 0.9169073916737468,
+    "wrong_among_answered": 0.012045959970348406,
+    "false_fit_rate": 0.027262813522355506,
+    "missed_fit_rate": 0.004211117349803481,
+    "flips_caught": 0.5075757575757576
+   },
+   "0.1": {
+    "answered_share": 0.832625318606627,
+    "wrong_among_answered": 0.009183673469387756,
+    "false_fit_rate": 0.024406332453825858,
+    "missed_fit_rate": 0.002364066193853428,
+    "flips_caught": 0.6590909090909092
+   }
+  }
+ }
+}

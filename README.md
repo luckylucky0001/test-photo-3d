@@ -64,6 +64,7 @@ scripts/eval_fit_occupancy.py 障碍物来自家具框、点云，或两者一�
 scripts/field_test.py         用卷尺验证真实房间（模板 docs/field_test_template.csv）
 scripts/eval_room_size.py     房间长宽、层高 vs 激光扫描
 scripts/eval_room_views.py    8 / 16 / 32 张照片的整体尺度
+scripts/eval_fit_scale.py     只有尺度误差时摆放判断会不会翻转（模拟）
 scripts/make_*.py             文章的图、架构图、完整数据表
 patches/                      对上游仓库的三处最小改动
 requirements/                 两个 Python 环境的锁定依赖
@@ -98,6 +99,7 @@ envs/spatiallm/bin/python deploy/layout.py --points out/room/points.ply --camera
     --out out/room/layout --fit 2.0x0.9x0.85
 #    summary.json 里的 fit_verdict：fits / does_not_fit / please_check（家具框和点云意见不一致时）
 #    默认贪心解码，同一组照片永远给同一个答案；--decode sample 是官方随机采样
+#    可选 --safety-band 0.05：空位与家具长度只差不到墙长 5% 时也回答 please_check（吸收尺度误差，默认关）
 
 # 没有 GPU 的机器：两步都加 --device cpu（MapAnything 默认开启低内存模式）
 envs/mapa/bin/python deploy/recon.py --images ~/Desktop/room_photos --out out/room --device cpu --threads 12

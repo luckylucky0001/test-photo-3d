@@ -206,14 +206,34 @@ def occupancy_obstacles(xyz, walls, H, cell=0.05, z_min=0.08, min_pts=5, min_cel
     return out
 
 
-def fit_verdict(summary, xyz, L, W, H, clearance=0.05):
+def decisive_margin(result, summary, H):
+    """Relative margin of the wall that decides a fit_check() result: (longest free run - needed length) / wall length
+    for the best wall that is tall enough; positive = room to spare, negative = short by that much.  None if no wall."""
+    L, _, _ = result["item_LxWxH_m"]
+    need = L + 2 * result["clearance_m"]
+    heights = {w["id"]: w["height_m"] for w in summary["walls"]}
+    cands = [((x["longest_free_run_m"] - need) / max(x["wall_length_m"], 1e-6), x["longest_free_run_m"] - need)
+             for x in result["walls"] if heights.get(x["wall_id"], 0) >= H]
+    return max(cands, key=lambda c: c[1])[0] if cands else None
+
+
+def fit_verdict(summary, xyz, L, W, H, clearance=0.05, band=0.0):
     """Two opinions on the same rule: obstacles = SpatialLM's furniture boxes, and obstacles = whatever occupies the
     floor in the point cloud.  "fits" / "does_not_fit" only when both agree, otherwise "please_check".
     On the 77 held-out SpatialLM-Testset rooms the two agree on 76 % of (room, item) pairs and are right on 90 % of
-    those, against 83 % for the boxes alone (scripts/eval_fit_occupancy.py)."""
+    those, against 83 % for the boxes alone (scripts/eval_fit_occupancy.py).
+
+    band (e.g. 0.05): also answer "please_check" when the deciding wall's margin is within band x its length, to absorb
+    the reconstruction's overall scale error.  Off by default; in simulation (scripts/eval_fit_scale.py) 0.05 turns ~8 %
+    of answers into "please_check" and catches about half of the verdicts that scale error alone would flip."""
     by_boxes = fit_check(summary, L, W, H, clearance)
     by_cloud = fit_check(dict(summary, objects=[]), L, W, H, clearance,
                          extra_obstacles=occupancy_obstacles(np.asarray(xyz, float), summary["walls"], H))
     a, b = by_boxes["any_wall_fits"], by_cloud["any_wall_fits"]
-    return {"verdict": "fits" if a and b else "does_not_fit" if not (a or b) else "please_check",
+    verdict = "fits" if a and b else "does_not_fit" if not (a or b) else "please_check"
+    margins = [m for m in (decisive_margin(by_boxes, summary, H), decisive_margin(by_cloud, summary, H)) if m is not None]
+    margin = min(margins, key=abs) if margins else None
+    close_call = bool(band and verdict != "please_check" and margin is not None and abs(margin) < band)
+    return {"verdict": "please_check" if close_call else verdict, "close_call": close_call,
+            "margin_rel_to_wall": None if margin is None else round(margin, 4),
             "by_furniture_boxes": by_boxes, "by_point_cloud": by_cloud}

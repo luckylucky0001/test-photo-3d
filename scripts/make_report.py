@@ -147,6 +147,8 @@ def main():
         parts += text_block(f"9. SpatialLM 排查 · 前 50 个场景 · {name}（pred = 种子 0）", RES / "spatiallm" / f"eval_subset50_{name}.txt")
     parts += md_block("10. 房间尺寸 vs 激光扫描（16 张照片）", RES / "room_size" / "table.md")
     parts += md_block("11. 照片张数与整体尺度（8 / 16 / 32 张）", RES / "room_size_views" / "table.md")
+    parts += md_block("13. 只有整体尺度误差时摆放判断会不会翻转（模拟，107 个人工标注房间 × 5 种家具 × 11 个实测尺度）",
+                      RES / "fit_eval" / "scale" / "table.md")
     crop = load("dense_n_view_fov85")
     if crop:
         parts += ["\n\n## 12. 视场角对照实验：ScanNet++ 同一批照片中心裁成 85°（8 张，每个房间 5 组）\n",

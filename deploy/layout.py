@@ -131,6 +131,9 @@ def main():
                     help="initial up-vector: from cameras.json (photos) or +z (e.g. scanner meshes)")
     ap.add_argument("--model", default="manycore-research/SpatialLM1.1-Qwen-0.5B")
     ap.add_argument("--fit", help="furniture size LxWxH in metres, e.g. 2.1x0.9x0.85")
+    ap.add_argument("--safety-band", type=float, default=0.0,
+                    help="answer please_check when the deciding wall's margin is within this fraction of its length "
+                         "(e.g. 0.05) to absorb scale error; off by default")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--decode", choices=["sample", "greedy"], default="greedy",
                     help="SpatialLM decoding: deterministic greedy (same photos -> same answer) or the official "
@@ -174,12 +177,14 @@ def main():
                          "tokens_per_s": round(n_tok / max(t2 - t1, 1e-6), 1), "peak_mem_gb": round(_peak_mem_gb(model), 2)}
     if args.fit:
         L, W, H = (float(x) for x in args.fit.lower().split("x"))
-        fv = fit_verdict(summary, np.asarray(pcd.points), L, W, H)
+        fv = fit_verdict(summary, np.asarray(pcd.points), L, W, H, band=args.safety_band)
         summary["fit_verdict"] = fv["verdict"]
+        summary["fit_margin_rel_to_wall"] = fv["margin_rel_to_wall"]  # spare (+) or missing (-) length / wall length
+        summary["fit_close_call"] = fv["close_call"]
         summary["fit_check"] = fv["by_furniture_boxes"]
         summary["fit_check_point_cloud"] = fv["by_point_cloud"]
     (out / "summary.json").write_text(json.dumps(summary, indent=1))
-    print(json.dumps({k: v for k, v in summary.items() if k in ("room_extent_m", "ceiling_height_m", "fit_verdict", "fit_check", "timing")},
+    print(json.dumps({k: v for k, v in summary.items() if k in ("room_extent_m", "ceiling_height_m", "fit_verdict", "fit_margin_rel_to_wall", "fit_check", "timing")},
                      indent=1))
     print(f"{len(summary['walls'])} walls, {len(summary['openings'])} openings, {len(summary['objects'])} objects "
           f"-> {out / 'summary.json'}")
