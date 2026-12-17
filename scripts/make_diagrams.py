@@ -81,7 +81,7 @@ def architecture(theme, preview):
 
 def eval_setup(theme, preview):
     t = THEMES[theme]
-    W, H = 1280, 620
+    W, H = 1280, 640
     fig, ax = canvas(t, W, H)
     text(ax, t, 40, 30, "评测怎么做的", size=22, weight="bold")
     text(ax, t, 40, 66, "公开、个人可下载的基准；官方数据划分与指标代码；全程断网（离线模式 + 代理指向关闭端口）",
@@ -97,7 +97,7 @@ def eval_setup(theme, preview):
 
     lane(108, 156,
          ("ETH3D + ScanNet++ v2", "ETH3D：13 个场景，激光扫描真值\nScanNet++：10 个真实房间（测试集）\nMapAnything 官方基准数据"),
-         ("多视角采样", "按共视关系抽 8 张 / 4 张\n每场景 5 组，固定随机种子 777\n分辨率 518×336"),
+         ("多视角采样", "按共视关系抽 8 张 / 4 张\n每场景 5 组，固定随机种子 777\n分辨率 518×336\n对照：同一批照片裁成 85° 视场角"),
          ("9 个重建模型", "MapAnything ×2 · DA3 ×3\nVGGT · Pi3 · WorldMirror · AnySplat\n统一适配到同一接口"),
          ("几何指标", "位姿 AUC@5° / @30°\n点图 / 深度相对误差\n米制尺度误差 · 测距误差（新增）\n延迟 · 峰值内存"))
     lane(292, 140,
@@ -105,11 +105,11 @@ def eval_setup(theme, preview):
          ("解码方式", "官方随机采样（温度 0.6）\n贪心解码（确定性）\n5 次采样投票"),
          ("SpatialLM 1.1", "0.5B 参数\n稀疏卷积在 Mac 上用纯 PyTorch 重写\n与 PyTorch 自带 3D 卷积误差 ~1e-5"),
          ("布局指标", "官方 F1：墙 / 门 / 窗 / 家具\n摆放判断与人工布局一致率（新增）\n障碍来自家具框 / 点云（新增）"))
-    lane(462, 140,
+    lane(462, 156,
          ("11 个激光扫描房间", "ScanNet++ 10 个房间的语义网格\nETH3D 办公室的激光深度\n量出真实长、宽、层高"),
          ("整间屋子取 16 张", "沿拍摄序列均匀取\n（另测 8 张、32 张）\n覆盖整个房间，不只是一角"),
          ("完整链路", "MapAnything-Apache\n→ 重力 / 曼哈顿对齐\n→ SpatialLM 布局"),
-         ("房间尺寸指标（新增）", "长 / 宽 / 层高误差（厘米）\n点云直接量 vs 布局\n相机位置算出的整体尺度"))
+         ("房间尺寸指标（新增）", "长 / 宽 / 层高误差（厘米）\n点云直接量 vs 布局\n相机位置算出的整体尺度\n尺度误差代入摆放判断（模拟）"))
     save(fig, OUT / "eval-setup", theme, preview)
 
 
