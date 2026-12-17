@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Composite renderer</title>
+<meta name="viewport" content="width=device-width">
+<!--
+  Renders the sample sofa into one of the room's own photos, using only the pipeline's output:
+  the photo's camera (MapAnything-Apache + simulated AR poses) and the reconstructed point cloud as the
+  depth occluder (the existing sofa's points are left out, since the new one replaces it).
+  Served by a local helper next to the files written by scripts/make_visuals.py --scratch DIR:
+    /cams.json  /scene_dense.json  /<photo>.jpg   and this folder under /viewer/
+  Query: ?photo=DSC_0243&color=green&exposure=1&pass=final|mask&out=name.png
+  The result is POSTed to /save/<out>; document.title becomes "done" or "error: ...".
+-->
+<style>body{margin:0;background:#222;color:#eee;font:14px sans-serif}canvas{max-width:100%;height:auto;display:block}</style>
+</head>
+<body>
+<p id="msg">rendering…</p>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/geometries/RoundedBoxGeometry.js"></script>
+<script src="furniture.js"></script>
+<script>
+{
+  const q = new URLSearchParams(location.search);
+  const photo = q.get("photo") || "DSC_0243", color = q.get("color") || "green", pass = q.get("pass") || "final";
+  const exposure = +(q.get("exposure") || 0.25), out = q.get("out") || `${photo}_${color}_${pass}.png`;
+  // light levels tuned so the white calibration sofa matches the brightness and warmth of the photo's own white sofa
+  const hemiI = +(q.get("hemi") || 0.4), keyI = +(q.get("key") || 1.9), fillI = +(q.get("fill") || 0.15);
+  const b64 = (s, T) => { const b = Uint8Array.from(atob(s), (c) => c.charCodeAt(0)); return new T(b.buffer); };
+
+  async function run() {
+    const [cams, scene] = await Promise.all([fetch("/cams.json").then((r) => r.json()), fetch("/scene_dense.json").then((r) => r.json())]);
+    const cam = cams[photo], w = cam.width, h = cam.height, K = cam.K;
+    const img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = `/${photo}.jpg`; });
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, alpha: false });
+    renderer.setPixelRatio(1); renderer.setSize(w, h, false);
+    renderer.outputEncoding = THREE.sRGBEncoding;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = exposure;
+    renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
+    renderer.autoClear = false;
+    document.body.appendChild(renderer.domElement);
+
+    // camera from K and the OpenCV cam2world pose
+    const n = 0.05, f = 30, P = new THREE.Matrix4();
+    P.set(2 * K[0][0] / w, 0, 1 - 2 * K[0][2] / w, 0,
+          0, 2 * K[1][1] / h, 2 * K[1][2] / h - 1, 0,
+          0, 0, -(f + n) / (f - n), -2 * f * n / (f - n),
+          0, 0, -1, 0);
+    const camera = new THREE.PerspectiveCamera();
+    camera.projectionMatrix.copy(P); camera.projectionMatrixInverse.copy(P).invert();
+    const C = cam.cam2world_opencv, M = new THREE.Matrix4();
+    M.set(C[0][0], -C[0][1], -C[0][2], C[0][3], C[1][0], -C[1][1], -C[1][2], C[1][3],
+          C[2][0], -C[2][1], -C[2][2], C[2][3], 0, 0, 0, 1);
+    camera.matrixAutoUpdate = false; camera.matrix.copy(M); camera.updateMatrixWorld(true);
+
+    const scene3 = new THREE.Scene();
+    const pl = scene.product.place, prod = scene.product;
+
+    // depth-only occluder: every reconstructed point except the existing sofa, pushed 5 cm back to avoid z-fighting
+    const pts = scene.points, xyz = b64(pts.xyz_mm_int16, Int16Array), lab = b64(pts.label_uint8, Uint8Array);
+    const pos = []; for (let i = 0; i < pts.n; i++) if (lab[i] !== 250) pos.push(xyz[3 * i] / 1000, xyz[3 * i + 1] / 1000, xyz[3 * i + 2] / 1000);
+    const og = new THREE.BufferGeometry(); og.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+    const occ = new THREE.Points(og, new THREE.ShaderMaterial({
+      uniforms: { uF: { value: K[0][0] }, uSize: { value: 0.016 }, uBias: { value: 0.05 } },
+      vertexShader: `uniform float uF, uSize, uBias; void main(){ vec4 mv = modelViewMatrix*vec4(position,1.0);
+        mv.xyz += normalize(mv.xyz)*uBias; gl_Position = projectionMatrix*mv; gl_PointSize = uF*uSize/max(-mv.z,0.05); }`,
+      fragmentShader: `void main(){ vec2 c = gl_PointCoord-0.5; if(dot(c,c)>0.25) discard; gl_FragColor = vec4(0.0); }`,
+      colorWrite: false,
+    }));
+    occ.renderOrder = -1; scene3.add(occ);
+
+    const sofa = Furniture.buildSofa(THREE, prod, color);
+    sofa.position.set(pl.x0, pl.y0, 0); scene3.add(sofa);
+
+    if (pass === "mask") {
+      sofa.traverse((o) => { if (o.isMesh) o.material = new THREE.MeshBasicMaterial({ color: "#fff", toneMapped: false }); });
+      renderer.setClearColor("#000"); renderer.clear(); renderer.render(scene3, camera);
+    } else {
+      // lights: the room is lit by fluorescent tubes hanging over the desks, plus warm bounce
+      scene3.add(new THREE.HemisphereLight("#ffdfa8", "#4b4236", hemiI));
+      const key = new THREE.DirectionalLight("#ffd59a", keyI);
+      key.position.set(-1.3, -1.6, 3.6); key.target.position.set(pl.x0 + 0.5, pl.y0 + 0.8, 0.3);
+      key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.radius = 8; key.shadow.bias = -0.0004;
+      Object.assign(key.shadow.camera, { left: -2, right: 2, top: 2, bottom: -2, near: 0.5, far: 8 });
+      scene3.add(key, key.target);
+      const fill = new THREE.DirectionalLight("#ffe6c0", fillI); fill.position.copy(new THREE.Vector3().setFromMatrixPosition(M)); scene3.add(fill);
+
+      // shadow catchers: floor, the sofa's wall and the end wall (draw only shadow over the photo)
+      const sm = new THREE.ShadowMaterial({ opacity: 0.32 });
+      const floor = new THREE.Mesh(new THREE.PlaneGeometry(8, 8), sm); floor.position.set(-1.4, -1, 0.002); floor.receiveShadow = true;
+      const xw = pl.x0 - 0.02;
+      const wall = new THREE.Mesh(new THREE.PlaneGeometry(6, 4), sm); wall.rotation.set(Math.PI / 2, Math.PI / 2, 0);
+      wall.position.set(xw + 0.002, -1, 2); wall.receiveShadow = true;
+      scene3.add(floor, wall);
+      const cs = Furniture.contactShadow(THREE, prod.W, prod.L, 0.62);
+      cs.position.set(pl.x0 + prod.W / 2, pl.y0 + prod.L / 2, 0.003); scene3.add(cs);
+      // soft darkening on the wall just above the backrest (plane: local x -> world +y, local y -> world +z)
+      const csw = Furniture.contactShadow(THREE, prod.L, 0.36, 0.28);
+      csw.rotation.set(Math.PI / 2, Math.PI / 2, 0); csw.position.set(xw + 0.004, pl.y0 + prod.L / 2, prod.H - 0.02); scene3.add(csw);
+
+      // background photo, untouched by tone mapping
+      const bg = new THREE.Scene(), oc = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+      const tex = new THREE.Texture(img); tex.encoding = THREE.sRGBEncoding; tex.needsUpdate = true;
+      bg.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false, depthWrite: false })));
+      renderer.clear(); renderer.render(bg, oc); renderer.clearDepth(); renderer.render(scene3, camera);
+    }
+    const blob = await new Promise((ok) => renderer.domElement.toBlob(ok, "image/png"));
+    await fetch(`/save/${out}`, { method: "POST", body: blob });
+    document.getElementById("msg").textContent = `saved ${out}`;
+    document.title = "done";
+  }
+  run().catch((e) => { document.title = "error: " + e.message; document.getElementById("msg").textContent = e.stack; });
+}
+</script>
+</body>
+</html>

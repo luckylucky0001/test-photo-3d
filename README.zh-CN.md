@@ -1,18 +1,22 @@
+[English](README.md) | **简体中文**
+
 # 几张照片 → 房间 3D → 家具放不放得下（Apple Silicon 本地离线评测）
 
 在一台 **Apple M6 / 32 GB / macOS 27** 的 Mac 上，把 9 个开源 3D 重建模型（来自 6 个项目）和 SpatialLM 全部装好、**断网**跑标准评测，
 并给出能直接用的部署代码：照片 → 米制点云 → 墙/门/窗/家具 → 某件家具靠哪面墙放得下。
 
-**📖 评测文章（图表、架构图、数据分析）：[docs/ARTICLE.md](docs/ARTICLE.md)** · 完整数字：[results/tables.md](results/tables.md)
+**📖 评测文章（图表、架构图、数据分析）：[docs/ARTICLE.zh-CN.md](docs/ARTICLE.zh-CN.md)** · 完整数字：[results/tables.zh-CN.md](results/tables.zh-CN.md)
+
+**🛋️ 用户离开房间后看到什么（3D 视图、照片效果图、3DGS 与世界模型对比、纯 CPU）：[docs/VISUALIZATION.zh-CN.md](docs/VISUALIZATION.zh-CN.md)**
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/figures/architecture-dark.svg">
-  <img src="docs/figures/architecture.svg" alt="照片 + AR 位姿 → MapAnything-Apache → 重力/曼哈顿对齐 → SpatialLM → 摆放检查" width="100%">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/figures/zh/architecture-dark.svg">
+  <img src="docs/figures/zh/architecture.svg" alt="照片 + AR 位姿 → MapAnything-Apache → 重力/曼哈顿对齐 → SpatialLM → 摆放检查" width="100%">
 </picture>
 
 ## 主要结论
 
-> **更正（2026-12-17）**：第一版说"MapAnything-Apache 量 2 米只差约 4 cm"是评测 bug（模型读到了数据集附带的真值内参、深度和位姿），见 [文章第 5 节](docs/ARTICLE.md#5-在-mac-上跑起来踩过的坑)。以下是修正后的结论。
+> **更正（2026-12-17）**：第一版说"MapAnything-Apache 量 2 米只差约 4 cm"是评测 bug（模型读到了数据集附带的真值内参、深度和位姿），见 [文章第 5 节](docs/ARTICLE.zh-CN.md#5-在-mac-上跑起来踩过的坑)。以下是修正后的结论。
 
 * **只给照片时，没有模型能在没见过的房间里量准**：ETH3D 室内 8 张照片，三个米制模型直接测距误差 11–16%（DA3-Nested 11%，MapAnything 14%，MapAnything-Apache 16%），量 2 米差 20–30 cm。
 * **尺度要从手机来**：`deploy/recon.py --cameras` 接收 ARKit / ARCore 记下的内参和米制相机位姿，并把结果按 AR 相机位置缩放到米。用真值模拟 AR 时，11 个有激光扫描的真实房间（16 张照片）边长误差中位从 14 cm 降到 4 cm、最大从 65 cm 降到 25 cm，层高误差 2 cm。只给 EXIF 焦距不改善量尺寸。第二候选是 DA3-Large（Apache-2.0）缩放到 AR 相机位置：ETH3D 8 张照片测距误差 4.0%，优于 MapAnything-Apache 的 6.8%，但在唯一陌生的整间房上更差，实拍时两个都跑（`scripts/field_test.py --model da3_large`）。
@@ -20,6 +24,14 @@
 * **整条链路在 Mac 上离线跑**：8 张照片 Mac GPU 约 7 s（bf16），纯 CPU 约 23 s。只有 3DGS 渲染需要 NVIDIA GPU，判断放不放得下用不到。
 * **"放得下吗"不能只信 SpatialLM**：它漏认的家具被当成空地，"其实放不下却说放得下"占 31%。加上点云做第二意见、两者一致才回答，能直接回答 76% 的情况，正确率 90%。
 * **SpatialLM 是 CC-BY-NC**：房间尺寸和障碍物都能直接从点云得到，只有门窗识别还离不开它。
+
+## 用户看到的效果
+
+同一个测量出来的摆放结果，用两种方式展示：在任何浏览器里都能转动的 3D 视图（`viewer/`），以及渲染进用户自己照片里的沙发。沙发放在哪、有多大，都不由生成模型决定。细节以及和 3DGS、世界模型的对比见 [docs/VISUALIZATION.zh-CN.md](docs/VISUALIZATION.zh-CN.md)。
+
+![扫描出的办公室剖切 3D 视图：1.60 m 的示例沙发靠左墙，标出尺寸和前方空地](docs/visuals/3d-dollhouse-zh.jpg)
+
+![左：房间的一张照片，墙边是原来的白沙发。右：同一张照片，换成渲染进去的新沙发](docs/visuals/photo-before-after.jpg)
 
 ## 模型与在 Mac 上的状态
 
@@ -48,7 +60,9 @@
 ## 目录
 
 ```
-docs/ARTICLE.md               评测文章
+docs/ARTICLE.zh-CN.md         评测文章（英文版 docs/ARTICLE.md）
+docs/VISUALIZATION.zh-CN.md   给用户看结果：3D 视图、照片效果图、3DGS、世界模型、纯 CPU（英文版 VISUALIZATION.md）
+docs/visuals/                 VISUALIZATION 用到的截图和效果图
 docs/figures/                 文章用图（SVG，浅色 / 深色各一份，跟随 GitHub 主题切换）
 deploy/recon.py               照片文件夹（+ 可选 AR 相机）→ points.ply + cameras.json + meta.json（--device mps|cpu|cuda）
 deploy/layout.py              点云 → 重力/曼哈顿对齐 → SpatialLM → 房间尺寸 + 家具摆放检查
@@ -69,6 +83,9 @@ scripts/eval_room_views.py    8 / 16 / 32 张照片的整体尺度
 scripts/make_ar_cameras.py    从基准真值生成 recon.py --cameras 用的 AR 相机文件（模拟手机 AR）
 scripts/eval_fit_scale.py     只有尺度误差时摆放判断会不会翻转（模拟）
 scripts/make_*.py             文章的图、架构图、完整数据表
+viewer/                       可交互 3D 视图（index.html）、照片合成页、示例沙发模型、本地小服务
+scripts/make_visuals.py       生成 viewer/ 的场景数据（点云、布局、摆放结论和位置）以及合成用的相机
+scripts/finish_composites.py  在沙发蒙版内给效果图加模糊和颗粒
 patches/                      对上游仓库的三处最小改动
 requirements/                 两个 Python 环境的锁定依赖
 results/                      全部评测结果（逐组 jsonl、汇总 json、表格）

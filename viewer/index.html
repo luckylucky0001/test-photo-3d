@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sofa preview in a scanned room</title>
+<meta name="claude:search" content="An interactive 3D preview of a sample two-seat sofa placed in a room reconstructed from 16 photos. Orbit the room as a cut-away dollhouse, a floor plan or at eye level, switch between the room now and with the new sofa, try three colours, and compare before and after on the room's own photo. Shows whether the sofa fits and the clearances around it, in English or Chinese.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#1a1a19);--ink:light-dark(#111111,#f0efea);--mute:light-dark(#585853,#a6a59f);--plane:light-dark(#d8d8d4,#2c2c2a);--stage:light-dark(#e9e8e4,#222220);--rule:light-dark(#111111,#f0efea);--y:#ffe600}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Hanken Grotesk","PingFang SC","Hiragino Sans GB","Noto Sans SC",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(22px,3.5vw,52px);padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+header.band{padding-bottom:0}
+header .wrap{display:flex;gap:16px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap}
+h1{font-weight:500;font-size:clamp(30px,4.2vw,46px);line-height:1.05;margin:0 0 6px;letter-spacing:-.01em}
+h2{font-weight:500;font-size:clamp(24px,2.8vw,32px);line-height:1.1;margin:0 0 14px}
+p{margin:0 0 12px;max-width:68ch}
+.lede{color:var(--mute);max-width:62ch}
+button{font:inherit;color:var(--ink);background:transparent;border:1px solid var(--rule);border-radius:0;min-height:44px;padding:0 16px;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--y);outline-offset:2px}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+#lang{flex:none}
+.grid{display:grid;grid-template-columns:minmax(0,1fr);gap:20px}
+@media(min-width:1000px){.grid{grid-template-columns:minmax(0,2.1fr) minmax(0,1fr)}}
+#stage{position:relative;height:clamp(380px,64vh,720px);background:var(--stage);overflow:hidden;touch-action:none}
+#stage canvas{display:block;width:100%;height:100%}
+#load{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);font-size:16px}
+.lab{position:absolute;left:0;top:0;transform:translate(-50%,-50%);white-space:nowrap;font-size:13px;font-weight:600;line-height:1;padding:5px 7px;background:var(--bg);color:var(--ink);border:1px solid var(--rule);pointer-events:none}
+.lab.y{background:var(--y);color:#111;border-color:#111}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center}
+.seg{display:flex;flex-wrap:wrap}
+.seg button+button{border-left:0}
+.sw{display:flex;gap:8px;align-items:center;margin-left:auto}
+.sw button{width:44px;padding:0;position:relative}
+.sw button span{position:absolute;inset:7px;border:1px solid #0003}
+.sw button[aria-pressed=true]{background:transparent;outline:3px solid var(--ink);outline-offset:-1px}
+aside{border-top:2px solid var(--rule);padding-top:14px}
+@media(min-width:1000px){aside{border-top:0;border-left:2px solid var(--rule);padding:0 0 0 20px}}
+.chip{display:inline-block;background:var(--y);color:#111;font-weight:600;font-size:22px;padding:6px 12px;margin:0 0 10px}
+.big{font-size:clamp(26px,3vw,34px);font-weight:500;line-height:1.1;margin:0 0 4px}
+.mute{color:var(--mute)}
+dl{margin:16px 0 0;display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+dt{font-size:14px;color:var(--mute)}
+dd{margin:2px 0 0;font-size:18px;font-weight:500}
+.note{font-size:15px;color:var(--mute);margin-top:16px;max-width:none}
+.plane{background:var(--plane)}
+.cmp{position:relative;max-width:1240px;aspect-ratio:2048/1365;overflow:hidden;background:#000;user-select:none}
+.cmp img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;max-width:100%}
+.cmp .after{clip-path:inset(0 0 0 var(--cut,50%))}
+.cmp .handle{position:absolute;top:0;bottom:0;left:var(--cut,50%);width:3px;margin-left:-1px;background:var(--y);pointer-events:none}
+.cmp .tag{position:absolute;top:12px;font-size:13px;font-weight:600;padding:5px 8px;background:#111;color:#fff}
+.cmp .tag.l{left:12px}.cmp .tag.r{right:12px;background:var(--y);color:#111}
+#cmp{width:100%;margin:12px 0 4px;accent-color:#111;height:44px}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:0;border-top:2px solid var(--rule);margin:8px 0 22px}
+.steps div{padding:14px 16px 16px 0}
+.steps b{display:block;font-weight:600;margin-bottom:4px}
+.steps span{color:var(--mute);font-size:15px}
+ul{margin:0;padding-left:20px;max-width:80ch}
+li{margin:0 0 8px}
+footer{font-size:14px;color:var(--mute)}
+a{color:inherit}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <div>
+    <h1 data-t="title">Sofa preview in a scanned room</h1>
+    <p class="lede" data-t="lede">A sample two-seat sofa, at its true size, placed in an office rebuilt from 16 photos. Turn the room, switch colours, and compare with the room as it is.</p>
+  </div>
+  <button id="lang" type="button" lang="zh-CN">中文</button>
+</div></header>
+
+<section class="band"><div class="wrap grid">
+  <div>
+    <div id="stage" aria-label="3D view of the room"><div id="load" data-t="loading">Loading the room scan…</div></div>
+    <div class="bar">
+      <div class="seg" role="group" aria-label="View">
+        <button id="v-doll" type="button" aria-pressed="true" data-t="doll">Dollhouse</button>
+        <button id="v-plan" type="button" aria-pressed="false" data-t="plan">Floor plan</button>
+        <button id="v-eye" type="button" aria-pressed="false" data-t="eye">Eye level</button>
+      </div>
+      <div class="seg" role="group" aria-label="Before or after">
+        <button id="s-now" type="button" aria-pressed="false" data-t="now">Room now</button>
+        <button id="s-new" type="button" aria-pressed="true" data-t="new">With new sofa</button>
+      </div>
+      <div class="sw" role="group" aria-label="Colour" id="sw"></div>
+    </div>
+  </div>
+  <aside id="facts">
+    <div class="chip" id="verdict">Fits</div>
+    <p class="big" id="pname">Two-seat sofa</p>
+    <p class="mute" id="pdims"></p>
+    <dl id="rows"></dl>
+    <p class="note" id="close"></p>
+  </aside>
+</div></section>
+
+<section class="band plane"><div class="wrap">
+  <h2 data-t="photoH">In the room's own photo</h2>
+  <p data-t="photoP">One of the 16 photos the pipeline used. The sofa is drawn with that photo's camera and hidden behind anything the reconstruction says is in front of it; the light is matched to the old white sofa.</p>
+  <div class="cmp" id="cmpbox">
+    <img src="img/photo-before.jpg" alt="The office as photographed, with a white sofa against the wall" id="imgBefore">
+    <img src="img/photo-after-green.jpg" alt="The same photo with the new sofa in its place" class="after" id="imgAfter">
+    <div class="handle"></div>
+    <span class="tag l" data-t="tagNow">Now</span><span class="tag r" data-t="tagNew">New sofa</span>
+  </div>
+  <label for="cmp" class="mute" data-t="slide">Drag to compare</label>
+  <input id="cmp" type="range" min="0" max="100" value="50">
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h2 data-t="howH">How it was made</h2>
+  <div class="steps" id="steps"></div>
+  <ul id="caveats"></ul>
+</div></section>
+
+<footer class="band"><div class="wrap">
+  <p data-t="credit">Room: the "office" scene of the ETH3D benchmark (eth3d.net), used here for non-commercial evaluation. Pipeline and code: recon-bench.</p>
+</div></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/geometries/RoundedBoxGeometry.js"></script>
+<script src="furniture.js"></script>
+<script>
+{
+  const $ = (id) => document.getElementById(id);
+  const m2 = (v) => v.toFixed(2) + " m";
+  const T = {
+    en: {
+      title: "Sofa preview in a scanned room", loading: "Loading the room scan…",
+      lede: "A sample two-seat sofa, at its true size, placed in an office rebuilt from 16 photos. Turn the room, switch colours, and compare with the room as it is.",
+      doll: "Dollhouse", plan: "Floor plan", eye: "Eye level", now: "Room now", new: "With new sofa",
+      fits: "Fits", noFit: "Does not fit", check: "Please check",
+      pname: "Two-seat sofa · sample product",
+      free: "Free along this wall", freeV: (b, c) => `${m2(b)} by furniture boxes · ${m2(c)} by point cloud`,
+      need: "Needed", needV: (n, L, c) => `${m2(n)} (${m2(L)} + ${Math.round(c * 100)} cm each end)`,
+      near: "Nearest object on the floor", front: "Free floor in front",
+      close: (s) => `Close call: by the furniture boxes only ${Math.round(s * 1000)} mm are left beyond the clearance; the point cloud shows more room. Measure the gap by the desk before ordering.`,
+      photoH: "In the room's own photo",
+      photoP: "One of the 16 photos the pipeline used. The sofa is drawn with that photo's camera and hidden behind anything the reconstruction says is in front of it; the light is matched to the old white sofa.",
+      tagNow: "Now", tagNew: "New sofa", slide: "Drag to compare",
+      howH: "How it was made",
+      steps: [["16 photos + phone AR poses", "The phone's AR session gives each photo a camera position in metres (simulated from ground truth here)."],
+              ["Point cloud in metres", "MapAnything-Apache, scaled to the AR camera positions: about 4 cm median wall error on 11 laser-scanned rooms."],
+              ["Walls and furniture", "SpatialLM turns the point cloud into walls, windows and furniture boxes."],
+              ["Fit check", "Free floor along each wall, from the boxes and from the point cloud; it answers only when both agree."],
+              ["Render", "This 3D view runs in the browser; the photo version reuses the photo's own camera."]],
+      caveats: ["The sofa is a sample model built from simple shapes at true size, not a real product's 3D file. A real listing would swap in its own model, scaled to the listed dimensions.",
+                "The AR poses here are simulated from the dataset's ground truth; how much a real phone's AR tracking drifts has not been measured yet.",
+                "No photo shows the end wall behind the sofa, so its position comes from SpatialLM's layout alone.",
+                "The photo's lighting was matched by hand to the old white sofa; shadows are approximate."],
+      credit: "Room: the “office” scene of the ETH3D benchmark (eth3d.net), used here for non-commercial evaluation. Pipeline and code: recon-bench.",
+      dimL: "length", dimW: "depth", dimH: "height", freeTag: (v) => `${m2(v)} free`, nearTag: (v) => m2(v),
+      colour: "Colour",
+    },
+    zh: {
+      title: "扫描房间里的沙发预览", loading: "正在加载房间扫描…",
+      lede: "一张按真实尺寸建模的示例双人沙发，放进由 16 张照片重建的办公室。可以转动房间、换颜色，并和房间现在的样子对比。",
+      doll: "剖切视角", plan: "平面图", eye: "人眼视角", now: "房间现状", new: "换上新沙发",
+      fits: "放得下", noFit: "放不下", check: "请人工确认",
+      pname: "双人沙发 · 示例商品",
+      free: "这面墙的可用长度", freeV: (b, c) => `按家具框 ${m2(b)} · 按点云 ${m2(c)}`,
+      need: "所需长度", needV: (n, L, c) => `${m2(n)}（${m2(L)} + 两端各 ${Math.round(c * 100)} cm）`,
+      near: "离最近的落地物体", front: "沙发前的空地",
+      close: (s) => `比较紧：按家具框算，扣掉两端余量后只剩 ${Math.round(s * 1000)} mm；按点云算空间更宽。下单前请量一下靠书桌那一侧的间隙。`,
+      photoH: "放进房间自己的照片里",
+      photoP: "这是流水线用到的 16 张照片之一。沙发用这张照片的相机渲染，被重建结果判断为在它前面的东西会挡住它；光照按原来的白沙发调过。",
+      tagNow: "现在", tagNew: "新沙发", slide: "拖动对比",
+      howH: "怎么做出来的",
+      steps: [["16 张照片 + 手机 AR 位姿", "手机 AR 会话给每张照片一个以米为单位的相机位置（这里用真值模拟）。"],
+              ["米制点云", "MapAnything-Apache，按 AR 相机位置缩放：在 11 个激光扫描房间上墙长误差中位约 4 cm。"],
+              ["墙和家具", "SpatialLM 把点云变成墙、窗和家具框。"],
+              ["摆放检查", "分别用家具框和点云算每面墙前的空地，两者一致才给结论。"],
+              ["渲染", "这个 3D 视图在浏览器里运行；照片版沿用那张照片自己的相机。"]],
+      caveats: ["沙发是按真实尺寸用简单形状搭的示例模型，不是真实商品的 3D 文件。真实商品页应换成它自己的模型，并按标注尺寸缩放。",
+                "这里的 AR 位姿用数据集真值模拟；真实手机 AR 跟踪的漂移还没有实测。",
+                "沙发后面那面端墙没有出现在任何照片里，它的位置只来自 SpatialLM 的布局。",
+                "照片的光照是对着原来的白沙发手动调的，阴影是近似的。"],
+      credit: "房间数据：ETH3D 基准的 “office” 场景（eth3d.net），此处仅用于非商业评测。流水线和代码：recon-bench。",
+      dimL: "长", dimW: "深", dimH: "高", freeTag: (v) => `空地 ${m2(v)}`, nearTag: (v) => m2(v),
+      colour: "颜色",
+    },
+  };
+  const q = new URLSearchParams(location.search);
+  let lang = q.get("lang") || "en";
+  try { if (!q.get("lang")) lang = localStorage.getItem("sofa-preview-lang") || "en"; } catch (e) {}
+  let S = null, color = q.get("color") || "green", view = q.get("view") || "doll", showNew = q.get("state") !== "now";
+  const labels = [];
+
+  function setLang(l) {
+    lang = l === "zh" ? "zh" : "en";
+    const t = T[lang];
+    document.documentElement.lang = lang === "zh" ? "zh-CN" : "en";
+    document.querySelectorAll("[data-t]").forEach((e) => { if (typeof t[e.dataset.t] === "string") e.textContent = t[e.dataset.t]; });
+    document.title = t.title;
+    $("lang").textContent = lang === "zh" ? "English" : "中文";
+    $("lang").lang = lang === "zh" ? "en" : "zh-CN";
+    $("steps").innerHTML = t.steps.map(([b, s]) => `<div><b></b><span></span></div>`).join("");
+    [...$("steps").children].forEach((d, i) => { d.firstChild.textContent = t.steps[i][0]; d.lastChild.textContent = t.steps[i][1]; });
+    $("caveats").innerHTML = t.caveats.map(() => "<li></li>").join("");
+    [...$("caveats").children].forEach((li, i) => (li.textContent = t.caveats[i]));
+    renderSwatches(); renderFacts(); labels.forEach((L) => (L.el.textContent = L.text()));
+    try { localStorage.setItem("sofa-preview-lang", lang); } catch (e) {}
+  }
+
+  function renderSwatches() {
+    const t = T[lang];
+    $("sw").setAttribute("aria-label", t.colour);
+    $("sw").innerHTML = ["green", "caramel", "oat"].map((k) => `<button type="button" data-c="${k}" aria-pressed="${k === color}"><span style="background:${Furniture.COLORWAYS[k].fabric}"></span></button>`).join("");
+    [...$("sw").children].forEach((b) => { const c = Furniture.COLORWAYS[b.dataset.c]; b.title = c[lang]; b.setAttribute("aria-label", c[lang]); });
+  }
+
+  function renderFacts() {
+    if (!S) return;
+    const t = T[lang], p = S.product, f = S.fit, c = S.clearance_m;
+    const v = f.verdict_this_wall;
+    $("verdict").textContent = v === "fits" ? t.fits : v === "does_not_fit" ? t.noFit : t.check;
+    $("pname").textContent = t.pname + " · " + Furniture.COLORWAYS[color][lang];
+    $("pdims").textContent = `${p.L.toFixed(2)} × ${p.W.toFixed(2)} × ${p.H.toFixed(2)} m`;
+    const rows = [[t.free, t.freeV(f.free_run_m.furniture_boxes, f.free_run_m.point_cloud)],
+                  [t.need, t.needV(f.needed_m, p.L, f.clearance_each_end_m)],
+                  [t.near, m2(c.nearest)], [t.front, m2(c.front_free)]];
+    $("rows").innerHTML = rows.map(() => "<div><dt></dt><dd></dd></div>").join("");
+    [...$("rows").children].forEach((d, i) => { d.firstChild.textContent = rows[i][0]; d.lastChild.textContent = rows[i][1]; });
+    const spare = Math.min(f.free_run_m.furniture_boxes, f.free_run_m.point_cloud) - f.needed_m;
+    $("close").textContent = spare < 0.05 ? t.close(Math.max(0, spare)) : "";
+  }
+
+  // ---------- photo comparison ----------
+  const setCut = (v) => $("cmpbox").style.setProperty("--cut", v + "%");
+  $("cmp").addEventListener("input", (e) => setCut(e.target.value));
+  setCut($("cmp").value);
+  const setPhoto = () => ($("imgAfter").src = `img/photo-after-${color}.jpg`);
+
+  // ---------- 3D ----------
+  const stage = $("stage");
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, alpha: true });
+  renderer.setClearColor(0x000000, 0);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.outputEncoding = THREE.sRGBEncoding;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  stage.appendChild(renderer.domElement);
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(42, 1, 0.05, 80); camera.up.set(0, 0, 1);
+  const controls = new THREE.OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true; controls.minDistance = 0.6; controls.maxDistance = 16;
+  scene.add(new THREE.HemisphereLight("#ffffff", "#7d786d", 0.95));
+  const sun = new THREE.DirectionalLight("#fff3e0", 1.1);
+  sun.position.set(-0.4, -2.6, 6.5); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4, near: 1, far: 14 });
+  scene.add(sun, sun.target);
+
+  let points, walls = [], caps = [], sofa, tape, guides, uScale = 1;
+  const VIEWS = {
+    doll: { pos: [0.85, 2.75, 3.9], tgt: [-1.5, -1.0, 0.25], cut: 2.3, fov: 42 },
+    plan: { pos: [-1.42, -1.07, 9.4], tgt: [-1.41, -1.07, 0], cut: 1.9, fov: 38 },
+    eye: { pos: [-0.2, 0.6, 1.55], tgt: [-2.6, 0.05, 0.45], cut: 99, fov: 56 },
+  };
+
+  function addLabel(text, pos, cls) {
+    const el = document.createElement("div"); el.className = "lab " + (cls || "");
+    stage.appendChild(el);
+    const L = { el, text, pos: new THREE.Vector3(...pos), notIn: cls && cls.includes("noplan") ? ["plan"] : [] };
+    el.textContent = text(); labels.push(L); return L;
+  }
+
+  function build() {
+    const P = S.points, b = (s, Tp) => new Tp(Uint8Array.from(atob(s), (c) => c.charCodeAt(0)).buffer);
+    const q16 = b(P.xyz_mm_int16, Int16Array), col = b(P.rgb_uint8, Uint8Array), lab = b(P.label_uint8, Uint8Array);
+    const pos = new Float32Array(P.n * 3); for (let i = 0; i < pos.length; i++) pos[i] = q16[i] / 1000;
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+    g.setAttribute("aCol", new THREE.BufferAttribute(col, 3, true));
+    g.setAttribute("aLab", new THREE.BufferAttribute(Float32Array.from(lab), 1));
+    points = new THREE.Points(g, new THREE.ShaderMaterial({
+      uniforms: { uSize: { value: 0.03 }, uScale: { value: 1 }, uMax: { value: 9 * renderer.getPixelRatio() }, uCut: { value: 2.3 }, uHideSofa: { value: 1 }, uHide: { value: new Array(16).fill(0) } },
+      vertexShader: `uniform float uSize,uScale,uMax,uCut,uHideSofa; uniform float uHide[16];
+        attribute vec3 aCol; attribute float aLab; varying vec3 vC;
+        void main(){ vC = pow(aCol, vec3(0.8))*1.08; float h = 0.0; int li = int(aLab+0.5);
+          for (int k = 0; k < 16; k++) { if (li == k+1) h = uHide[k]; }
+          if (li == 200 && uCut < 10.0) h = 1.0; if (li == 250 && uHideSofa > 0.5) h = 1.0; if (position.z > uCut) h = 1.0;
+          vec4 mv = modelViewMatrix*vec4(position,1.0); gl_Position = projectionMatrix*mv;
+          gl_PointSize = clamp(uSize*uScale/max(-mv.z,0.05), 1.5, uMax);
+          if (h > 0.5) gl_Position = vec4(2.0,2.0,2.0,1.0); }`,
+      fragmentShader: `varying vec3 vC; void main(){ vec2 c = gl_PointCoord-0.5; float d = dot(c,c); if (d > 0.25) discard; gl_FragColor = vec4(vC*(1.0-0.5*d),1.0); }`,
+    }));
+    scene.add(points);
+
+    // floor and walls from the layout
+    const fp = S.floor_polygon, shape = new THREE.Shape(fp.map(([x, y]) => new THREE.Vector2(x, y)));
+    let fr = 0, fg = 0, fb = 0, fn = 0;
+    for (let i = 0; i < P.n; i++) if (lab[i] === 0 && q16[3 * i + 2] < 30) { fr += col[3 * i]; fg += col[3 * i + 1]; fb += col[3 * i + 2]; fn++; }
+    // same colour transform as the points' shader, slightly desaturated; unlit so it matches the floor points exactly
+    const fc = fn ? [fr, fg, fb].map((v) => Math.min(1, Math.pow(v / fn / 255, 0.8) * 1.08)) : [0.33, 0.32, 0.3];
+    const fl = 0.2126 * fc[0] + 0.7152 * fc[1] + 0.0722 * fc[2], fd = fc.map((v) => v * 0.6 + fl * 0.4);
+    const floor = new THREE.Mesh(new THREE.ShapeGeometry(shape),
+      new THREE.MeshBasicMaterial({ color: new THREE.Color().setRGB(...fd).convertSRGBToLinear(), toneMapped: false }));
+    floor.position.z = -0.008; scene.add(floor);
+    const shade = new THREE.Mesh(new THREE.ShapeGeometry(shape), new THREE.ShadowMaterial({ opacity: 0.35 }));
+    shade.position.z = -0.002; shade.receiveShadow = true; scene.add(shade);
+    const wm = new THREE.MeshStandardMaterial({ color: "#dedcd6", roughness: 0.95 }), cm = new THREE.MeshBasicMaterial({ color: "#151515" });
+    S.walls.forEach((w, k) => {
+      const a = new THREE.Vector2(...w.a), d = new THREE.Vector2(...w.b).sub(a), len = d.length(), n = new THREE.Vector2(...w.inward);
+      const mid = a.clone().add(d.clone().multiplyScalar(0.5)).sub(n.clone().multiplyScalar(0.05));
+      const geo = new THREE.BoxGeometry(len + 0.1, 0.1, 1); geo.translate(0, 0, 0.5);
+      const m = new THREE.Mesh(geo, wm); m.position.set(mid.x, mid.y, 0); m.rotation.z = Math.atan2(d.y, d.x);
+      m.userData = { h: w.h, mid: new THREE.Vector2(...w.a).add(d.clone().multiplyScalar(0.5)), n, k };
+      m.receiveShadow = true; scene.add(m); walls.push(m);
+      const cap = new THREE.Mesh(new THREE.BoxGeometry(len + 0.1, 0.1, 0.012), cm); cap.position.set(mid.x, mid.y, 0); cap.rotation.z = m.rotation.z;
+      scene.add(cap); caps.push(cap);
+    });
+
+    const p = S.product, pl = p.place;
+    // safety-yellow tape around the new sofa's footprint
+    tape = new THREE.Group();
+    const ym = new THREE.MeshBasicMaterial({ color: "#ffe600", toneMapped: false }), o = 0.05, tw = 0.035;
+    const x0 = pl.x0 - o, x1 = pl.x1 + o, y0 = pl.y0 - o, y1 = pl.y1 + o;
+    [[(x0 + x1) / 2, y0, x1 - x0 + tw, tw], [(x0 + x1) / 2, y1, x1 - x0 + tw, tw], [x0, (y0 + y1) / 2, tw, y1 - y0], [x1, (y0 + y1) / 2, tw, y1 - y0]]
+      .forEach(([x, y, sx, sy]) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(sx, sy), ym); m.position.set(x, y, 0.004); tape.add(m); });
+    scene.add(tape);
+
+    // clearance guides: free floor in front, nearest object
+    guides = new THREE.Group();
+    const dash = new THREE.LineDashedMaterial({ color: "#111111", dashSize: 0.06, gapSize: 0.04 });
+    const line = (a, b) => { const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(...a), new THREE.Vector3(...b)]), dash); l.computeLineDistances(); guides.add(l); };
+    const ym2 = (pl.y0 + pl.y1) / 2, ff = S.clearance_m.front_free, ns = S.clearance_m.nearest_segment;
+    line([pl.x1 + o, ym2, 0.01], [pl.x1 + ff, ym2, 0.01]);
+    if (ns) line([...ns[0], 0.01], [...ns[1], 0.01]);
+    scene.add(guides);
+    const t = () => T[lang];
+    addLabel(() => `${t().dimL} ${m2(p.L)}`, [pl.x1 + 0.2, ym2 + 0.45, 0.02], "y");
+    addLabel(() => `${t().dimW} ${m2(p.W)}`, [(pl.x0 + pl.x1) / 2, pl.y0 - 0.22, 0.02], "y");
+    addLabel(() => `${t().dimH} ${m2(p.H)}`, [pl.x1, pl.y1 - 0.15, p.H + 0.14], "y noplan");
+    addLabel(() => t().freeTag(ff), [pl.x1 + ff * 0.6, ym2, 0.02]);
+    if (ns) addLabel(() => t().nearTag(S.clearance_m.nearest), [(ns[0][0] + ns[1][0]) / 2 + 0.12, (ns[0][1] + ns[1][1]) / 2, 0.02]);
+    setSofa();
+  }
+
+  function setSofa() {
+    if (sofa) { scene.remove(sofa); sofa.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); }
+    sofa = Furniture.buildSofa(THREE, S.product, color);
+    sofa.position.set(S.product.place.x0, S.product.place.y0, 0);
+    scene.add(sofa); applyState();
+  }
+
+  function applyState() {
+    if (!S) return;
+    sofa.visible = tape.visible = guides.visible = showNew;
+    points.material.uniforms.uHideSofa.value = showNew ? 1 : 0;
+    labels.forEach((L) => (L.el.style.display = showNew ? "" : "none"));
+    $("s-now").setAttribute("aria-pressed", !showNew); $("s-new").setAttribute("aria-pressed", showNew);
+  }
+
+  let anim = null;
+  function setView(v, instant) {
+    view = v; const V = VIEWS[v];
+    ["doll", "plan", "eye"].forEach((k) => $("v-" + k).setAttribute("aria-pressed", k === v));
+    points && (points.material.uniforms.uCut.value = V.cut);
+    walls.forEach((m, i) => { const h = Math.min(V.cut, m.userData.h); m.scale.z = h; caps[i].position.z = h; caps[i].visible = V.cut < 10; });
+    const from = { p: camera.position.clone(), t: controls.target.clone(), f: camera.fov }, to = { p: new THREE.Vector3(...V.pos), t: new THREE.Vector3(...V.tgt), f: V.fov };
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (instant || reduce) { camera.position.copy(to.p); controls.target.copy(to.t); camera.fov = to.f; camera.updateProjectionMatrix(); anim = null; return; }
+    anim = { from, to, t0: performance.now(), dur: 750 };
+  }
+
+  function resize() {
+    const w = stage.clientWidth, h = stage.clientHeight;
+    renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+    uScale = renderer.getDrawingBufferSize(new THREE.Vector2()).y / (2 * Math.tan((camera.fov * Math.PI) / 360));
+  }
+  const ro = new ResizeObserver(resize); ro.observe(stage);
+
+  const v3 = new THREE.Vector3();
+  function update(now) {
+    if (anim) {
+      const k = Math.min(1, (now - anim.t0) / anim.dur), e = k < 0.5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2;
+      camera.position.lerpVectors(anim.from.p, anim.to.p, e); controls.target.lerpVectors(anim.from.t, anim.to.t, e);
+      camera.fov = anim.from.f + (anim.to.f - anim.from.f) * e; camera.updateProjectionMatrix(); resize();
+      if (k >= 1) anim = null;
+    }
+    controls.update(); camera.updateMatrixWorld();
+    if (points) {
+      points.material.uniforms.uScale.value = uScale;
+      const cut = VIEWS[view].cut < 10, cam = new THREE.Vector2(camera.position.x, camera.position.y);
+      walls.forEach((m, i) => {
+        const out = cut && cam.clone().sub(m.userData.mid).dot(m.userData.n) < 0;
+        m.visible = caps[i].visible = !out; if (!cut) caps[i].visible = false;
+        points.material.uniforms.uHide.value[m.userData.k] = out ? 1 : 0;
+      });
+      const w = stage.clientWidth, h = stage.clientHeight;
+      labels.forEach((L) => {
+        v3.copy(L.pos).project(camera);
+        const vis = showNew && !L.notIn.includes(view) && v3.z < 1 && Math.abs(v3.x) < 1.05 && Math.abs(v3.y) < 1.05;
+        L.el.style.visibility = vis ? "visible" : "hidden";
+        L.el.style.left = ((v3.x + 1) / 2) * w + "px"; L.el.style.top = ((1 - v3.y) / 2) * h + "px";
+      });
+    }
+  }
+  function frame(now) { update(now); renderer.render(scene, camera); requestAnimationFrame(frame); }
+
+  // snapshot for the docs: WebGL frame + labels drawn on top, POSTed to a local helper (only with ?save=name)
+  async function snapshot(name) {
+    resize(); update(performance.now()); renderer.render(scene, camera);  // the tab may be in the background (no rAF)
+    const c = renderer.domElement, out = document.createElement("canvas"); out.width = c.width; out.height = c.height;
+    const g = out.getContext("2d"), r = c.width / stage.clientWidth;
+    g.fillStyle = getComputedStyle(stage).backgroundColor; g.fillRect(0, 0, out.width, out.height); g.drawImage(c, 0, 0);
+    g.font = `600 ${13 * r}px "Hanken Grotesk", "PingFang SC", sans-serif`; g.textBaseline = "middle";
+    labels.forEach((L) => {
+      if (L.el.style.visibility === "hidden" || L.el.style.display === "none") return;
+      const x = parseFloat(L.el.style.left) * r, y = parseFloat(L.el.style.top) * r, tw = g.measureText(L.el.textContent).width, pw = 7 * r, ph = 12 * r;
+      g.fillStyle = L.el.classList.contains("y") ? "#ffe600" : "#ffffff"; g.fillRect(x - tw / 2 - pw, y - ph, tw + 2 * pw, 2 * ph);
+      g.strokeStyle = "#111"; g.lineWidth = r; g.strokeRect(x - tw / 2 - pw, y - ph, tw + 2 * pw, 2 * ph);
+      g.fillStyle = "#111"; g.fillText(L.el.textContent, x - tw / 2, y + r);
+    });
+    const blob = await new Promise((ok) => out.toBlob(ok, "image/png"));
+    await fetch(`/save/${name}`, { method: "POST", body: blob }); document.title = "saved";
+  }
+
+  $("lang").addEventListener("click", () => setLang(lang === "en" ? "zh" : "en"));
+  ["doll", "plan", "eye"].forEach((k) => $("v-" + k).addEventListener("click", () => setView(k)));
+  $("s-now").addEventListener("click", () => { showNew = false; applyState(); });
+  $("s-new").addEventListener("click", () => { showNew = true; applyState(); });
+  $("sw").addEventListener("click", (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    color = b.dataset.c; renderSwatches(); renderFacts(); setPhoto(); if (S) setSofa();
+  });
+
+  setLang(lang); setPhoto();
+  setView(view, true); resize(); requestAnimationFrame(frame);
+
+  (async () => {
+    try {
+      const r = await fetch("data/scene.json"); const rd = r.body.getReader(); const parts = []; let got = 0;
+      for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); got += value.length; $("load").textContent = `${T[lang].loading} ${(got / 1e6).toFixed(1)} MB`; }
+      const all = new Uint8Array(got); let o = 0; for (const p of parts) { all.set(p, o); o += p.length; }
+      S = JSON.parse(new TextDecoder().decode(all));
+      build(); renderFacts(); setView(view, true); $("load").remove();
+      if (q.get("save")) setTimeout(() => snapshot(q.get("save")), 900);
+    } catch (e) { $("load").textContent = "Could not load the room scan: " + e.message; }
+  })();
+}
+</script>
+</body>
+</html>

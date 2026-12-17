@@ -8,7 +8,10 @@ perturbed, so this isolates that one error source.
 Safety band r: answer "please check" when the decisive wall's margin (free run minus furniture length + clearance,
 positive or negative) is smaller than r x that wall's length (as measured in the scaled room).
 
-  envs/spatiallm/bin/python scripts/eval_fit_scale.py
+Writes <out>/summary.json and the table <out>/table.md in English (--lang en, the default), <out>/table.zh-CN.md in
+Chinese (--lang zh), or both (--lang both).
+
+  envs/spatiallm/bin/python scripts/eval_fit_scale.py [--lang {en,zh,both}]
 """
 
 import argparse
@@ -57,11 +60,31 @@ def decide(summary, L, W, H):
     return r["any_wall_fits"], float("inf") if m is None else abs(m)
 
 
+def table(res, n_rooms, lang):
+    """The markdown table, in English or Chinese (same numbers)."""
+    zh = lang == "zh"
+    lines = [f"Scale error only: {n_rooms} human-annotated SpatialLM-Testset rooms x {len(ITEMS)} items x 11 measured "
+             "scale factors (results/room_size_views)\n",
+             "| 照片 | 安全带（墙长的） | 直接回答的比例 | 回答里判错的 | 其实放不下却说放得下 | 其实放得下却说放不下 | 被拦下的翻转 |"
+             if zh else
+             "| Photos | Safety band (of wall length) | Answered directly | Wrong among answered | False 'fits' | "
+             "Missed 'fits' | Flips caught |",
+             "|---|---|---|---|---|---|---|"]
+    for n, r in res.items():
+        for b, v in r["bands"].items():
+            lines.append(f"| {n}{' 张' if zh else ''} | {float(b):.0%} | {v['answered_share']:.1%} | "
+                         f"{v['wrong_among_answered']:.2%} | {v['false_fit_rate']:.2%} | {v['missed_fit_rate']:.2%} | "
+                         f"{v['flips_caught']:.0%} |")
+    return "\n".join(lines) + "\n"
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--testset", default=str(ROOT / "data" / "spatiallm_testset"))
     ap.add_argument("--scales", default=str(ROOT / "results" / "room_size_views" / "summary.json"))
     ap.add_argument("--out", default=str(ROOT / "results" / "fit_eval" / "scale"))
+    ap.add_argument("--lang", choices=["en", "zh", "both"], default="en",
+                    help="table language: en -> table.md, zh -> table.zh-CN.md, both -> both files")
     a = ap.parse_args()
     rows = json.loads(Path(a.scales).read_text())["rows"]
     scales = {n: [(r["room"], r["camera_scale"]) for r in rows if r["n_photos_requested"] == n] for n in (16, 32)}
@@ -107,17 +130,11 @@ def main():
                             for b, st in stats.items()}}
         print(n, "photos: flip rate", round(flips / total, 4), flush=True)
 
-    lines = [f"Scale error only: {len(gts)} human-annotated SpatialLM-Testset rooms x {len(ITEMS)} items x 11 measured "
-             "scale factors (results/room_size_views)\n",
-             "| 照片 | 安全带（墙长的） | 直接回答的比例 | 回答里判错的 | 其实放不下却说放得下 | 其实放得下却说放不下 | 被拦下的翻转 |",
-             "|---|---|---|---|---|---|---|"]
-    for n, r in res.items():
-        for b, v in r["bands"].items():
-            lines.append(f"| {n} 张 | {float(b):.0%} | {v['answered_share']:.1%} | {v['wrong_among_answered']:.2%} | "
-                         f"{v['false_fit_rate']:.2%} | {v['missed_fit_rate']:.2%} | {v['flips_caught']:.0%} |")
-    (out / "table.md").write_text("\n".join(lines) + "\n")
     (out / "summary.json").write_text(json.dumps(res, indent=1))
-    print("\n".join(lines))
+    for lang in (["en", "zh"] if a.lang == "both" else [a.lang]):
+        md = table(res, len(gts), lang)
+        (out / ("table.md" if lang == "en" else "table.zh-CN.md")).write_text(md)
+        print(md)
 
 
 if __name__ == "__main__":

@@ -19,6 +19,7 @@ For every room this runs deploy/recon.py (MapAnything-Apache by default) and dep
 compares length / width / ceiling with the tape, and runs deploy/fitcheck.fit_verdict for every furniture row
 (furniture boxes and point cloud as two opinions: fits / does not fit / please check) to compare with reality.
 Results: <field>/results.md and <field>/results.json (results_<model>.* for a non-default --model).
+The tables in results.md and on screen are in English; add --lang zh for Chinese.
 """
 
 import argparse
@@ -58,6 +59,7 @@ def main():
     ap.add_argument("--device", default="auto", choices=["auto", "mps", "cpu"])
     ap.add_argument("--rerun", action="store_true", help="recompute rooms that already have results")
     ap.add_argument("--model", default="mapanything_apache", help="reconstruction model, e.g. da3_large")
+    ap.add_argument("--lang", default="en", choices=["en", "zh"], help="language of the results table (default: en)")
     a = ap.parse_args()
     field = Path(a.field).expanduser().resolve()
     rows = list(csv.DictReader(open(field / "tape.csv", newline="", encoding="utf-8-sig")))
@@ -113,7 +115,10 @@ def main():
 
     sfx = "" if a.model == "mapanything_apache" else f"_{a.model}"
     (field / f"results{sfx}.json").write_text(json.dumps(report, indent=1, ensure_ascii=False))
-    L = ["| 房间 | 卷尺 长×宽 (m) | 流水线 长×宽 (m) | 长边误差 | 短边误差 | 层高误差 |", "|---|---|---|---|---|---|"]
+    zh = a.lang == "zh"
+    L = ["| 房间 | 卷尺 长×宽 (m) | 流水线 长×宽 (m) | 长边误差 | 短边误差 | 层高误差 |" if zh else
+         "| Room | Tape L × W (m) | Pipeline L × W (m) | Long side error | Short side error | Ceiling height error |",
+         "|---|---|---|---|---|---|"]
     for r in report:
         e = r["err_cm"]
         L.append(f"| {r['room']} | {r['tape']['long_m']:.2f} × {r['tape']['short_m']:.2f} "
@@ -122,15 +127,19 @@ def main():
                  f"{'—' if e['ceiling'] is None else format(e['ceiling'], '+.0f') + ' cm'} |")
     fit_rows = [(r["room"], k, v) for r in report for k, v in r["fit"].items()]
     if fit_rows:
-        L += ["", "| 房间 | 家具 | 实际放得下 | 流水线判断 | 只看家具框 | 只看点云 | 最长空位 (m) |",
+        L += ["", "| 房间 | 家具 | 实际放得下 | 流水线判断 | 只看家具框 | 只看点云 | 最长空位 (m) |" if zh else
+              "| Room | Furniture | Fits in reality | Pipeline verdict | Furniture boxes only | Point cloud only | "
+              "Longest free run (m) |",
               "|---|---|---|---|---|---|---|"]
-        word = {"fits": "放得下", "does_not_fit": "放不下", "please_check": "请人工确认"}
+        word = ({"fits": "放得下", "does_not_fit": "放不下", "please_check": "请人工确认"} if zh else
+                {"fits": "fits", "does_not_fit": "does not fit", "please_check": "please check"})
+        yes, no = ("是", "否") if zh else ("yes", "no")
         for room, k, v in fit_rows:
             truth = "fits" if v["fits_in_reality"] else "does_not_fit"
             ok = "" if v["verdict"] == "please_check" else " ✅" if v["verdict"] == truth else " ❌"
-            L.append(f"| {room} | {k} | {'是' if v['fits_in_reality'] else '否'} | {word[v['verdict']]}{ok} "
-                     f"| {'放得下' if v['predicted_fits'] else '放不下'} | {'放得下' if v['point_cloud_fits'] else '放不下'} "
-                     f"| {v['max_free_run_m']:.2f} |")
+            L.append(f"| {room} | {k} | {yes if v['fits_in_reality'] else no} | {word[v['verdict']]}{ok} "
+                     f"| {word['fits' if v['predicted_fits'] else 'does_not_fit']} "
+                     f"| {word['fits' if v['point_cloud_fits'] else 'does_not_fit']} | {v['max_free_run_m']:.2f} |")
     (field / f"results{sfx}.md").write_text("\n".join(L) + "\n")
     print("\n".join(L))
 

@@ -1,3 +1,5 @@
+[English](ARTICLE.md) | **简体中文**
+
 # 几张手机照片，判断沙发放不放得下：开源 3D 重建模型 Mac 本地离线评测
 
 > 测试时间 2026-12-17 · Apple M6（2 超大核 + 4 性能核 + 6 能效核）/ 32 GB 统一内存 / macOS 27.2 · PyTorch 2.15（MPS）· 全程断网
@@ -16,8 +18,8 @@
 7. **固定用 1× 主摄，并把 EXIF 焦距传给模型。** 视场角对不同模型的影响方向相反：DA3 在 124° 超广角上位姿 AUC@5 只有 7–20，裁成 85° 回到 51–78；MapAnything-Apache 正好相反，裁成 85° 后从 79 掉到 7，因为它把焦距估错了。
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="figures/architecture-dark.svg">
-  <img src="figures/architecture.svg" alt="架构：照片 → MapAnything-Apache 米制点云 → 重力/曼哈顿对齐 → SpatialLM 布局 → 摆放检查 → 结论" width="100%">
+  <source media="(prefers-color-scheme: dark)" srcset="figures/zh/architecture-dark.svg">
+  <img src="figures/zh/architecture.svg" alt="架构：照片 → MapAnything-Apache 米制点云 → 重力/曼哈顿对齐 → SpatialLM 布局 → 摆放检查 → 结论" width="100%">
 </picture>
 
 ---
@@ -32,7 +34,7 @@
 2. **点云 → 结构化房间**（墙、门、窗、已有家具）。在点云上直接比对家具很不可靠；先变成"墙线 + 门洞 + 家具框"，放不放得下就成了二维几何问题。
 3. **摆放检查**。家具尺寸直接用商品库里的长宽高，不用图生 3D 模型给的尺寸（那是生成的，不准）。
 
-逼真的 3D 高斯（3DGS）漫游是可选的第四步，**判断放不放得下用不到它**，而它恰恰是唯一离不开 NVIDIA GPU 的环节（渲染依赖 CUDA 的 gsplat）。这也解释了"Real to Sim"那类示例在没有 GPU 的沙箱里"粒子跑不起来"。
+逼真的 3D 高斯（3DGS）漫游是可选的第四步，**判断放不放得下用不到它**，而它恰恰是唯一离不开 NVIDIA GPU 的环节（渲染依赖 CUDA 的 gsplat）。这也解释了"Real to Sim"那类示例在没有 GPU 的沙箱里"粒子跑不起来"。不用 3DGS 怎么把结果展示给用户、世界模型该放在哪：见 [VISUALIZATION.zh-CN.md](VISUALIZATION.zh-CN.md)。
 
 ## 2. 参评模型
 
@@ -54,8 +56,8 @@
 ## 3. 评测方法
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="figures/eval-setup-dark.svg">
-  <img src="figures/eval-setup.svg" alt="评测流程" width="100%">
+  <source media="(prefers-color-scheme: dark)" srcset="figures/zh/eval-setup-dark.svg">
+  <img src="figures/zh/eval-setup.svg" alt="评测流程" width="100%">
 </picture>
 
 **数据（个人可直接下载，不需要机构申请）**
@@ -72,7 +74,7 @@
 
 **断网**：正式评测时 `HF_HUB_OFFLINE=1`，所有代理变量指向一个关闭的端口，任何联网都会直接报错（实测验证过）。
 
-**ETH3D 分室内外**：13 个场景里 7 个室内（办公室、实验室、走廊、大厅）、6 个室外（庭院、立面、草地等）。拍自家房间的场景对应室内，所以**正文的主要数字都用 ETH3D 室内**，室外放在附录。
+**ETH3D 分室内外**：13 个场景里 7 个室内（办公室、实验室、走廊、大厅）、6 个室外（庭院、立面、草地等）。拍自家房间的场景对应室内，所以**正文的主要数字都用 ETH3D 室内**，室外数字在完整数据表里（附录 B）。
 
 ### 3.1 真值靠谱吗
 
@@ -90,8 +92,8 @@
 ### 4.1 几何精度（8 张照片）
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="figures/accuracy-8views-dark.svg">
-  <img src="figures/accuracy-8views.svg" alt="8 张照片时各模型的位姿精度、形状误差与直接测距误差" width="100%">
+  <source media="(prefers-color-scheme: dark)" srcset="figures/zh/accuracy-8views-dark.svg">
+  <img src="figures/zh/accuracy-8views.svg" alt="8 张照片时各模型的位姿精度、形状误差与直接测距误差" width="100%">
 </picture>
 
 ETH3D 室内 7 个场景 × 5 组照片（共 35 组），**只给照片**，Mac GPU，fp32：
@@ -108,7 +110,7 @@ ETH3D 室内 7 个场景 × 5 组照片（共 35 组），**只给照片**，Mac
 | MapAnything-Apache | 21.2 | 63.4 | 7.6% | 15.0% | 16.1% | 5.4 s | 10.9 GB | Apache-2.0 |
 | AnySplat | 17.5 | 63.8 | 9.5% | — | — | 2.3 s¹ | 9.2 GB | MIT |
 
-<sub>"—"：模型不输出米制尺度，无法直接量。¹ AnySplat 的骨干按上游默认以 bf16 运行，其余均为 fp32。室外 6 个场景、ScanNet++ 和 4 张照片的数字见 [results/tables.md](../results/tables.md)。</sub>
+<sub>"—"：模型不输出米制尺度，无法直接量。¹ AnySplat 的骨干按上游默认以 bf16 运行，其余均为 fp32。室外 6 个场景、ScanNet++ 和 4 张照片的数字见 [results/tables.zh-CN.md](../results/tables.zh-CN.md)。</sub>
 
 > **更正**：本文第一版这张表里 MapAnything-Apache 位姿 AUC@5 97.9、测距误差 2.1%，排第一。那是评测 bug：模型偷看了真值内参、深度和相机位姿（见第 5 节第一行）。上表是修正后只给照片的结果，和其他模型同一个协议。
 
@@ -125,8 +127,8 @@ ETH3D 室内 7 个场景 × 5 组照片（共 35 组），**只给照片**，Mac
 #### 只给照片量不准，尺度从哪来？
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="figures/extra-inputs-dark.svg">
-  <img src="figures/extra-inputs.svg" alt="MapAnything-Apache 只给照片、加内参、加内参和米制位姿时的位姿精度与测距误差" width="100%">
+  <source media="(prefers-color-scheme: dark)" srcset="figures/zh/extra-inputs-dark.svg">
+  <img src="figures/zh/extra-inputs.svg" alt="MapAnything-Apache 只给照片、加内参、加内参和米制位姿时的位姿精度与测距误差" width="100%">
 </picture>
 
 MapAnything 除了照片，还能接收相机内参和相机位姿。我用真值模拟手机上拿得到的两种信息：照片 EXIF 里的焦距（= 内参），以及 ARKit / ARCore 跟踪给出的米制相机位姿。真实手机的数据有误差（AR 跟踪通常有 1–2% 的尺度漂移），所以下表是上限。MapAnything-Apache，8 张照片，每个场景 5 组：
@@ -153,7 +155,7 @@ MapAnything 除了照片，还能接收相机内参和相机位姿。我用真�
 
 * **尺度交给 AR 之后，比的就是形状**：DA3 的形状最准，缩放后测距误差只有 2.5–4%。MapAnything-Apache 即使拿到了 AR 位姿，在没见过的场景里深度和相机间距之间仍差约 6%，所以缩放后还有 6.8%。
 * **但这组照片只有 8 张、彼此挨得很近**，从相机位置算尺度对相机间距很敏感。换成绕房间一圈的 16 张照片（4.6 的 ETH3D 办公室，唯一一个对所有模型都陌生的整间房），结论反过来：MapAnything-Apache + AR 位姿的布局长宽误差 +3 / +9 cm、层高 +7 cm；DA3-Large 缩放到 AR 后是 −19 / −4 cm、层高 +27 cm，它自己估的相机位置和 AR 位置对齐后还差 5 cm（MapAnything 把 AR 位姿当输入，只差 0.5 cm）。
-* 两种测法各有一边占优，样本又小，所以本文的默认仍是 **MapAnything-Apache + AR 位姿**（在 11 个整间房里验证过，4.6），**DA3-Large + AR 尺度**（`--model da3_large --cameras ...`）作为第二候选，用真手机实拍时两个都跑一遍再定（6.4）。完整数据见 [results/tables.md](../results/tables.md) 1b、1c 节。
+* 两种测法各有一边占优，样本又小，所以本文的默认仍是 **MapAnything-Apache + AR 位姿**（在 11 个整间房里验证过，4.6），**DA3-Large + AR 尺度**（`--model da3_large --cameras ...`）作为第二候选，用真手机实拍时两个都跑一遍再定（6.4）。完整数据见 [results/tables.zh-CN.md](../results/tables.zh-CN.md) 1b、1c 节。
 
 ### 4.2 一个反直觉的现象：ScanNet++ 上大多数模型突然变差
 
@@ -162,8 +164,8 @@ DA3 全系和 VGGT 在 ScanNet++ 房间上的位姿 AUC@5 只有 7–24，而在
 但两套数据的场景也不一样，光凭这些还不能断定是视场角的锅。所以我做了一个**对照实验**：同样 10 个房间、同样抽中的照片、同样 518×336 的模型输入，只把原图在原分辨率下居中裁成水平 85°（1752×1168 → 848×565），内参和深度真值同步裁剪。
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="figures/fov-crop-dark.svg">
-  <img src="figures/fov-crop.svg" alt="ScanNet++ 照片从 124° 裁成 85° 前后各模型的位姿精度与射线方向误差" width="100%">
+  <source media="(prefers-color-scheme: dark)" srcset="figures/zh/fov-crop-dark.svg">
+  <img src="figures/zh/fov-crop.svg" alt="ScanNet++ 照片从 124° 裁成 85° 前后各模型的位姿精度与射线方向误差" width="100%">
 </picture>
 
 | 模型 | 位姿 AUC@5：124° → 85° | 10 个房间里回升的 | 射线方向误差 | 同一模型在 ETH3D 室内 |
@@ -189,8 +191,8 @@ DA3 全系和 VGGT 在 ScanNet++ 房间上的位姿 AUC@5 只有 7–24，而在
 ### 4.3 4 张还是 8 张
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="figures/views-4-vs-8-dark.svg">
-  <img src="figures/views-4-vs-8.svg" alt="4 张与 8 张照片的位姿精度、形状误差与耗时对比" width="100%">
+  <source media="(prefers-color-scheme: dark)" srcset="figures/zh/views-4-vs-8-dark.svg">
+  <img src="figures/zh/views-4-vs-8.svg" alt="4 张与 8 张照片的位姿精度、形状误差与耗时对比" width="100%">
 </picture>
 
 * **耗时基本和照片张数成正比**：所有模型从 4 张到 8 张都慢了一倍多（MapAnything-Apache 2.6 → 5.4 s）。
@@ -201,17 +203,17 @@ DA3 全系和 VGGT 在 ScanNet++ 房间上的位姿 AUC@5 只有 7–24，而在
 ### 4.4 速度：精度与半精度
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="figures/speed-vs-accuracy-dark.svg">
-  <img src="figures/speed-vs-accuracy.svg" alt="各模型 8 张照片的推理耗时与位姿精度" width="100%">
+  <source media="(prefers-color-scheme: dark)" srcset="figures/zh/speed-vs-accuracy-dark.svg">
+  <img src="figures/zh/speed-vs-accuracy.svg" alt="各模型 8 张照片的推理耗时与位姿精度" width="100%">
 </picture>
 
-除了 AnySplat（2 s，但几何最弱）和 DA3-Large（3.5 s），其余模型 8 张照片都在 5–6 s 之间，速度不是选型的决定因素。只给照片时，位姿最准的是 DA3-Giant 和 DA3-Nested，它们也不比别人慢。
+除了 AnySplat（2.3 s，但几何最弱）和 DA3-Large（4.2 s），其余模型 8 张照片都在 5–7.2 s 之间，速度不是选型的决定因素。只给照片时，位姿最准的是 DA3-Giant 和 DA3-Nested，它们也不比别人慢。
 
-**半精度（bf16）对多数模型是白送的 2.7 倍速度：**
+**半精度（bf16）对 MapAnything、VGGT 和 WorldMirror（9 个模型里的 4 个）是白送的 2.7 倍速度，其余模型没有提速：**
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="figures/fp32-vs-bf16-dark.svg">
-  <img src="figures/fp32-vs-bf16.svg" alt="各模型 fp32 与 bf16 的推理耗时" width="100%">
+  <source media="(prefers-color-scheme: dark)" srcset="figures/zh/fp32-vs-bf16-dark.svg">
+  <img src="figures/zh/fp32-vs-bf16.svg" alt="各模型 fp32 与 bf16 的推理耗时" width="100%">
 </picture>
 
 ScanNet++ 10 个房间 × 2 组，每组 8 张，Mac GPU：
@@ -226,7 +228,7 @@ ScanNet++ 10 个房间 × 2 组，每组 8 张，Mac GPU：
 | AnySplat | 1.9 → 2.0 s | 0.9× | 15.3 → 15.6 | 7.9% → 8.0% | — | 9.2 → 7.0 GB |
 | Pi3 | 不支持 | — | — | — | — | — |
 
-* **MapAnything 用 bf16 精度完全不变，快 2.7 倍。** 上表的 ScanNet++ 和它的训练数据同源，所以又在没见过的 ETH3D 上补跑了一遍 MapAnything-Apache：室内位姿 AUC@5 21.2 → 21.2，直接测距误差 16.1% → 16.2%，8 张照片 5.4 → 2.2 s。部署脚本在 Mac GPU 上默认用 bf16（`--precision auto`），CPU 上仍用 fp32。端到端示例里的 24 张照片，重建从 20.8 s 降到 8.7 s。
+* **MapAnything 用 bf16 精度完全不变，快 2.7 倍。** 上表的 ScanNet++ 和它的训练数据同源，所以又在没见过的 ETH3D 上补跑了一遍 MapAnything-Apache：室内位姿 AUC@5 21.2 → 21.2，直接测距误差 16.1% → 16.2%，8 张照片 5.4 → 2.2 s。部署脚本在 Mac GPU 上默认用 bf16（`--precision auto`），CPU 上仍用 fp32。ScanNet++ 端到端演示的 24 张照片（房间 95b9971d01，`results/demo_95b9971d01`），重建从 20.8 s 降到 8.7 s。
 * DA3 的代码把深度头和位姿解算强制设成 fp32（`autocast(enabled=False)`），实测半精度几乎不提速；AnySplat 的骨干本来就是 bf16。
 * Pi3 跑 bf16 会报错：MPS 上的 SVD 只支持 fp32。
 * 基准里（没开低内存模式）MapAnything 用 bf16 时峰值内存反而高了约 2 GB；部署脚本默认开着低内存模式，实测 bf16 峰值 10.4 GB，和 fp32 一样（见 4.5）。
@@ -234,8 +236,8 @@ ScanNet++ 10 个房间 × 2 组，每组 8 张，Mac GPU：
 ### 4.5 Mac GPU 还是纯 CPU
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="figures/cpu-vs-gpu-dark.svg">
-  <img src="figures/cpu-vs-gpu.svg" alt="同一条流水线在 Mac GPU 与纯 CPU 上的耗时和内存" width="100%">
+  <source media="(prefers-color-scheme: dark)" srcset="figures/zh/cpu-vs-gpu-dark.svg">
+  <img src="figures/zh/cpu-vs-gpu.svg" alt="同一条流水线在 Mac GPU 与纯 CPU 上的耗时和内存" width="100%">
 </picture>
 
 同样 8 张照片走完整条链路（不含只在启动时加载一次、约 11 秒的模型加载），机器上没有其他任务，重建每种设置跑两遍：
@@ -260,8 +262,8 @@ ScanNet++ 10 个房间 × 2 组，每组 8 张，Mac GPU：
 前面的几何基准每组只有 8 张**互相重叠**的照片，只覆盖房间的一角。真正拍一间屋子时照片要绕一圈，彼此重叠少、视角差大。所以我又在 11 个有激光扫描的真实房间上，从各自的拍摄序列里均匀取 16 张照片，走完整条链路，再和激光量出的长、宽、层高比较。
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="figures/room-size-vs-laser-dark.svg">
-  <img src="figures/room-size-vs-laser.svg" alt="11 个房间的长、宽、层高误差与整体尺度误差" width="100%">
+  <source media="(prefers-color-scheme: dark)" srcset="figures/zh/room-size-vs-laser-dark.svg">
+  <img src="figures/zh/room-size-vs-laser.svg" alt="11 个房间的长、宽、层高误差与整体尺度误差" width="100%">
 </picture>
 
 | 11 个房间，每个 16 张照片 | 边长误差中位数 | 最大 | 10 cm 以内的边 | 层高误差中位数 |
@@ -306,8 +308,8 @@ ScanNet++ 10 个房间 × 2 组，每组 8 张，Mac GPU：
 ### 4.7 SpatialLM 布局识别
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="figures/spatiallm-f1-dark.svg">
-  <img src="figures/spatiallm-f1.svg" alt="SpatialLM 在 107 个测试房间上各类别的 F1，与官方 README 对比" width="100%">
+  <source media="(prefers-color-scheme: dark)" srcset="figures/zh/spatiallm-f1-dark.svg">
+  <img src="figures/zh/spatiallm-f1.svg" alt="SpatialLM 在 107 个测试房间上各类别的 F1，与官方 README 对比" width="100%">
 </picture>
 
 官方测试集全部 107 个场景，官方评测脚本，官方解码参数（随机采样，temperature 0.6）：
@@ -349,12 +351,12 @@ ScanNet++ 10 个房间 × 2 组，每组 8 张，Mac GPU：
 
 1. 用墙线围出地面多边形（L 形、多个房间都可以）；
 2. 每面墙前铺一条"家具深度 + 5 cm"宽的地带；
-3. 从这条地带里扣掉：其他墙、门前要留的通行区（门宽 × 0.6–0.9 m）、窗台比家具低的窗、比家具矮的已有落地家具（按旋转后的真实占地；吊灯、挂画、地毯、窗帘不算）；
+3. 从这条地带里扣掉：其他墙、门前要留的通行区（门宽 × 0.6–0.9 m）、窗台比家具低的窗、底部低于新家具顶部的已有落地家具，不论它本身多高（按旋转后的真实占地；吊灯、挂画、地毯、窗帘不算）；
 4. 剩下最长的连续空段 ≥ 家具长度 + 两边各 5 cm，且墙比家具高，就算"这面墙放得下"。
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="figures/fit-example-dark.svg">
-  <img src="figures/fit-example.svg" alt="同一个房间的人工布局与 SpatialLM 布局上的沙发摆放检查" width="100%">
+  <source media="(prefers-color-scheme: dark)" srcset="figures/zh/fit-example-dark.svg">
+  <img src="figures/zh/fit-example.svg" alt="同一个房间的人工布局与 SpatialLM 布局上的沙发摆放检查" width="100%">
 </picture>
 
 这张图也说明了误差是怎么来的：SpatialLM 漏掉了左墙的门，于是左墙的空段从 2.79 m 变成了 4.17 m。结论（放得下）没变，但如果沙发再长一点，就会把沙发摆到门口。
@@ -364,8 +366,8 @@ ScanNet++ 10 个房间 × 2 组，每组 8 张，Mac GPU：
 **这一步是整条链路里最弱的一环。** 拿 SpatialLM 测试集来验证：同一条规则，分别作用在 SpatialLM 识别的布局和人工标注的布局上，看两边的结论是否一致。测了 5 种家具：三人沙发、双人床、衣柜、书桌、书架。
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="figures/fit-reliability-dark.svg">
-  <img src="figures/fit-reliability.svg" alt="三种障碍物来源下的放置判断正确率、误判放得下、误判放不下" width="100%">
+  <source media="(prefers-color-scheme: dark)" srcset="figures/zh/fit-reliability-dark.svg">
+  <img src="figures/zh/fit-reliability.svg" alt="三种障碍物来源下的放置判断正确率、误判放得下、误判放不下" width="100%">
 </picture>
 
 * **只看正确率会被骗。** SpatialLM 布局上的判断有 83% 和人工一致，但大多数房间里书架、书桌总是放得下、双人床总是放不下，每种家具都猜更常见的那个答案也能对 83%。
@@ -390,11 +392,11 @@ ScanNet++ 10 个房间 × 2 组，每组 8 张，Mac GPU：
 ### 4.9 端到端示例
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="figures/showcase-office-dark.svg">
-  <img src="figures/showcase-office.svg" alt="ETH3D 办公室：照片、重建点云、自动布局与书桌摆放" width="100%">
+  <source media="(prefers-color-scheme: dark)" srcset="figures/zh/showcase-office-dark.svg">
+  <img src="figures/zh/showcase-office.svg" alt="ETH3D 办公室：照片、重建点云、自动布局与书桌摆放" width="100%">
 </picture>
 
-ETH3D 的办公室，12 张照片：MapAnything-Apache 重建 9 s，SpatialLM 出布局 5 s，都在 Mac GPU 上。识别出 4 面墙、1 扇门、1 扇窗，中间那一片办公桌被识别成一个大"书桌"框；一张 1.2 × 0.6 m 的书桌有 3 个位置放得下。房间识别为 4.5 × 3.4 m，层高 4.1 m（激光实测 4.4 × 3.1 m、层高 4.0 m，见 4.6）。
+ETH3D 的办公室，12 张照片：MapAnything-Apache 重建 9 s（fp32），SpatialLM 出布局 5 s，都在 Mac GPU 上。识别出 4 面墙、1 扇门、1 扇窗，中间那一片办公桌被识别成一个大"书桌"框；一张 1.2 × 0.6 m 的书桌有 3 个位置放得下。房间识别为 4.5 × 3.4 m，层高 4.1 m（激光实测 4.4 × 3.1 m、层高 4.0 m，见 4.6）。
 
 同一组照片也通过本地 HTTP 接口 `deploy/serve.py` 跑了冒烟测试：4 张照片，返回 200，fp32 下 5.3 s、默认的 bf16 下 4 s，压缩包里是点云、相机参数和元数据。
 
@@ -515,7 +517,7 @@ envs/spatiallm/bin/python scripts/make_showcase_figures.py
 
 ## 附录 B：完整数据
 
-* 所有表格（每个模型 × 每个数据集 × 4 / 8 张照片、速度、SpatialLM、房间尺寸、摆放检查）：[`results/tables.md`](../results/tables.md)
+* 所有表格（每个模型 × 每个数据集 × 4 / 8 张照片、速度、SpatialLM、房间尺寸、摆放检查）：[`results/tables.zh-CN.md`](../results/tables.zh-CN.md)
 * 原始结果，每组照片一行：[`results/dense_n_view/`](../results/dense_n_view)（`<模型>/<张数>v/<数据集>_per_set.jsonl`）
 * SpatialLM 官方评测输出：[`results/spatiallm/`](../results/spatiallm)；摆放检查：[`results/fit_eval/`](../results/fit_eval)；房间尺寸：[`results/room_size/`](../results/room_size)、[`results/room_size_views/`](../results/room_size_views)
 

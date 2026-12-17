@@ -3,7 +3,10 @@
   showcase      ETH3D "office": input photos | reconstructed metric point cloud | detected layout + desk fit check
   fit-example   one SpatialLM-Testset room: human layout vs SpatialLM layout, with the sofa fit check on both
 
-  envs/spatiallm/bin/python scripts/make_showcase_figures.py [--preview DIR] [--scene sceneXXXX_00]
+English goes to docs/figures/<name>.svg, Chinese to docs/figures/zh/<name>.svg (same names; only the text differs).
+--preview DIR also writes PNGs to DIR/en/ and DIR/zh/.
+
+  envs/spatiallm/bin/python scripts/make_showcase_figures.py [--lang {en,zh,both}] [--preview DIR] [--scene sceneXXXX_00]
 """
 
 import argparse
@@ -27,13 +30,29 @@ from shapely.geometry import box as sbox  # noqa: E402
 
 from deploy import fitcheck as fc  # noqa: E402
 
-OUT = ROOT / "docs" / "figures"
+FIGS = ROOT / "docs" / "figures"
+OUT = FIGS  # set per language in __main__: docs/figures (en) or docs/figures/zh (zh)
+LANG = "en"
+
+
+def tr(en, zh):
+    """The text in the language being drawn."""
+    return zh if LANG == "zh" else en
+
+
 CN = {"bed": "床", "sofa": "沙发", "combination_sofa": "沙发", "wardrobe": "衣柜", "nightstand": "床头柜",
       "dining_table": "餐桌", "dining_table_combination": "餐桌", "coffee_table": "茶几", "tv_cabinet": "电视柜",
       "chair": "椅子", "dining_chair": "椅子", "office_chair": "椅子", "cabinet": "柜子", "cupboard": "柜子",
       "desk": "书桌", "table": "桌子", "bookcase": "书架", "bookshelf": "书架", "refrigerator": "冰箱",
       "side_table": "边几", "dresser": "斗柜", "dressing_table": "梳妆台", "shoe_cabinet": "鞋柜", "stool": "凳子",
       "plants": "绿植", "tv": "电视", "wine_cabinet": "酒柜", "entrance_cabinet": "玄关柜", "sideboard": "餐边柜"}
+EN = {"bed": "Bed", "sofa": "Sofa", "combination_sofa": "Sofa", "wardrobe": "Wardrobe", "nightstand": "Nightstand",
+      "dining_table": "Dining table", "dining_table_combination": "Dining table", "coffee_table": "Coffee table",
+      "tv_cabinet": "TV cabinet", "chair": "Chair", "dining_chair": "Chair", "office_chair": "Chair",
+      "cabinet": "Cabinet", "cupboard": "Cabinet", "desk": "Desk", "table": "Table", "bookcase": "Bookcase",
+      "bookshelf": "Bookcase", "refrigerator": "Fridge", "side_table": "Side table", "dresser": "Dresser",
+      "dressing_table": "Vanity", "shoe_cabinet": "Shoe cabinet", "stool": "Stool", "plants": "Plant",
+      "tv": "TV", "wine_cabinet": "Wine cabinet", "entrance_cabinet": "Hall cabinet", "sideboard": "Sideboard"}
 
 
 # ---------------------------------------------------------------- point cloud rendering (numpy splatting)
@@ -102,8 +121,9 @@ def draw_plan(ax, t, summary, fit=None, item_name="", label_objects=True):
                              origin=(cx, cy), use_radians=True)
         ax.add_patch(MplPolygon(np.array(fp.exterior.coords), closed=True, fc=t["muted"], alpha=0.35,
                                 ec=t["muted"], lw=0.8, zorder=3))
-        if label_objects and sx * sy > 0.35 and cls in CN:
-            ax.text(cx, cy, CN[cls], ha="center", va="center", fontsize=7.5, color=t["ink"], zorder=6)
+        names = CN if LANG == "zh" else EN
+        if label_objects and sx * sy > 0.35 and cls in names:
+            ax.text(cx, cy, names[cls], ha="center", va="center", fontsize=7.5, color=t["ink"], zorder=6)
     for w in walls:
         ax.plot([w["a"][0], w["b"][0]], [w["a"][1], w["b"][1]], color=t["ink"], lw=2.4, solid_capstyle="round",
                 zorder=4)
@@ -140,7 +160,7 @@ def draw_plan(ax, t, summary, fit=None, item_name="", label_objects=True):
 def scale_bar(ax, t, floor):
     x0, y0, x1, y1 = floor.bounds
     ax.plot([x0, x0 + 1], [y0 - 0.35, y0 - 0.35], color=t["ink2"], lw=1.5)
-    ax.text(x0 + 0.5, y0 - 0.45, "1 米", ha="center", va="top", fontsize=8, color=t["ink2"])
+    ax.text(x0 + 0.5, y0 - 0.45, tr("1 m", "1 米"), ha="center", va="top", fontsize=8, color=t["ink2"])
 
 
 def plan_legend(fig, t, y_px, item):
@@ -151,7 +171,9 @@ def plan_legend(fig, t, y_px, item):
     handles = [Line2D([], [], color=t["ink"], lw=2.4), Line2D([], [], color=t["s"][0], lw=2.4),
                Patch(fc=t["s"][1], alpha=0.25, ec="none"), Patch(fc=t["muted"], alpha=0.45, ec=t["muted"]),
                Patch(fc=t["s"][2], alpha=0.4, ec=t["s"][2])]
-    fig.legend(handles, ["墙", "窗", "门口要留的通行区", "已有家具（占地）", f"放得下：{item}"], loc="upper left",
+    labels = [tr("Wall", "墙"), tr("Window", "窗"), tr("Clearance kept in front of doors", "门口要留的通行区"),
+              tr("Existing furniture (footprint)", "已有家具（占地）"), tr(f"Fits: {item}", f"放得下：{item}")]
+    fig.legend(handles, labels, loc="upper left",
                bbox_to_anchor=(0.012, 1 - y_px / h), ncol=5, frameon=False, fontsize=9.5, labelcolor=t["ink2"],
                handlelength=1.6, columnspacing=1.6)
 
@@ -183,10 +205,14 @@ def fig_showcase(theme, prev, base, decode="greedy"):
     xyz, rgb = read_ply(lay / "points_aligned.ply")
     fig = plt.figure(figsize=(12.8, 6.4), dpi=100)
     fig.patch.set_facecolor(t["bg"])
-    plan_legend(fig, t, 74, "书桌")
-    heading(fig, t, "端到端示例：ETH3D 办公室，12 张照片 → 米制点云 → 自动识别的布局 → 书桌放哪",
-            f"MapAnything-Apache 重建 {meta['inference_s']:.0f} s，SpatialLM 识别 {summ['timing']['layout_s']:.0f} s（Mac GPU）；"
-            "照片与真值来自 ETH3D（CC BY-NC-SA 4.0）")
+    plan_legend(fig, t, 74, tr("desk", "书桌"))
+    heading(fig, t, tr("End-to-end example: ETH3D office, 12 photos → metric point cloud → detected layout → "
+                       "where the desk goes",
+                       "端到端示例：ETH3D 办公室，12 张照片 → 米制点云 → 自动识别的布局 → 书桌放哪"),
+            tr(f"MapAnything-Apache reconstruction {meta['inference_s']:.0f} s, SpatialLM layout "
+               f"{summ['timing']['layout_s']:.0f} s (Mac GPU); photos and ground truth from ETH3D (CC BY-NC-SA 4.0)",
+               f"MapAnything-Apache 重建 {meta['inference_s']:.0f} s，SpatialLM 识别 {summ['timing']['layout_s']:.0f} s"
+               "（Mac GPU）；照片与真值来自 ETH3D（CC BY-NC-SA 4.0）"))
     # 1) photo contact sheet: 6 of the inputs
     names = sorted(cams)[:: max(1, len(cams) // 6)][:6]
     img_dir = ROOT / "data" / "mapa_bench" / "eth3d" / "office" / "images"
@@ -197,26 +223,35 @@ def fig_showcase(theme, prev, base, decode="greedy"):
         im.thumbnail((360, 360))
         ax.imshow(np.asarray(im))
         ax.axis("off")
-    fig.text(0.02, 0.79, "① 输入照片（12 张中的 6 张）", fontsize=10.5, fontweight="bold", color=t["ink"])
+    fig.text(0.02, 0.79, tr("① Input photos (6 of the 12)", "① 输入照片（12 张中的 6 张）"), fontsize=10.5, fontweight="bold", color=t["ink"])
     # 2) point cloud render, ceiling removed
     ax = fig.add_axes([0.32, 0.03, 0.36, 0.73])
     ceil = summ.get("ceiling_height_m") or np.percentile(xyz[:, 2], 99)
     ax.imshow(render_points(xyz, rgb, t["bg"], cut_z=ceil - 0.35))
     ax.axis("off")
-    fig.text(0.33, 0.79, "② 重建出的米制点云（去掉天花板）", fontsize=10.5, fontweight="bold", color=t["ink"])
+    fig.text(0.33, 0.79, tr("② Reconstructed metric point cloud (ceiling removed)", "② 重建出的米制点云（去掉天花板）"),
+             fontsize=10.5, fontweight="bold", color=t["ink"])
     # 3) floor plan
     ax = fig.add_axes([0.71, 0.06, 0.27, 0.66])
     fv = fc.fit_verdict(summ, xyz, 1.2, 0.6, 0.75)  # same rule as deploy/layout.py --fit 1.2x0.6x0.75
-    floor = draw_plan(ax, t, summ, fv["by_furniture_boxes"], "书桌")
+    floor = draw_plan(ax, t, summ, fv["by_furniture_boxes"], tr("desk", "书桌"))
     if floor is not None:
         scale_bar(ax, t, floor)
         ext = summ["room_extent_m"]
-        word = {"fits": "放得下", "does_not_fit": "放不下", "please_check": "请确认"}[fv["verdict"]]
         n_ok = sum(w["fits"] for w in fv["by_furniture_boxes"]["walls"])
-        fig.text(0.71, 0.79, f"③ 布局 + 书桌 1.2×0.6 m 放哪（房间约 {ext[0]:.1f}×{ext[1]:.1f} m）", fontsize=10.5,
-                 fontweight="bold", color=t["ink"])
-        fig.text(0.71, 0.755, f"结论：{word}（{n_ok} 面墙可放；家具框、点云两个意见"
-                 f"{'一致' if fv['verdict'] != 'please_check' else '不一致'}）", fontsize=9.5, color=t["ink2"])
+        agree = fv["verdict"] != "please_check"
+        if LANG == "zh":
+            word = {"fits": "放得下", "does_not_fit": "放不下", "please_check": "请确认"}[fv["verdict"]]
+            head = f"③ 布局 + 书桌 1.2×0.6 m 放哪（房间约 {ext[0]:.1f}×{ext[1]:.1f} m）"
+            verdict = f"结论：{word}（{n_ok} 面墙可放；家具框、点云两个意见{'一致' if agree else '不一致'}）"
+        else:
+            walls = f"{n_ok} wall{'' if n_ok == 1 else 's'}"
+            head = f"③ Layout + 1.2×0.6 m desk (room ≈ {ext[0]:.1f}×{ext[1]:.1f} m)"
+            verdict = {"fits": f"Verdict: fits on {walls} (boxes and point cloud agree)",
+                       "does_not_fit": "Verdict: does not fit (boxes and point cloud agree)",
+                       "please_check": f"Verdict: please check (boxes: {walls}; point cloud disagrees)"}[fv["verdict"]]
+        fig.text(0.71, 0.79, head, fontsize=10.5, fontweight="bold", color=t["ink"])
+        fig.text(0.71, 0.755, verdict, fontsize=9.5, color=t["ink2"])
     save(fig, OUT / "showcase-office", theme, prev)
 
 
@@ -228,13 +263,17 @@ def fig_fit_example(theme, prev, scene, pred_dir):
     L, W, H = 2.0, 0.9, 0.85
     fig = plt.figure(figsize=(11.8, 6.2), dpi=100)
     fig.patch.set_facecolor(t["bg"])
-    heading(fig, t, "摆放检查怎么判断：同一个房间，人工标注 vs SpatialLM 自动识别",
-            f"三人沙发 2.0×0.9×0.85 m；逐面墙找“家具深度以内”最长的空余段，够长且墙够高才算放得下（SpatialLM-Testset {scene}，CC BY-NC 4.0）")
-    plan_legend(fig, t, 72, "三人沙发")
+    heading(fig, t, tr("How the fit check decides: the same room, human-annotated vs SpatialLM's automatic layout",
+                       "摆放检查怎么判断：同一个房间，人工标注 vs SpatialLM 自动识别"),
+            tr(f"3-seat sofa 2.0×0.9×0.85 m: fits if some wall has a long enough free run within the sofa's depth and is "
+               f"tall enough (SpatialLM-Testset {scene}, CC BY-NC 4.0)",
+               f"三人沙发 2.0×0.9×0.85 m；逐面墙找“家具深度以内”最长的空余段，够长且墙够高才算放得下（SpatialLM-Testset {scene}，CC BY-NC 4.0）"))
+    plan_legend(fig, t, 72, tr("3-seat sofa", "三人沙发"))
     pts = np.array([p for s_ in (gt, pr) for w in s_["walls"] for p in (w["a"], w["b"])])
     lo, hi = pts.min(0) - 0.3, pts.max(0) + 0.3
     lo[1] -= 0.5  # room for the scale bar
-    for k, (s, title) in enumerate([(gt, "人工标注的布局（真值）"), (pr, "SpatialLM 从点云识别的布局")]):
+    for k, (s, title) in enumerate([(gt, tr("Human-annotated layout (ground truth)", "人工标注的布局（真值）")),
+                                    (pr, tr("SpatialLM layout", "SpatialLM 从点云识别的布局"))]):
         ax = fig.add_axes([0.03 + k * 0.49, 0.04, 0.45, 0.74])
         r = fc.fit_check(s, L, W, H)
         floor = draw_plan(ax, t, s, r)
@@ -242,22 +281,31 @@ def fig_fit_example(theme, prev, scene, pred_dir):
         ax.set_ylim(lo[1], hi[1])  # same scale in both panels
         if floor is not None:
             scale_bar(ax, t, floor)
-        verdict = "放得下" if r["any_wall_fits"] else "放不下"
-        ax.set_title(f"{title} → {verdict}，最长空余 {r['max_free_run_m']:.2f} m", loc="left", fontsize=10.5,
+        verdict = tr("fits", "放得下") if r["any_wall_fits"] else tr("does not fit", "放不下")
+        ax.set_title(tr(f"{title} → {verdict}, longest free run {r['max_free_run_m']:.2f} m",
+                        f"{title} → {verdict}，最长空余 {r['max_free_run_m']:.2f} m"), loc="left", fontsize=10.5,
                      color=t["ink"], fontweight="bold", pad=8)
     save(fig, OUT / "fit-example", theme, prev)
 
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("--preview")
+    ap.add_argument("--lang", choices=["en", "zh", "both"], default="both",
+                    help="en -> docs/figures/, zh -> docs/figures/zh/ (default: both)")
+    ap.add_argument("--preview", help="also write PNG previews to PREVIEW/en/ and PREVIEW/zh/")
     ap.add_argument("--showcase", default=str(ROOT / "results" / "showcase_eth3d_office"))
     ap.add_argument("--scene", default="scene0000_00")
     ap.add_argument("--pred", default=str(ROOT / "results" / "spatiallm" / "pred_greedy"))
     a = ap.parse_args()
-    OUT.mkdir(parents=True, exist_ok=True)
-    for th in ("light", "dark"):
-        fig_showcase(th, a.preview, Path(a.showcase))
-        if (Path(a.pred) / f"{a.scene}.txt").exists():
-            fig_fit_example(th, a.preview, a.scene, a.pred)
-    print("done")
+    for LANG in (["en", "zh"] if a.lang == "both" else [a.lang]):
+        OUT = FIGS if LANG == "en" else FIGS / "zh"
+        OUT.mkdir(parents=True, exist_ok=True)
+        prev = None
+        if a.preview:
+            prev = Path(a.preview) / LANG
+            prev.mkdir(parents=True, exist_ok=True)
+        for th in ("light", "dark"):
+            fig_showcase(th, prev, Path(a.showcase))
+            if (Path(a.pred) / f"{a.scene}.txt").exists():
+                fig_fit_example(th, prev, a.scene, a.pred)
+        print(f"showcase figures ({LANG}) ->", OUT)

@@ -1,3 +1,5 @@
+[English](README.md) | **简体中文**
+
 # 作废的 MapAnything 结果（误用了真值输入）
 
 这里是 MapAnything / MapAnything-Apache 的第一版评测结果，**不能和其他模型比较**：
