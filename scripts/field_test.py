@@ -6,15 +6,19 @@ The public benchmarks used in this repo are office buildings and DSLR photos. Be
   1. In each room take 20-30 overlapping photos with the phone's main (1x) camera, walking along the walls;
      make sure every corner and the floor-wall and wall-ceiling lines appear in some photo.
      Put them in  <field>/<room>/photos/
+     Best: shoot inside an ARKit / ARCore session and also save each photo's intrinsics + metric camera pose as
+     <field>/<room>/ar_cameras.json (format: top of deploy/recon.py). Without it the scale comes from the model
+     alone, which was 11-16 % off on unseen rooms (docs/ARTICLE.md 4.1).
   2. With a tape or laser measure, note the room's two floor dimensions and the ceiling height in
      <field>/tape.csv   (template: docs/field_test_template.csv). Optional: one piece of furniture per row
      and whether it actually fits against some wall of the room (to check the fit verdict).
   3. Run    envs/spatiallm/bin/python scripts/field_test.py --field <field>
+     and again with --model da3_large to compare the second candidate (results_da3_large.md).
 
-For every room this runs deploy/recon.py (MapAnything-Apache) and deploy/layout.py (SpatialLM, greedy) once,
+For every room this runs deploy/recon.py (MapAnything-Apache by default) and deploy/layout.py (SpatialLM, greedy) once,
 compares length / width / ceiling with the tape, and runs deploy/fitcheck.fit_verdict for every furniture row
 (furniture boxes and point cloud as two opinions: fits / does not fit / please check) to compare with reality.
-Results: <field>/results.md and <field>/results.json.
+Results: <field>/results.md and <field>/results.json (results_<model>.* for a non-default --model).
 """
 
 import argparse
@@ -53,6 +57,7 @@ def main():
     ap.add_argument("--max-views", type=int, default=32)
     ap.add_argument("--device", default="auto", choices=["auto", "mps", "cpu"])
     ap.add_argument("--rerun", action="store_true", help="recompute rooms that already have results")
+    ap.add_argument("--model", default="mapanything_apache", help="reconstruction model, e.g. da3_large")
     a = ap.parse_args()
     field = Path(a.field).expanduser().resolve()
     rows = list(csv.DictReader(open(field / "tape.csv", newline="", encoding="utf-8-sig")))
@@ -63,7 +68,9 @@ def main():
     report = []
     for room, items in rooms.items():
         d = field / room
-        photos, rec, lay = d / "photos", d / "recon", d / "layout"
+        sfx = "" if a.model == "mapanything_apache" else f"_{a.model}"
+        photos, rec, lay = d / "photos", d / f"recon{sfx}", d / f"layout{sfx}"
+        ar = d / "ar_cameras.json"
         if not photos.is_dir():
             print(f"skip {room}: no {photos}")
             continue
@@ -75,12 +82,13 @@ def main():
         if a.rerun or not (rec / "points.ply").exists():
             print(f"[{room}] reconstructing ...")
             run([MAPA, "-W", "ignore", ROOT / "deploy" / "recon.py", "--images", photos, "--out", rec,
-                 "--model", "mapanything_apache", "--max-views", a.max_views, "--device", a.device], d / "recon.log")
+                 "--model", a.model, "--max-views", a.max_views, "--device", a.device]
+                + (["--cameras", ar] if ar.exists() else []), d / f"recon{sfx}.log")
         if a.rerun or not (lay / "summary.json").exists():
             print(f"[{room}] layout ...")
             run([SLM, "-W", "ignore", ROOT / "deploy" / "layout.py", "--points", rec / "points.ply",
                  "--cameras", rec / "cameras.json", "--out", lay, "--decode", "greedy", "--device", a.device],
-                d / "layout.log")
+                d / f"layout{sfx}.log")
         s = json.loads((lay / "summary.json").read_text())
         xyz = np.asarray(o3d.io.read_point_cloud(str(lay / "points_aligned.ply")).points)
         fits = {}
@@ -103,7 +111,8 @@ def main():
             "fit": fits,
         })
 
-    (field / "results.json").write_text(json.dumps(report, indent=1, ensure_ascii=False))
+    sfx = "" if a.model == "mapanything_apache" else f"_{a.model}"
+    (field / f"results{sfx}.json").write_text(json.dumps(report, indent=1, ensure_ascii=False))
     L = ["| 房间 | 卷尺 长×宽 (m) | 流水线 长×宽 (m) | 长边误差 | 短边误差 | 层高误差 |", "|---|---|---|---|---|---|"]
     for r in report:
         e = r["err_cm"]
@@ -122,7 +131,7 @@ def main():
             L.append(f"| {room} | {k} | {'是' if v['fits_in_reality'] else '否'} | {word[v['verdict']]}{ok} "
                      f"| {'放得下' if v['predicted_fits'] else '放不下'} | {'放得下' if v['point_cloud_fits'] else '放不下'} "
                      f"| {v['max_free_run_m']:.2f} |")
-    (field / "results.md").write_text("\n".join(L) + "\n")
+    (field / f"results{sfx}.md").write_text("\n".join(L) + "\n")
     print("\n".join(L))
 
 

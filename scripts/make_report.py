@@ -138,6 +138,23 @@ def inputs_table(variants):
     return "\n".join(rows)
 
 
+def camscale_table(variants):
+    """ETH3D, 8 views: measuring error after rescaling each model to the true camera positions (stand-in for AR)."""
+    rows = ["| 模型 · 输入 | 权重许可 | 数据集 | 位姿 AUC@5 ↑ | 形状误差 ↓ | 模型自带尺度的直接测距误差 ↓ | "
+            "**按相机位置缩放后的测距误差** ↓ | 相机位置算出的尺度偏差 |", "|---|---|---|---|---|---|---|---|"]
+    for label, res, m in variants:
+        s = res.get((m, 8))
+        if not s:
+            continue
+        for ds in ("eth3d_indoor", "eth3d_outdoor"):
+            d = s["datasets"].get(ds)
+            if d and d.get("cam_scaled_dist_rel_err") is not None:
+                rows.append(f"| {label} | {s['weights_license']} | {DS[ds]} | {fmt(d['pose_auc_5'])} "
+                            f"| {fmt(d['shape_dist_rel_err'], True)} | {fmt(d['metric_dist_rel_err'], True)} "
+                            f"| **{fmt(d['cam_scaled_dist_rel_err'], True)}** | {fmt(d['cam_scale_abs_rel'], True)} |")
+    return "\n".join(rows)
+
+
 def main():
     res = load()
     parts = ["# 完整数据\n",
@@ -155,6 +172,15 @@ def main():
                   "真值内参相当于手机照片 EXIF 里的焦距；真值内参 + 米制相机位姿相当于 ARKit / ARCore 的跟踪结果"
                   "（但没有它们的漂移，是上限）。\n",
                   inputs_table([("只给照片", res), ("+ 真值内参", calib), ("+ 真值内参 + 米制位姿", posed)])]
+    cs, csp = load("dense_n_view_camscale"), load("dense_n_view_camscale_posed")
+    if cs or csp:
+        parts += ["\n\n## 1c. 按相机位置缩放（模拟手机 AR 提供尺度；ETH3D，8 张照片，每个场景 5 组）\n",
+                  "把模型输出整体缩放，使预测的相机中心分布和真实相机中心一致（真实 AR 会有 1–2% 漂移，这里是上限）。"
+                  "对不输出米制尺度的模型也适用。\n",
+                  camscale_table([("DA3-Large-1.1 · 只给照片", cs, "da3_large"),
+                                  ("DA3-Giant-1.1 · 只给照片", cs, "da3_giant"),
+                                  ("MapAnything-Apache · 只给照片", cs, "mapanything_apache"),
+                                  ("MapAnything-Apache · + 真值内参和米制位姿", csp, "mapanything_apache")])]
     fp32, bf16 = load("dense_n_view_speed_fp32"), load("dense_n_view_speed_bf16")
     if fp32:
         parts += ["\n\n## 2. 速度与半精度（ScanNet++，8 张照片，每个房间 2 组，机器上无其他任务）\n",
@@ -175,6 +201,8 @@ def main():
     for name in ("pred", "pred_seed1", "pred_seed2", "pred_seed3", "pred_greedy"):
         parts += text_block(f"9. SpatialLM 排查 · 前 50 个场景 · {name}（pred = 种子 0）", RES / "spatiallm" / f"eval_subset50_{name}.txt")
     parts += md_block("10. 房间尺寸 vs 激光扫描（16 张照片）", RES / "room_size" / "table.md")
+    parts += md_block("10b. 同上 + AR 位姿（真值内参和米制相机位姿模拟 ARKit / ARCore，结果按相机位置缩放到米）",
+                      RES / "room_size_ar" / "table.md")
     parts += md_block("11. 照片张数与整体尺度（8 / 16 / 32 张）", RES / "room_size_views" / "table.md")
     parts += md_block("13. 只有整体尺度误差时摆放判断会不会翻转（模拟，107 个人工标注房间 × 5 种家具 × 11 个实测尺度）",
                       RES / "fit_eval" / "scale" / "table.md")

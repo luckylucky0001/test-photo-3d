@@ -420,30 +420,41 @@ def fig_fit(theme, prev):
 # ---------------------------------------------------------------- 8. room size vs laser scan
 def fig_room_size(theme, prev):
     t = THEMES[theme]
-    f = RES / "room_size" / "summary.json"
+    f, fa = RES / "room_size" / "summary.json", RES / "room_size_ar" / "summary.json"
     if not f.exists():
         return
     R = json.loads(f.read_text())["rooms"]
+    A = {r["room"]: r for r in json.loads(fa.read_text())["rooms"]} if fa.exists() else {}
     R.sort(key=lambda r: r["gt"]["extent_m"][0] * r["gt"]["extent_m"][1])
-    fig, axs = fig_axes(t, 1180, 210 + 40 * len(R), ncols=3, left_px=205, top_px=150, bottom_px=40, wspace=0.14,
+    fig, axs = fig_axes(t, 1180, 230 + 40 * len(R), ncols=3, left_px=205, top_px=170, bottom_px=40, wspace=0.14,
                         right_px=95)
-    heading(fig, t, "房间尺寸 vs 激光扫描真值",
-            f"{len(R)} 个真实房间，每个 16 张照片 → MapAnything-Apache → SpatialLM；误差 = 估计值 − 激光实测（厘米）。"
-            "最右一列：由相机位置算出的整体尺度误差")
-    legend_keys(fig, t, [("长边", t["s"][0], {}), ("短边", t["s"][0], {"face": t["bg"]}), ("层高", t["s"][2], {})])
-    specs = [("cloud", "照片点云直接量：长 / 短边"), ("layout", "SpatialLM 布局：长 / 短边"), ("layout_ceiling", "层高（SpatialLM 布局）")]
+    heading(fig, t, "房间尺寸 vs 激光扫描：加上手机 AR 的相机位姿后，边长误差中位从 14 cm 降到 4 cm" if A else
+            "房间尺寸 vs 激光扫描真值",
+            f"{len(R)} 个真实房间，每个 16 张照片 → MapAnything-Apache → SpatialLM 布局；误差 = 估计值 − 激光实测（厘米）。\n"
+            "AR 位姿用真值模拟（没有真实 AR 的漂移）；最右一列：只给照片时，由相机位置算出的整体尺度误差")
+    legend_keys(fig, t, [("长边", t["s"][0], {}), ("短边", t["s"][0], {"face": t["bg"]}),
+                         ("层高：只给照片", t["s"][2], {"face": t["bg"]}), ("层高：+ AR 位姿", t["s"][2], {})], y_px=106)
+    specs = [("images", "只给照片：长 / 短边"), ("ar", "+ AR 位姿：长 / 短边"), ("ceiling", "层高")]
     lim = 0
     for r in R:
-        for k in ("cloud", "layout"):
-            lim = max(lim, abs(r["err"][k]["long_m"]), abs(r["err"][k]["short_m"]), abs(r["err"][k]["ceiling_m"]))
+        for x in (r, A.get(r["room"])):
+            if x:
+                e = x["err"]["layout"]
+                lim = max(lim, abs(e["long_m"]), abs(e["short_m"]), abs(e["ceiling_m"]))
     lim = min(max(lim * 100 * 1.1, 10), 150)
     for ax, (k, title) in zip(axs, specs):
         panel_title(ax, t, title)
         ax.axvline(0, color=t["ink2"], lw=1.5, ls=(0, (6, 4)), zorder=1)
         for i, r in enumerate(R):
-            if k == "layout_ceiling":
-                e = r["err"]["layout"]["ceiling_m"] * 100
-                dot(ax, t, np.clip(e, -lim, lim), i, t["s"][2])
+            ar = A.get(r["room"])
+            if k == "ceiling":
+                a = r["err"]["layout"]["ceiling_m"] * 100
+                b = ar["err"]["layout"]["ceiling_m"] * 100 if ar else None
+                if b is not None:
+                    ax.plot([np.clip(min(a, b), -lim, lim), np.clip(max(a, b), -lim, lim)], [i, i], color=t["grid"],
+                            lw=2.5, zorder=2, solid_capstyle="round")
+                    dot(ax, t, np.clip(b, -lim, lim), i, t["s"][2])
+                dot(ax, t, np.clip(a, -lim, lim), i, t["s"][2], face=t["bg"])
                 cs = r.get("camera_scale")
                 if cs:
                     ax.annotate(f"{(cs - 1) * 100:+.1f}%", (1.0, i), xycoords=("axes fraction", "data"), xytext=(14, 0),
@@ -451,7 +462,10 @@ def fig_room_size(theme, prev):
                                 color=t["ink"] if abs(cs - 1) > 0.05 else t["ink2"],
                                 fontweight="bold" if abs(cs - 1) > 0.05 else "normal")
                 continue
-            a, b = r["err"][k]["long_m"] * 100, r["err"][k]["short_m"] * 100
+            x = r if k == "images" else ar
+            if not x:
+                continue
+            a, b = x["err"]["layout"]["long_m"] * 100, x["err"]["layout"]["short_m"] * 100
             ax.plot([np.clip(min(a, b), -lim, lim), np.clip(max(a, b), -lim, lim)], [i, i], color=t["grid"], lw=2.5,
                     zorder=2, solid_capstyle="round")
             dot(ax, t, np.clip(b, -lim, lim), i, t["s"][0], face=t["bg"])

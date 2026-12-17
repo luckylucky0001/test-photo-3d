@@ -7,6 +7,24 @@
 ETH3D 室内 = delivery_area、kicker、office、pipes、relief、relief_2、terrains（按照片判定）。所有模型都**只给照片**。MapAnything 第一版结果误用了数据集附带的真值内参、深度和位姿，已作废，留在 [dense_n_view_mapa_gt_inputs/](dense_n_view_mapa_gt_inputs) 对照。16 张照片只跑了 MapAnything-Apache 和 ETH3D；照片不足 16 张的场景（meadow 15、pipes 14）按官方采样规则重复抽取。
 
 
+#### ETH3D 室内（7 个场景） · 16 张照片 · 35 组
+
+| 模型 | 权重许可 | 米制 | 位姿 AUC@5 ↑ | 位姿 AUC@30 ↑ | 点图相对误差 ↓ | 深度相对误差 ↓ | 尺度误差 ↓ | **直接测距误差** ↓ | 形状误差 ↓ | 射线误差 ↓ | 延迟中位数 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| MapAnything-Apache | Apache-2.0 | ✅ | 19.5 | 60.1 | 19.6% | 10.8% | 15.9% | 14.8% | 8.2% | 2.57° | 12.16 s |
+
+#### ETH3D 室外（6 个场景） · 16 张照片 · 30 组
+
+| 模型 | 权重许可 | 米制 | 位姿 AUC@5 ↑ | 位姿 AUC@30 ↑ | 点图相对误差 ↓ | 深度相对误差 ↓ | 尺度误差 ↓ | **直接测距误差** ↓ | 形状误差 ↓ | 射线误差 ↓ | 延迟中位数 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| MapAnything-Apache | Apache-2.0 | ✅ | 46.2 | 82.6 | 8.9% | 7.1% | 29.7% | 30.0% | 4.9% | 0.87° | 12.21 s |
+
+#### ETH3D 全部（13 个场景） · 16 张照片 · 65 组
+
+| 模型 | 权重许可 | 米制 | 位姿 AUC@5 ↑ | 位姿 AUC@30 ↑ | 点图相对误差 ↓ | 深度相对误差 ↓ | 尺度误差 ↓ | **直接测距误差** ↓ | 形状误差 ↓ | 射线误差 ↓ | 延迟中位数 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| MapAnything-Apache | Apache-2.0 | ✅ | 31.8 | 70.5 | 14.7% | 9.1% | 22.3% | 21.8% | 6.7% | 1.78° | 12.17 s |
+
 #### ETH3D 室内（7 个场景） · 8 张照片 · 35 组
 
 | 模型 | 权重许可 | 米制 | 位姿 AUC@5 ↑ | 位姿 AUC@30 ↑ | 点图相对误差 ↓ | 深度相对误差 ↓ | 尺度误差 ↓ | **直接测距误差** ↓ | 形状误差 ↓ | 射线误差 ↓ | 延迟中位数 |
@@ -135,6 +153,22 @@ ETH3D 室内 = delivery_area、kicker、office、pipes、relief、relief_2、ter
 | + 真值内参 + 米制位姿 | ETH3D 室内（7 个场景） | 96.1 | 0.46° | 3.3% | 7.3% | 7.7% |
 | + 真值内参 + 米制位姿 | ETH3D 室外（6 个场景） | 94.0 | 0.38° | 5.3% | 13.7% | 14.5% |
 | + 真值内参 + 米制位姿 | ScanNet++ v2 真实房间（10 个，124° 超广角） | 97.6 | 0.13° | 1.0% | 1.0% | 1.5% |
+
+
+## 1c. 按相机位置缩放（模拟手机 AR 提供尺度；ETH3D，8 张照片，每个场景 5 组）
+
+把模型输出整体缩放，使预测的相机中心分布和真实相机中心一致（真实 AR 会有 1–2% 漂移，这里是上限）。对不输出米制尺度的模型也适用。
+
+| 模型 · 输入 | 权重许可 | 数据集 | 位姿 AUC@5 ↑ | 形状误差 ↓ | 模型自带尺度的直接测距误差 ↓ | **按相机位置缩放后的测距误差** ↓ | 相机位置算出的尺度偏差 |
+|---|---|---|---|---|---|---|---|
+| DA3-Large-1.1 · 只给照片 | Apache-2.0 | ETH3D 室内（7 个场景） | 58.3 | 3.1% | — | **4.0%** | 3.2% |
+| DA3-Large-1.1 · 只给照片 | Apache-2.0 | ETH3D 室外（6 个场景） | 67.6 | 2.8% | — | **3.2%** | 1.7% |
+| DA3-Giant-1.1 · 只给照片 | CC-BY-NC-4.0 | ETH3D 室内（7 个场景） | 74.9 | 1.6% | — | **2.5%** | 1.8% |
+| DA3-Giant-1.1 · 只给照片 | CC-BY-NC-4.0 | ETH3D 室外（6 个场景） | 84.5 | 1.8% | — | **2.2%** | 1.3% |
+| MapAnything-Apache · 只给照片 | Apache-2.0 | ETH3D 室内（7 个场景） | 21.2 | 7.6% | 16.1% | **14.5%** | 10.8% |
+| MapAnything-Apache · 只给照片 | Apache-2.0 | ETH3D 室外（6 个场景） | 49.8 | 5.2% | 29.5% | **7.0%** | 4.6% |
+| MapAnything-Apache · + 真值内参和米制位姿 | Apache-2.0 | ETH3D 室内（7 个场景） | 96.1 | 3.3% | 7.7% | **6.8%** | 6.4% |
+| MapAnything-Apache · + 真值内参和米制位姿 | Apache-2.0 | ETH3D 室外（6 个场景） | 94.0 | 5.3% | 14.5% | **11.7%** | 10.6% |
 
 
 ## 2. 速度与半精度（ScanNet++，8 张照片，每个房间 2 组，机器上无其他任务）
@@ -729,6 +763,32 @@ Room size vs laser scan, 11 rooms (16 photos each, MapAnything-Apache -> Spatial
 | layout | 14.0 cm (4.1%) | 65 cm | 14% | 36% | 4.7 cm |
 
 camera scale (predicted / true, from camera centres): median |error| 2.6%, max 21.9%, 64% of rooms within 3 %
+
+
+## 10b. 同上 + AR 位姿（真值内参和米制相机位姿模拟 ARKit / ARCore，结果按相机位置缩放到米）
+
+Room size vs laser scan, 11 rooms (16 photos each + AR intrinsics and metric poses (ground truth), MapAnything-Apache rescaled to the camera positions -> SpatialLM greedy)
+
+| room | laser L x W, ceiling (m) | photo cloud L x W, ceiling | SpatialLM layout L x W, ceiling | camera scale |
+|---|---|---|---|---|
+| eth3d_office | 4.44 x 3.14, 3.99 | 4.65 x 3.33, 4.16 | 4.47 x 3.23, 4.06 | 1.000 |
+| scannetppv2_0eba3981c9 | 7.79 x 7.78, 4.10 | 7.76 x 7.73, 4.09 | 7.65 x 7.62, 4.02 | 1.000 |
+| scannetppv2_13b4efaf62 | 4.08 x 2.80, 2.47 | 3.86 x 2.82, 2.50 | 3.83 x 2.75, 2.50 | 1.000 |
+| scannetppv2_1cbb105c6a | 3.76 x 3.46, 2.41 | 3.83 x 3.53, 2.48 | 3.75 x 3.50, 2.42 | 1.000 |
+| scannetppv2_3c8d535d49 | 6.70 x 6.54, 2.68 | 6.68 x 6.55, 2.69 | 6.62 x 6.50, 2.64 | 1.000 |
+| scannetppv2_413085a827 | 4.02 x 3.01, 2.44 | 3.85 x 3.03, 2.41 | 4.03 x 2.98, 2.42 | 1.000 |
+| scannetppv2_696317583f | 2.49 x 2.29, 2.47 | 2.51 x 2.32, 2.49 | 2.45 x 2.30, 2.46 | 1.000 |
+| scannetppv2_7c31a42404 | 3.10 x 2.95, 2.27 | 3.15 x 3.06, 2.29 | 3.08 x 2.95, 2.26 | 1.000 |
+| scannetppv2_95b9971d01 | 3.55 x 2.32, 2.32 | 3.59 x 2.34, 2.35 | 3.55 x 2.25, 2.30 | 1.000 |
+| scannetppv2_a4c043ac48 | 4.66 x 3.51, 2.75 | 4.85 x 3.59, 2.82 | 4.85 x 3.52, 2.78 | 1.000 |
+| scannetppv2_cc5ea8026c | 2.87 x 1.89, 2.42 | 2.84 x 1.81, 2.40 | 2.75 x 1.75, 2.40 | 1.000 |
+
+| stage | side error median | side error max | sides within 5 cm | within 10 cm | ceiling error median |
+|---|---|---|---|---|---|
+| cloud | 4.9 cm (1.6%) | 22 cm | 55% | 73% | 2.4 cm |
+| layout | 4.2 cm (1.3%) | 25 cm | 59% | 73% | 2.3 cm |
+
+camera scale (predicted / true, from camera centres): median |error| 0.0%, max 0.0%, 100% of rooms within 3 %
 
 
 ## 11. 照片张数与整体尺度（8 / 16 / 32 张）

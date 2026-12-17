@@ -1,0 +1,34 @@
+{
+  "model": "mapanything_apache",
+  "num_views": 8,
+  "weights_license": "Apache-2.0",
+  "is_metric": true,
+  "device": "mps",
+  "torch": "2.15.0",
+  "precision": "fp32",
+  "model_load_s": 14.55663275718689,
+  "fov_crop_deg": null,
+  "mapanything_geometric_inputs": "images",
+  "datasets": {
+    "eth3d": {
+      "n_sets": 65,
+      "n_scenes": 13,
+      "pointmaps_abs_rel": 0.1252660539216147,
+      "pointmaps_inlier_thres_103": 0.3893436977909215,
+      "z_depth_abs_rel": 0.07666567099961237,
+      "z_depth_inlier_thres_103": 0.28818891838845606,
+      "ray_dirs_err_deg": 1.758094758253831,
+      "pose_ate_rmse": 0.07266931147528122,
+      "pose_auc_5": 34.4065934065934,
+      "pose_auc_30": 73.1153846153846,
+      "metric_scale_abs_rel": 0.2165562787093222,
+      "metric_dist_rel_err": 0.22317218740399067,
+      "cam_scaled_dist_rel_err": 0.11006207385888467,
+      "cam_scale_abs_rel": 0.07898050042299123,
+      "shape_dist_rel_err": 0.06498092241012134,
+      "latency_s": 5.465230868412898,
+      "latency_s_median": 5.391565799713135
+    }
+  },
+  "peak_mps_driver_mem_gb": 10.899308544
+}

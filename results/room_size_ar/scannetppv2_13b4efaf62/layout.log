@@ -1,0 +1,22 @@
+The attention mask and the pad token id were not set. As a consequence, you may observe unexpected behavior. Please pass your input's `attention_mask` to obtain reliable results.
+Setting `pad_token_id` to `eos_token_id`:None for open-end generation.
+The attention mask is not set and cannot be inferred from input because pad token is same as eos token. As a consequence, you may observe unexpected behavior. Please pass your input's `attention_mask` to obtain reliable results.
+{
+ "room_extent_m": [
+  3.825,
+  2.75
+ ],
+ "ceiling_height_m": 2.5,
+ "timing": {
+  "device": "mps:0",
+  "decode": "greedy",
+  "model_load_s": 1.0,
+  "layout_s": 4.9,
+  "torch_threads": 2,
+  "new_tokens": 321,
+  "input_points": 108596,
+  "tokens_per_s": 65.5,
+  "peak_mem_gb": 4.35
+ }
+}
+4 walls, 2 openings, 5 objects -> results/room_size_ar/scannetppv2_13b4efaf62/layout/summary.json

@@ -1,0 +1,76 @@
+{
+ "summary": {
+  "n_rooms": 1,
+  "stages": {
+   "cloud": {
+    "side_abs_err_m_median": 0.06807312479432559,
+    "side_abs_err_m_max": 0.1340427849352661,
+    "side_rel_err_median": 0.021587783721719524,
+    "sides_within_5cm": 0.5,
+    "sides_within_10cm": 0.5,
+    "ceiling_abs_err_m_median": 0.4977963726213601
+   },
+   "layout": {
+    "side_abs_err_m_median": 0.11259576669615479,
+    "side_abs_err_m_max": 0.18611913967010807,
+    "side_rel_err_median": 0.027201255786971912,
+    "sides_within_5cm": 0.5,
+    "sides_within_10cm": 0.5,
+    "ceiling_abs_err_m_median": 0.27130708665997316
+   }
+  },
+  "camera_scale": {
+   "abs_err_median": 4.440892098500626e-16,
+   "abs_err_max": 4.440892098500626e-16,
+   "within_3pct": 1.0
+  }
+ },
+ "rooms": [
+  {
+   "room": "eth3d_office",
+   "dataset": "eth3d",
+   "n_photos": 16,
+   "gt": {
+    "extent_m": [
+     4.436119139670108,
+     3.1390723937222016
+    ],
+    "ceiling_m": 3.9886929133400266,
+    "method": "fused laser depth of the 26 photos (no semantics), percentile extents"
+   },
+   "pred": {
+    "cloud": {
+     "extent_m": [
+      4.438222604323493,
+      3.2731151786574677
+     ],
+     "ceiling_m": 4.486489285961387
+    },
+    "layout": {
+     "extent_m": [
+      4.25,
+      3.1
+     ],
+     "ceiling_m": 4.26
+    }
+   },
+   "err": {
+    "cloud": {
+     "long_m": 0.0021034646533850676,
+     "short_m": 0.1340427849352661,
+     "ceiling_m": 0.4977963726213601,
+     "long_rel": 0.00047416775500341764,
+     "short_rel": 0.04270139968843563
+    },
+    "layout": {
+     "long_m": -0.18611913967010807,
+     "short_m": -0.039072393722201504,
+     "ceiling_m": 0.27130708665997316,
+     "long_rel": -0.041955397005849764,
+     "short_rel": -0.012447114568094058
+    }
+   },
+   "camera_scale": 0.9999999999999996
+  }
+ ]
+}
