@@ -57,8 +57,8 @@ def create_app(model_name, precision):
                 p = Path(tmp) / f"{i:04d}{ext}"  # never trust client file names for paths
                 p.write_bytes(await f.read())
                 paths.append(str(p))
-            views, infer_s = reconstruct(model, norm_type, paths, model_name, device, precision,
-                                         mem_efficient=True)
+            views, infer_s, _ = reconstruct(model, norm_type, paths, model_name, device, precision,
+                                            mem_efficient=True)
             xyz = np.concatenate([v["pts"][v["mask"]] for v in views])
             rgb = np.concatenate([v["rgb"][v["mask"]] for v in views])
             xyz, rgb = voxel_downsample(xyz, rgb, 0.01)

@@ -13,3 +13,5 @@ __pycache__/
 *.rrd
 *.npz
 *.zip
+# ScanNet++ camera poses stay out of the repo (dataset terms)
+results/room_size_ar/scannetppv2_*/recon/cameras.json

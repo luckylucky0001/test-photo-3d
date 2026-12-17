@@ -9,6 +9,9 @@ third_party/map-anything/benchmarking/dense_n_view/benchmark.py (Apache-2.0, Met
         using the model's *own* metric scale, with no scale alignment at all  -> "if I measure a
         2 m span, how far off am I?"  (only meaningful for metric models)
       - shape_dist_rel_err: same, but after the benchmark's scale normalisation (shape only)
+      - cam_scaled_dist_rel_err: same, but the scale comes only from the camera positions (rescale so the
+        spread of predicted camera centres matches the true one) -> what a phone app gets by scaling any
+        model's output to ARKit / ARCore camera positions (true positions here, so an upper bound)
   * latency per multi-view set and peak MPS memory
   * extra models via adapters (WorldMirror, AnySplat), see bench/adapters/
 
@@ -88,12 +91,22 @@ def write_scene_lists():
     return counts
 
 
-def build_model(name, cfg, device):
+def build_model(name, cfg, device, mapa_inputs="images"):
     _, _, how, _, _ = MODELS[name]
     if how.startswith("hf:"):
         from mapanything.models import MapAnything
 
         model = MapAnything.from_pretrained(how[3:])
+        # The HF config enables every geometric input (probabilities 1), and the benchmark dataset attaches GT
+        # ray_directions_cam / depth_along_ray to each view -> without this, MapAnything would silently be fed GT
+        # intrinsics and depth.  "images" = images only (the protocol every other model gets);
+        # "calib" = images + GT intrinsics (what a phone's EXIF focal length could provide);
+        # "posed" = images + GT intrinsics + GT metric camera poses (upper bound for ARKit / ARCore tracking).
+        model._configure_geometric_input_config(use_calibration=mapa_inputs in ("calib", "posed"), use_depth=False,
+                                                use_pose=mapa_inputs == "posed", use_depth_scale=False,
+                                                use_pose_scale=mapa_inputs == "posed")
+        print(f"[{name}] geometric inputs: {mapa_inputs}", {k: model.geometric_input_config[k] for k in
+              ("overall_prob", "ray_dirs_prob", "depth_prob", "cam_prob")}, flush=True)
     elif how == "hydra":
         model = init_model(cfg.model.model_str, cfg.model.model_config, torch_hub_force_reload=False)
     elif how == "adapter:worldmirror":
@@ -195,7 +208,7 @@ def run(args):
     torch.manual_seed(0)
     np.random.seed(0)
     t0 = time.time()
-    model = build_model(args.model, cfg, device)
+    model = build_model(args.model, cfg, device, args.mapa_inputs)
     load_s = time.time() - t0
     print(f"[{args.model}] loaded in {load_s:.1f}s on {device}", flush=True)
 
@@ -212,6 +225,7 @@ def run(args):
         "precision": args.precision,
         "model_load_s": load_s,
         "fov_crop_deg": args.fov_crop or None,
+        "mapanything_geometric_inputs": args.mapa_inputs if MODELS[args.model][2].startswith("hf:") else None,
         "datasets": {},
     }
     peak_mem = 0
@@ -287,8 +301,20 @@ def run(args):
             masks = [valid_masks[v][b].numpy() for v in range(n_views)]
             g_norm = [gt_info["pts3d"][v][b].numpy() for v in range(n_views)]
             p_norm = [pr_info["pts3d"][v][b].numpy() for v in range(n_views)]
+            rng_state = rng.bit_generator.state  # replay the same point pairs for cam_scaled_dist_rel_err
             shape_err = pairwise_dist_rel_err(
                 [x * gt_ms for x in g_norm], [x * gt_ms for x in p_norm], masks, rng
+            )
+            # Scale taken from the camera positions alone (what ARKit / ARCore tracking gives a phone app):
+            # rescale the prediction so the spread of its camera centres matches the true one. Works for any model.
+            gc = np.stack([x[:3, 3].cpu().numpy() for x in gtp])
+            pc = np.stack([x[:3, 3].cpu().numpy() for x in prp])
+            spread_p = np.sqrt(((pc - pc.mean(0)) ** 2).sum())
+            cam_s = np.sqrt(((gc - gc.mean(0)) ** 2).sum()) / spread_p if spread_p > 1e-9 else float("nan")
+            rng_c = np.random.default_rng()
+            rng_c.bit_generator.state = rng_state
+            cam_err = pairwise_dist_rel_err(
+                [x * gt_ms for x in g_norm], [x * gt_ms * cam_s for x in p_norm], masks, rng_c
             )
             metric_err = (
                 pairwise_dist_rel_err([x * gt_ms for x in g_norm], [x * pr_ms for x in p_norm], masks, rng)
@@ -307,6 +333,8 @@ def run(args):
                 "pose_auc_30": float(auc30 * 100),
                 "metric_scale_abs_rel": float(abs(pr_ms - gt_ms) / gt_ms) if is_metric else float("nan"),
                 "metric_dist_rel_err": metric_err,
+                "cam_scaled_dist_rel_err": cam_err,
+                "cam_scale_abs_rel": float(abs(cam_s - 1)),
                 "shape_dist_rel_err": shape_err,
                 "latency_s": dt,
             }
@@ -346,6 +374,8 @@ if __name__ == "__main__":
     ap.add_argument("--workers", type=int, default=6)
     ap.add_argument("--precision", default="fp32", choices=["fp32", "bf16"], help="bf16 = torch.autocast on MPS")
     ap.add_argument("--tag", default="", help="results sub-folder suffix (e.g. 'speed')")
+    ap.add_argument("--mapa-inputs", default="images", choices=["images", "calib", "posed"],
+                    help="MapAnything only: images only (default), + GT intrinsics, or + GT intrinsics and metric poses")
     ap.add_argument("--fov-crop", type=float, default=0,
                     help="ScanNet++ only: center-crop views to this horizontal FOV in degrees (0 = off); forces --workers 0")
     run(ap.parse_args())

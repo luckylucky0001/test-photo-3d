@@ -157,12 +157,15 @@ def gt_eth3d(scene):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--fuse-eth3d")
+    ap.add_argument("--dir", default=str(OUT), help="results folder with one sub-folder per room")
+    ap.add_argument("--title", default="16 photos each, MapAnything-Apache -> SpatialLM greedy")
     a = ap.parse_args()
+    out = Path(a.dir)
     if a.fuse_eth3d:
         fuse_eth3d(a.fuse_eth3d)
         return
     rows = []
-    for d in sorted(OUT.glob("*_*")):
+    for d in sorted(out.glob("*_*")):
         if not d.is_dir() or not (d / "layout" / "summary.json").exists():
             continue
         ds, scene = d.name.split("_", 1)
@@ -199,9 +202,9 @@ def main():
     cs = np.array([r["camera_scale"] for r in rows if r["camera_scale"]])
     summ["camera_scale"] = {"abs_err_median": float(np.median(np.abs(cs - 1))), "abs_err_max": float(np.abs(cs - 1).max()),
                             "within_3pct": float(np.mean(np.abs(cs - 1) <= 0.03))}
-    OUT.mkdir(parents=True, exist_ok=True)
-    (OUT / "summary.json").write_text(json.dumps({"summary": summ, "rooms": rows}, indent=1))
-    L = [f"Room size vs laser scan, {len(rows)} rooms (16 photos each, MapAnything-Apache -> SpatialLM greedy)\n",
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "summary.json").write_text(json.dumps({"summary": summ, "rooms": rows}, indent=1))
+    L = [f"Room size vs laser scan, {len(rows)} rooms ({a.title})\n",
          "| room | laser L x W, ceiling (m) | photo cloud L x W, ceiling | SpatialLM layout L x W, ceiling | camera scale |",
          "|---|---|---|---|---|"]
     f = lambda d: f"{d['extent_m'][0]:.2f} x {d['extent_m'][1]:.2f}, {d['ceiling_m']:.2f}"
@@ -217,7 +220,7 @@ def main():
     c = summ["camera_scale"]
     L += ["", f"camera scale (predicted / true, from camera centres): median |error| {c['abs_err_median']:.1%}, "
               f"max {c['abs_err_max']:.1%}, {c['within_3pct']:.0%} of rooms within 3 %"]
-    (OUT / "table.md").write_text("\n".join(L) + "\n")
+    (out / "table.md").write_text("\n".join(L) + "\n")
     print("\n".join(L))
 
 

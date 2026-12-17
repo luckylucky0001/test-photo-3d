@@ -121,14 +121,40 @@ def fov_table(full, crop):
     return "\n".join(rows)
 
 
+def inputs_table(variants):
+    """MapAnything-Apache, 8 views: images only vs extra geometric inputs (GT intrinsics, GT metric poses)."""
+    rows = ["| 输入 | 数据集 | 位姿 AUC@5 ↑ | 射线误差 ↓ | 形状误差 ↓ | 尺度误差 ↓ | **直接测距误差** ↓ |",
+            "|---|---|---|---|---|---|---|"]
+    for label, res in variants:
+        s = res.get(("mapanything_apache", 8))
+        if not s:
+            continue
+        for ds in ("eth3d_indoor", "eth3d_outdoor", "scannetppv2"):
+            d = s["datasets"].get(ds)
+            if d:
+                rows.append(f"| {label} | {DS[ds]} | {fmt(d['pose_auc_5'])} | {fmt(d['ray_dirs_err_deg'], d=2)}° "
+                            f"| {fmt(d['shape_dist_rel_err'], True)} | {fmt(d['metric_scale_abs_rel'], True)} "
+                            f"| {fmt(d['metric_dist_rel_err'], True)} |")
+    return "\n".join(rows)
+
+
 def main():
     res = load()
     parts = ["# 完整数据\n",
              "由 `scripts/make_report.py` 从 `results/` 下的 summary.json 自动生成。图表与解读见 "
              "[docs/ARTICLE.md](../docs/ARTICLE.md)。\n",
              "## 1. 稠密多视角几何（MapAnything 基准协议，Apple M6，MPS，fp32）\n",
-             "ETH3D 室内 = delivery_area、kicker、office、pipes、relief、relief_2、terrains（按照片判定）。\n",
+             "ETH3D 室内 = delivery_area、kicker、office、pipes、relief、relief_2、terrains（按照片判定）。"
+             "所有模型都**只给照片**。MapAnything 第一版结果误用了数据集附带的真值内参、深度和位姿，"
+             "已作废，留在 [dense_n_view_mapa_gt_inputs/](dense_n_view_mapa_gt_inputs) 对照。"
+             "16 张照片只跑了 MapAnything-Apache 和 ETH3D；照片不足 16 张的场景（meadow 15、pipes 14）按官方采样规则重复抽取。\n",
              accuracy_tables(res)]
+    calib, posed = load("dense_n_view_calib"), load("dense_n_view_posed")
+    if calib or posed:
+        parts += ["\n\n## 1b. 给 MapAnything-Apache 额外信息（8 张照片，每个场景 5 组）\n",
+                  "真值内参相当于手机照片 EXIF 里的焦距；真值内参 + 米制相机位姿相当于 ARKit / ARCore 的跟踪结果"
+                  "（但没有它们的漂移，是上限）。\n",
+                  inputs_table([("只给照片", res), ("+ 真值内参", calib), ("+ 真值内参 + 米制位姿", posed)])]
     fp32, bf16 = load("dense_n_view_speed_fp32"), load("dense_n_view_speed_bf16")
     if fp32:
         parts += ["\n\n## 2. 速度与半精度（ScanNet++，8 张照片，每个房间 2 组，机器上无其他任务）\n",

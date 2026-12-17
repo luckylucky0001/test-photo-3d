@@ -232,12 +232,14 @@ def fig_speed_accuracy(theme, prev, D, S):
             "横轴：8 张照片一次推理耗时（Mac GPU，fp32，机器上无其他任务）；纵轴：ETH3D 室内位姿 AUC@5°")
     legend_keys(fig, t, [("能输出真实尺度（米制）", t["s"][0], {}), ("只有相对尺度", t["muted"], {})])
     # pairs that sit on top of each other: one label above, one below
-    nudge = {"mapanything_apache": (8, 9), "mapanything": (8, -10), "worldmirror": (8, 9), "vggt": (8, -10)}
+    nudge = {"mapanything_apache": (8, 9), "mapanything": (8, -14), "worldmirror": (8, 10), "vggt": (9, -1),
+             "pi3": (-9, 0)}
     for m, x, yv in pts:
         c = t["s"][0] if m in METRIC else t["muted"]
         dot(ax, t, x, yv, c, z=5)
-        ax.annotate(NAMES[m], (x, yv), xytext=nudge.get(m, (8, 0)), textcoords="offset points", va="center",
-                    fontsize=9.5, color=t["ink"])
+        dx, dy = nudge.get(m, (8, 0))
+        ax.annotate(NAMES[m], (x, yv), xytext=(dx, dy), textcoords="offset points", va="center",
+                    ha="right" if dx < 0 else "left", fontsize=9.5, color=t["ink"])
     ax.set_xlim(0, max(p[1] for p in pts) * 1.25)
     ax.set_ylim(0, 100)
     ax.set_xlabel("推理耗时（秒，越左越快）", color=t["ink2"], fontsize=9.5)
@@ -466,7 +468,7 @@ def fig_room_size(theme, prev):
 
 
 # ---------------------------------------------------------------- field-of-view control experiment
-FOV_TITLE = "把 124° 超广角照片裁成 85°：DA3 回到 ETH3D 的水平，其他模型反而略降"
+FOV_TITLE = "把 124° 超广角照片裁成 85°：DA3 回到 ETH3D 的水平，MapAnything-Apache 却崩了"
 
 
 def fig_fov(theme, prev, D, F):
@@ -508,6 +510,50 @@ def fig_fov(theme, prev, D, F):
     save(fig, OUT / "fov-crop", theme, prev)
 
 
+
+# ---------------------------------------------------------------- extra inputs: where the metric scale can come from
+INPUTS_TITLE = "只给照片量不准；加上手机 AR 的相机位姿，测距误差减半"
+
+
+def fig_inputs(theme, prev, D, C, P):
+    t = THEMES[theme]
+    rows = [("MapAnything-Apache\n只给照片", D.get(("mapanything_apache", 8))),
+            ("MapAnything-Apache\n+ 内参（EXIF 焦距）", C.get(("mapanything_apache", 8))),
+            ("MapAnything-Apache\n+ 内参 + 米制位姿（AR）", P.get(("mapanything_apache", 8))),
+            ("DA3-Nested（非商用）\n只给照片，参照", D.get(("da3_nested", 8)))]
+    rows = [r for r in rows if r[1]]
+    if len(rows) < 3:
+        return
+    rows = rows[::-1]  # first row on top
+    fig, axs = fig_axes(t, 1180, 215 + 62 * len(rows), ncols=2, left_px=250, top_px=150, bottom_px=40, wspace=0.14)
+    heading(fig, t, INPUTS_TITLE,
+            "8 张照片，每个场景 5 组。内参、位姿用的是真值：真实手机的 EXIF 焦距和 AR 跟踪会有误差，这里是上限")
+    legend_keys(fig, t, [(DS_NAME[MAIN] + "（7 个场景，没见过）", t["s"][0], {}),
+                         (DS_NAME["scannetppv2"] + "（10 个，训练数据同源）", t["s"][1], {})])
+    specs = [("pose_auc_5", "相机位姿 AUC@5°（越高越好）", 1, "{:.0f}"),
+             ("metric_dist_rel_err", "直接测距误差（不做任何对齐，越低越好）", 100, "{:.1f}%")]
+    for ax, (key, title, k, f) in zip(axs, specs):
+        panel_title(ax, t, title)
+        vmax = 0
+        for i, (_, s) in enumerate(rows):
+            v = {ds: s["datasets"][ds][key] * k for ds in (MAIN, "scannetppv2")}
+            vmax = max(vmax, *v.values())
+            ax.plot([min(v.values()), max(v.values())], [i, i], color=t["grid"], lw=2.5, zorder=2,
+                    solid_capstyle="round")
+            dot(ax, t, v["scannetppv2"], i, t["s"][1])
+            dot(ax, t, v[MAIN], i, t["s"][0])
+            ax.annotate(f.format(v[MAIN]), (v[MAIN], i), xytext=(0, 9), textcoords="offset points", ha="center",
+                        fontsize=8.5, color=t["ink"])
+        if key == "pose_auc_5":
+            ax.set_xlim(0, 105)
+        else:
+            ax.set_xlim(0, vmax * 1.15)
+            ax.xaxis.set_major_formatter(plt.FuncFormatter(lambda x, _: f"{x:g}%"))
+    axs[0].set_yticks(range(len(rows)), [r[0] for r in rows], fontsize=9.5, color=t["ink"])
+    axs[0].set_ylim(-0.6, len(rows) - 0.4)
+    save(fig, OUT / "extra-inputs", theme, prev)
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--preview")
@@ -517,6 +563,7 @@ if __name__ == "__main__":
     S = {p: load_dense(f"dense_n_view_speed_{p}") for p in ("fp32", "bf16")}
     dev = load_device()
     F = load_dense("dense_n_view_fov85")
+    C, P = load_dense("dense_n_view_calib"), load_dense("dense_n_view_posed")
     for th in ("light", "dark"):
         fig_accuracy(th, a.preview, D)
         fig_views(th, a.preview, D)
@@ -527,4 +574,5 @@ if __name__ == "__main__":
         fig_fit(th, a.preview)
         fig_room_size(th, a.preview)
         fig_fov(th, a.preview, D, F)
+        fig_inputs(th, a.preview, D, C, P)
     print("figures ->", sorted(p.name for p in OUT.glob("*.svg")))

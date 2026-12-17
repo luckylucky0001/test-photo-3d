@@ -38,8 +38,8 @@ def architecture(theme, preview):
 
     y, h, w, gap, x0 = 112, 176, 212, 40, 40
     xs = [x0 + i * (w + gap) for i in range(5)]
-    stage(ax, t, xs[0], y, w, h, "输入", "房间照片", "20–30 张，彼此有重叠\n手机拍即可，不需要 LiDAR\n墙角、墙顶交线都要拍到")
-    stage(ax, t, xs[1], y, w, h, "模型", "MapAnything-Apache", "多视角前馈重建\n→ 相机位姿 + 米制稠密点云\n权重 Apache-2.0，可商用",
+    stage(ax, t, xs[0], y, w, h, "输入", "房间照片 + AR 位姿", "20–30 张，彼此有重叠\nARKit / ARCore 记下内参\n和米制相机位姿，不需要 LiDAR")
+    stage(ax, t, xs[1], y, w, h, "模型", "MapAnything-Apache", "照片 + 内参 + AR 位姿\n→ 稠密点云，按 AR 相机\n位置缩放到米；Apache-2.0",
           "GPU ≈ 2.4 s（bf16）· CPU ≈ 14 s")
     stage(ax, t, xs[2], y, w, h, "几何", "重力 / 曼哈顿对齐", "相机朝向定“上”\n墙面法向定房间朝向\n地面归零，单位：米")
     stage(ax, t, xs[3], y, w, h, "模型", "SpatialLM 1.1 · 0.5B", "点云 → 结构化布局\n墙 · 门 · 窗 · 家具框\n权重 CC-BY-NC",

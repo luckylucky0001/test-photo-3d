@@ -1350,7 +1350,7 @@ z
    </g>
    <g id="text_17">
     <!-- MapAnything -->
-    <g style="fill: #efefef" transform="translate(471.357123 108.734994) scale(0.095 -0.095)">
+    <g style="fill: #efefef" transform="translate(472.479157 263.256137) scale(0.095 -0.095)">
      <defs>
       <path id="PingFangSC-Regular-30" d="M 461 4570 
 L 461 0 
@@ -1558,7 +1558,7 @@ z
    </g>
    <g id="text_18">
     <!-- MapAnything-Apache -->
-    <g style="fill: #efefef" transform="translate(475.597513 86.957852) scale(0.095 -0.095)">
+    <g style="fill: #efefef" transform="translate(469.825511 318.694994) scale(0.095 -0.095)">
      <defs>
       <path id="PingFangSC-Regular-10" d="M 320 1875 
 L 320 1440 
@@ -1815,7 +1815,7 @@ z
    </g>
    <g id="text_22">
     <!-- VGGT -->
-    <g style="fill: #efefef" transform="translate(487.498054 245.157143) scale(0.095 -0.095)">
+    <g style="fill: #efefef" transform="translate(488.498054 236.157143) scale(0.095 -0.095)">
      <defs>
       <path id="PingFangSC-Regular-39" d="M 32 4570 
 L 1722 0 
@@ -1848,7 +1848,7 @@ z
    </g>
    <g id="text_23">
     <!-- Pi3 -->
-    <g style="fill: #efefef" transform="translate(446.90355 251.079429) scale(0.095 -0.095)">
+    <g style="fill: #efefef" transform="translate(415.672847 251.079429) scale(0.095 -0.095)">
      <defs>
       <path id="PingFangSC-Regular-33" d="M 461 4570 
 L 461 0 
@@ -1877,7 +1877,7 @@ z
    </g>
    <g id="text_24">
     <!-- WorldMirror -->
-    <g style="fill: #efefef" transform="translate(484.95119 222.886286) scale(0.095 -0.095)">
+    <g style="fill: #efefef" transform="translate(484.95119 221.886286) scale(0.095 -0.095)">
      <defs>
       <path id="PingFangSC-Regular-3a" d="M 32 4570 
 L 1344 0 
@@ -1999,12 +1999,12 @@ z
 " style="stroke: #0d1117; stroke-width: 1.8"/>
     </defs>
     <g clip-path="url(#p69a06fd44d)">
-     <use xlink:href="#m70032ad159" x="463.357123" y="95.657143" style="fill: #338ced; stroke: #0d1117; stroke-width: 1.8"/>
+     <use xlink:href="#m70032ad159" x="464.479157" y="246.178286" style="fill: #338ced; stroke: #0d1117; stroke-width: 1.8"/>
     </g>
    </g>
    <g id="line2d_30">
     <g clip-path="url(#p69a06fd44d)">
-     <use xlink:href="#m70032ad159" x="467.597513" y="92.88" style="fill: #338ced; stroke: #0d1117; stroke-width: 1.8"/>
+     <use xlink:href="#m70032ad159" x="461.825511" y="324.617143" style="fill: #338ced; stroke: #0d1117; stroke-width: 1.8"/>
     </g>
    </g>
    <g id="line2d_31">

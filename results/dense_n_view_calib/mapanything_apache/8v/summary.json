@@ -1,0 +1,49 @@
+{
+  "model": "mapanything_apache",
+  "num_views": 8,
+  "weights_license": "Apache-2.0",
+  "is_metric": true,
+  "device": "mps",
+  "torch": "2.15.0",
+  "precision": "fp32",
+  "model_load_s": 13.556841135025024,
+  "fov_crop_deg": null,
+  "mapanything_geometric_inputs": "calib",
+  "datasets": {
+    "eth3d": {
+      "n_sets": 65,
+      "n_scenes": 13,
+      "pointmaps_abs_rel": 0.11718177671293513,
+      "pointmaps_inlier_thres_103": 0.47244425618362307,
+      "z_depth_abs_rel": 0.06271409564293348,
+      "z_depth_inlier_thres_103": 0.411526554721751,
+      "ray_dirs_err_deg": 0.4358718486932608,
+      "pose_ate_rmse": 0.06297867705695134,
+      "pose_auc_5": 47.64835164835164,
+      "pose_auc_30": 81.71062271062272,
+      "metric_scale_abs_rel": 0.23161680894330716,
+      "metric_dist_rel_err": 0.2196874583283296,
+      "shape_dist_rel_err": 0.05267332329486425,
+      "latency_s": 5.42844255887545,
+      "latency_s_median": 5.381765842437744
+    },
+    "scannetppv2": {
+      "n_sets": 50,
+      "n_scenes": 10,
+      "pointmaps_abs_rel": 0.03571113611105829,
+      "pointmaps_inlier_thres_103": 0.8301589760929347,
+      "z_depth_abs_rel": 0.035983987948857245,
+      "z_depth_inlier_thres_103": 0.7452816592226736,
+      "ray_dirs_err_deg": 0.1233204884827137,
+      "pose_ate_rmse": 0.00857914915300697,
+      "pose_auc_5": 81.82857142857144,
+      "pose_auc_30": 95.94999999999999,
+      "metric_scale_abs_rel": 0.03484684954863042,
+      "metric_dist_rel_err": 0.035962759833782915,
+      "shape_dist_rel_err": 0.011890187794342637,
+      "latency_s": 5.321970868110657,
+      "latency_s_median": 5.320155501365662
+    }
+  },
+  "peak_mps_driver_mem_gb": 10.901405696
+}

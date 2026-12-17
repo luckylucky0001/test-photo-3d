@@ -2,6 +2,17 @@
 
     envs/mapa/bin/python deploy/recon.py --images path/to/photos --out out/room --model mapanything_apache
 
+    # with camera intrinsics + metric poses from the phone's AR session (ARKit / ARCore): much better scale
+    envs/mapa/bin/python deploy/recon.py --images path/to/photos --cameras ar_cameras.json --out out/room
+
+--cameras: JSON keyed by photo file name, the same format as the cameras.json this script writes:
+    {"IMG_0001.jpg": {"K": 3x3 in pixels of that photo, "cam2world": 4x4 in metres, OpenCV axes}, ...}
+    OpenCV axes = x right, y down, z forward. ARKit's camera.transform uses x right, y up, z backward:
+    multiply it on the right by diag(1, -1, -1, 1) first. MapAnything models also take K and the poses as
+    inputs; for every model the result is then rescaled (similarity transform of the camera centres) so the
+    predicted camera positions match the AR ones -> points.ply is in the AR world frame, in metres.
+    Why: with photos only, no model measured unseen rooms better than 11-16 %; see docs/ARTICLE.md 4.1.
+
 Outputs (in --out):
     points.ply      coloured point cloud (metres for metric models), confidence-filtered, voxel-downsampled
     cameras.json    per image: K (3x3), cam2world (4x4, OpenCV: x right, y down, z forward), width, height
@@ -26,7 +37,8 @@ import numpy as np  # noqa: E402
 import torch  # noqa: E402
 from hydra import compose, initialize_config_dir  # noqa: E402
 from mapanything.utils.geometry import quaternion_to_rotation_matrix  # noqa: E402
-from mapanything.utils.image import load_images  # noqa: E402
+from mapanything.utils.image import load_images, preprocess_inputs  # noqa: E402
+from PIL import Image  # noqa: E402
 from uniception.models.encoders.image_normalizations import IMAGE_NORMALIZATION_DICT  # noqa: E402
 
 IMG_EXT = (".jpg", ".jpeg", ".png", ".heic", ".webp")
@@ -57,6 +69,45 @@ def intrinsics_from_rays(ray_dirs):
     fx, cx = np.polyfit(x.ravel(), u.ravel(), 1)
     fy, cy = np.polyfit(y.ravel(), v.ravel(), 1)
     return np.array([[fx, 0, cx], [0, fy, cy], [0, 0, 1]], dtype=np.float64)
+
+
+def umeyama(src, dst):
+    """Similarity (s, R, t) minimising sum ||dst - (s R src + t)||^2 over matched 3D points (Umeyama 1991)."""
+    mu_s, mu_d = src.mean(0), dst.mean(0)
+    xs, xd = src - mu_s, dst - mu_d
+    U, D, Vt = np.linalg.svd(xd.T @ xs / len(src))
+    S = np.eye(3)
+    if np.linalg.det(U) * np.linalg.det(Vt) < 0:
+        S[2, 2] = -1
+    R = U @ S @ Vt
+    s = np.trace(np.diag(D) @ S) / ((xs ** 2).sum() / len(src))
+    return s, R, mu_d - s * R @ mu_s
+
+
+def load_ar_cameras(path, image_paths):
+    cams = json.loads(Path(path).read_text())
+    out = []
+    for p in image_paths:
+        c = cams.get(Path(p).name)
+        if c is None:
+            raise SystemExit(f"--cameras has no entry for {Path(p).name}")
+        out.append((np.asarray(c["K"], np.float64), np.asarray(c["cam2world"], np.float64)))
+    return out
+
+
+def align_to_ar(out, ar):
+    """Rescale / move the reconstruction so its camera centres match the AR camera centres (metres)."""
+    src = np.stack([v["c2w"][:3, 3] for v in out])
+    dst = np.stack([c2w[:3, 3] for _, c2w in ar])
+    s, R, t = umeyama(src, dst)
+    rms = float(np.sqrt(((dst - (s * src @ R.T + t)) ** 2).sum(1).mean()))
+    for v in out:
+        v["pts"] = v["pts"] @ (s * R).T + t
+        c2w = np.eye(4)
+        c2w[:3, :3] = R @ v["c2w"][:3, :3]
+        c2w[:3, 3] = s * R @ v["c2w"][:3, 3] + t
+        v["c2w"] = c2w
+    return {"scale_applied": round(float(s), 4), "camera_centre_rms_m": round(rms, 4)}
 
 
 def write_ply(path, xyz, rgb):
@@ -95,8 +146,16 @@ def voxel_downsample(xyz, rgb, voxel):
 
 
 @torch.no_grad()
-def reconstruct(model, norm_type, image_paths, name, device, precision="fp32", mem_efficient=False):
-    views = load_images(image_paths, norm_type=norm_type)
+def reconstruct(model, norm_type, image_paths, name, device, precision="fp32", mem_efficient=False, ar=None):
+    use_ar_inputs = ar is not None and name.startswith("mapanything")
+    if use_ar_inputs:
+        raw = [{"img": torch.from_numpy(np.array(Image.open(p).convert("RGB"))),
+                "intrinsics": torch.from_numpy(K.astype(np.float32)),
+                "camera_poses": torch.from_numpy(c2w.astype(np.float32)),
+                "is_metric_scale": torch.tensor([True])} for p, (K, c2w) in zip(image_paths, ar)]
+        views = preprocess_inputs(raw, norm_type=norm_type)
+    else:
+        views = load_images(image_paths, norm_type=norm_type)
     for v in views:
         for k, val in v.items():
             if torch.is_tensor(val):
@@ -106,6 +165,8 @@ def reconstruct(model, norm_type, image_paths, name, device, precision="fp32", m
         preds = model.infer(
             views, memory_efficient_inference=mem_efficient, use_amp=precision != "fp32", amp_dtype="bf16",
             apply_mask=True, mask_edges=True, apply_confidence_mask=False,
+            **(dict(ignore_calibration_inputs=False, ignore_pose_inputs=False, ignore_depth_inputs=True,
+                    ignore_depth_scale_inputs=True, ignore_pose_scale_inputs=False) if use_ar_inputs else {}),
         )
     else:
         ctx = torch.autocast("mps", dtype=torch.bfloat16) if precision == "bf16" and device.type == "mps" else torch.no_grad()
@@ -133,7 +194,8 @@ def reconstruct(model, norm_type, image_paths, name, device, precision="fp32", m
         else:
             K = intrinsics_from_rays(p["ray_directions"][0].float().cpu().numpy())
         out.append(dict(pts=pts, conf=conf, mask=mask, rgb=img, c2w=c2w, K=K))
-    return out, infer_s
+    align = align_to_ar(out, ar) if ar is not None else None
+    return out, infer_s, align
 
 
 def main():
@@ -154,6 +216,7 @@ def main():
                     help="MapAnything chunked inference (default on): on M6 CPU it halves peak memory (20.6 -> 10.4 GB) "
                          "and is faster (17.2 -> 14.1 s for 8 views); on MPS speed is unchanged")
     ap.add_argument("--repeat", type=int, default=1, help="run inference N times (timing: first run includes warm-up)")
+    ap.add_argument("--cameras", help="AR camera intrinsics + metric poses per photo (JSON, see top of file)")
     args = ap.parse_args()
 
     p = Path(args.images)
@@ -169,12 +232,16 @@ def main():
     if args.precision == "auto":
         args.precision = "bf16" if device.type == "mps" else "fp32"
 
+    ar = load_ar_cameras(args.cameras, paths) if args.cameras else None
+    if ar is not None and len(ar) < 3:
+        raise SystemExit("--cameras needs at least 3 photos to fix the scale from the camera positions")
     t0 = time.time()
     model, norm_type = load_model(args.model, device)
     load_s = time.time() - t0
     runs = []
     for _ in range(max(1, args.repeat)):
-        views, infer_s = reconstruct(model, norm_type, paths, args.model, device, args.precision, args.mem_efficient)
+        views, infer_s, align = reconstruct(model, norm_type, paths, args.model, device, args.precision,
+                                            args.mem_efficient, ar)
         runs.append(round(infer_s, 2))
 
     xyz, rgb, cams = [], [], {}
@@ -196,8 +263,10 @@ def main():
     meta = {
         "model": args.model,
         "weights_license": lic,
-        "metric_scale": is_metric,
-        "units": "metres" if is_metric else "arbitrary (not metric!)",
+        "metric_scale": is_metric or ar is not None,
+        "scale_source": "ar_cameras" if ar is not None else ("model" if is_metric else None),
+        "ar_alignment": align,
+        "units": "metres" if is_metric or ar is not None else "arbitrary (not metric!)",
         "precision": args.precision,
         "device": str(device),
         "num_images": len(paths),
@@ -212,7 +281,7 @@ def main():
     }
     (out / "meta.json").write_text(json.dumps(meta, indent=1))
     print(json.dumps(meta, indent=1))
-    if not is_metric:
+    if not is_metric and ar is None:
         print("WARNING: this model's output has no real-world scale; use mapanything_apache or da3_nested for "
               "measurements, or rescale with a known length.", file=sys.stderr)
 

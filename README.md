@@ -7,16 +7,18 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/figures/architecture-dark.svg">
-  <img src="docs/figures/architecture.svg" alt="照片 → MapAnything-Apache → 重力/曼哈顿对齐 → SpatialLM → 摆放检查" width="100%">
+  <img src="docs/figures/architecture.svg" alt="照片 + AR 位姿 → MapAnything-Apache → 重力/曼哈顿对齐 → SpatialLM → 摆放检查" width="100%">
 </picture>
 
 ## 主要结论
 
-* **照片 → 米制 3D：MapAnything-Apache**（Apache-2.0，可商用）。ETH3D 室内 8 张照片，量 2 米差约 4 cm；拍整间屋子时房间长宽误差中位 13 cm，层高 5 cm。
-* **让用户拍 20–30 张**：多拍主要是消灭尺度"翻车"。11 个激光房间里，最差的那个 8 张时整体大了 27%，32 张时只差 6%；32 张时所有房间都在 9% 以内。
+> **更正（2026-12-17）**：第一版说"MapAnything-Apache 量 2 米只差约 4 cm"是评测 bug（模型读到了数据集附带的真值内参、深度和位姿），见 [文章第 5 节](docs/ARTICLE.md#5-在-mac-上跑起来踩过的坑)。以下是修正后的结论。
+
+* **只给照片时，没有模型能在没见过的房间里量准**：ETH3D 室内 8 张照片，三个米制模型直接测距误差 11–16%（DA3-Nested 11%，MapAnything 14%，MapAnything-Apache 16%），量 2 米差 20–30 cm。
+* **尺度要从手机来**：模拟 ARKit / ARCore 的内参和米制相机位姿后，MapAnything-Apache 位姿 AUC@5 21 → 96、测距误差 16% → 7.7%。`deploy/recon.py --cameras` 接收这些数据，并把结果按 AR 相机位置缩放到米。只给 EXIF 焦距不改善量尺寸。
+* **固定用 1× 主摄**：DA3 在 124° 超广角上位姿会崩，MapAnything-Apache 反过来在窄视场上估错焦距；固定相机并把内参传给模型。
 * **整条链路在 Mac 上离线跑**：8 张照片 Mac GPU 约 7 s（bf16），纯 CPU 约 23 s。只有 3DGS 渲染需要 NVIDIA GPU，判断放不放得下用不到。
 * **"放得下吗"不能只信 SpatialLM**：它漏认的家具被当成空地，"其实放不下却说放得下"占 31%。加上点云做第二意见、两者一致才回答，能直接回答 76% 的情况，正确率 90%。
-* **拍照默认用 1× 主摄**：对照实验证实 DA3 在 124° 超广角照片上位姿会崩，裁成 85° 就恢复；推荐的 MapAnything 不受影响。
 * **SpatialLM 是 CC-BY-NC**：房间尺寸和障碍物都能直接从点云得到，只有门窗识别还离不开它。
 
 ## 模型与在 Mac 上的状态
@@ -48,7 +50,7 @@
 ```
 docs/ARTICLE.md               评测文章
 docs/figures/                 文章用图（SVG，浅色 / 深色各一份，跟随 GitHub 主题切换）
-deploy/recon.py               照片文件夹 → points.ply + cameras.json + meta.json（--device mps|cpu|cuda）
+deploy/recon.py               照片文件夹（+ 可选 AR 相机）→ points.ply + cameras.json + meta.json（--device mps|cpu|cuda）
 deploy/layout.py              点云 → 重力/曼哈顿对齐 → SpatialLM → 房间尺寸 + 家具摆放检查
 deploy/fitcheck.py            摆放检查：二维平面图上逐面墙找连续空位；家具框和点云两个意见一致才回答
 deploy/serve.py               可选：本机 HTTP 接口（只绑 127.0.0.1，前台运行，Ctrl-C 退出）
@@ -64,6 +66,7 @@ scripts/eval_fit_occupancy.py 障碍物来自家具框、点云，或两者一�
 scripts/field_test.py         用卷尺验证真实房间（模板 docs/field_test_template.csv）
 scripts/eval_room_size.py     房间长宽、层高 vs 激光扫描
 scripts/eval_room_views.py    8 / 16 / 32 张照片的整体尺度
+scripts/make_ar_cameras.py    从基准真值生成 recon.py --cameras 用的 AR 相机文件（模拟手机 AR）
 scripts/eval_fit_scale.py     只有尺度误差时摆放判断会不会翻转（模拟）
 scripts/make_*.py             文章的图、架构图、完整数据表
 patches/                      对上游仓库的三处最小改动
@@ -81,6 +84,11 @@ scripts/run_benchmark.sh "8 4"                        # 主评测，断网（HF_
 scripts/run_followups.sh                              # SpatialLM → 摆放一致性 → 示例 → 房间尺寸 → 速度/精度 → 端到端示例
 scripts/run_room_views.sh                             # 8 / 16 / 32 张照片的整体尺度
 scripts/run_fov_crop.sh                               # 视场角对照：ScanNet++ 照片裁成 85°
+scripts/run_mapa_rerun.sh                             # MapAnything 只给照片重跑（修正版）+ 内参 / 视场角 / 速度对照
+scripts/run_mapa_posed.sh                             # MapAnything-Apache + 真值内参和米制位姿（模拟手机 AR）
+scripts/run_mapa_16v.sh                               # MapAnything-Apache 16 张照片（ETH3D）
+scripts/run_room_ar.sh                                # 11 个房间 + AR 位姿的房间尺寸
+scripts/run_camscale.sh                               # 按 AR 相机位置缩放后的测距误差（多个模型）
 scripts/run_device_compare.sh                         # Mac GPU 与纯 CPU
 envs/spatiallm/bin/python scripts/eval_fit_scale.py   # 尺度误差对摆放判断的影响（模拟，纯 CPU）
 envs/mapa/bin/python scripts/make_figures.py          # 文章的数据图
@@ -94,8 +102,10 @@ envs/mapa/bin/python scripts/make_report.py           # results/tables.md
 ## 部署用法
 
 ```bash
-# 1. 照片 → 米制点云（Apache-2.0 权重，可商用）
-envs/mapa/bin/python deploy/recon.py --images ~/Desktop/room_photos --out out/room --model mapanything_apache
+# 1. 照片 + AR 相机 → 米制点云（Apache-2.0 权重，可商用）
+envs/mapa/bin/python deploy/recon.py --images ~/Desktop/room_photos --cameras ar_cameras.json --out out/room
+#    ar_cameras.json：每张照片的内参 K 和米制相机位姿（ARKit / ARCore 记录），格式见 deploy/recon.py 开头
+#    不给 --cameras 也能跑，但只给照片时在没见过的房间里尺度会偏 10–20%（文章 4.1）
 #    Mac GPU 上默认 bf16（--precision auto）：精度不变、快 2.7 倍；要和评测数字逐位对照时加 --precision fp32
 
 # 2. 点云 → 房间结构 + 一张 2.0 × 0.9 × 0.85 m 的沙发靠哪面墙放得下
