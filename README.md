@@ -79,6 +79,10 @@ scripts/setup.sh                                      # 建 .tools/uv、envs/map
 .tools/bin/python scripts/download_benchmark_data.py  # ~88 GB → data/
 scripts/run_benchmark.sh "8 4"                        # 主评测，断网（HF_HUB_OFFLINE + 代理指向关闭端口）
 scripts/run_followups.sh                              # SpatialLM → 摆放一致性 → 示例 → 房间尺寸 → 速度/精度 → 端到端示例
+scripts/run_room_views.sh                             # 8 / 16 / 32 张照片的整体尺度
+scripts/run_fov_crop.sh                               # 视场角对照：ScanNet++ 照片裁成 85°
+scripts/run_device_compare.sh                         # Mac GPU 与纯 CPU
+envs/spatiallm/bin/python scripts/eval_fit_scale.py   # 尺度误差对摆放判断的影响（模拟，纯 CPU）
 envs/mapa/bin/python scripts/make_figures.py          # 文章的数据图
 envs/mapa/bin/python scripts/make_diagrams.py         # 架构图、评测流程图
 envs/spatiallm/bin/python scripts/make_showcase_figures.py

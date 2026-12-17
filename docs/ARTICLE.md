@@ -447,6 +447,7 @@ scripts/run_followups.sh                              # SpatialLM 评测 → 摆
 scripts/run_room_views.sh                             # 8 / 16 / 32 张照片的整体尺度（4.6）
 scripts/run_fov_crop.sh                               # 视场角对照实验（4.2）
 scripts/run_device_compare.sh                         # Mac GPU 与纯 CPU（4.5）
+envs/spatiallm/bin/python scripts/eval_fit_scale.py   # 尺度误差对摆放判断的影响（6.4，模拟）
 envs/mapa/bin/python scripts/make_figures.py          # 本文所有数据图
 envs/mapa/bin/python scripts/make_diagrams.py         # 架构图与评测流程图
 envs/spatiallm/bin/python scripts/make_showcase_figures.py
