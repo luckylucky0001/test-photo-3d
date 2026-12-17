@@ -67,7 +67,8 @@ MODELS = {
         ["model.model_config.hf_model_name=depth-anything/DA3-LARGE-1.1"],
         "hydra",
         False,
-        "Apache-2.0",
+        # The HF model card says Apache-2.0, the official GitHub README table says CC BY-NC 4.0 (checked 2026-12-17).
+        "CC-BY-NC-4.0 (disputed: HF card says Apache-2.0)",
     ),
     "da3_nested": ("da3_nested", [], "hydra", True, "CC-BY-NC-4.0"),
     "pi3": ("pi3", [], "hydra", False, "BSD-2-Clause"),

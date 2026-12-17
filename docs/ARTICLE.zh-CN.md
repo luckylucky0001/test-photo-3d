@@ -10,7 +10,7 @@
 > **更正（2026-12-17）**：本文第一版说"MapAnything-Apache 量 2 米只差约 4 cm，遥遥领先"，是评测 bug：它读到了数据集附带的真值内参、深度和相机位姿（第 5 节第一行）。下面是修正后的结论。
 
 1. **只给照片时，没有一个模型能在没见过的房间里量准。** ETH3D 室内 8 张照片，三个输出米制尺度的模型直接测距误差：DA3-Nested 11%（非商用）、MapAnything 14%（非商用）、MapAnything-Apache 16%，量 2 米差 20–30 cm；MapAnything-Apache 拍到 16 张也只降到 14.8%。在和训练数据同源的 ScanNet++ 上，MapAnything-Apache 能做到 3.6%，所以它对"见过的那类房间"准，换个环境就不行。
-2. **尺度要从手机来。** 在 ARKit / ARCore 会话里拍照，记下每张照片的内参和米制相机位姿，传给重建模型，再把结果整体缩放到 AR 的相机位置（`deploy/recon.py --cameras`）。用真值模拟 AR 时，ETH3D 8 张照片的测距误差：DA3-Giant 2.5%（非商用）、DA3-Large 4.0%（Apache-2.0）、MapAnything-Apache 6.8%（Apache-2.0）。只给 EXIF 焦距对量尺寸没有帮助（4.1 末尾）。
+2. **尺度要从手机来。** 在 ARKit / ARCore 会话里拍照，记下每张照片的内参和米制相机位姿，传给重建模型，再把结果整体缩放到 AR 的相机位置（`deploy/recon.py --cameras`）。用真值模拟 AR 时，ETH3D 8 张照片的测距误差：DA3-Giant 2.5%（非商用）、DA3-Large 4.0%（许可有冲突，见 [PRODUCTION.zh-CN.md](PRODUCTION.zh-CN.md#6-许可哪些能商用有哪些风险)）、MapAnything-Apache 6.8%（Apache-2.0）。只给 EXIF 焦距对量尺寸没有帮助（4.1 末尾）。
 3. **拍整间屋子（16 张）再加上 AR 位姿，房间长宽误差中位 4 cm、最大 25 cm，层高 2 cm**（11 个有激光扫描的真实房间）。只给照片时是中位 14 cm、最大 65 cm，而且这 11 个房间里 10 个和 MapAnything 的训练数据同源，偏乐观。AR 位姿是用真值模拟的，真手机还要多算 1–2% 的漂移。
 4. **整条链路在 Mac 上离线跑**：8 张照片在 Mac GPU 上约 7 s（bf16，精度不变），纯 CPU 约 23 s，不需要 NVIDIA 显卡。只有逼真的 3DGS 渲染离不开 CUDA，而判断放不放得下用不到它。
 5. **SpatialLM 能把点云变成墙、门、窗和家具框，但它是 CC-BY-NC，不能直接商用。** 床、沙发识别得很好（97%、79%），墙、门、窗比官方报告值低 6–15 个点，原因排查见 4.7。
@@ -44,7 +44,7 @@
 | MapAnything | Meta | 同上 | ✅ | CC-BY-NC 4.0 | ❌ | ✅ 原生 |
 | Depth Anything 3 Nested-Giant-Large-1.1 | 字节 Seed | 相机 + 深度 | ✅ | CC-BY-NC 4.0 | ❌ | ✅ |
 | Depth Anything 3 Giant-1.1 | 字节 Seed | 相机 + 深度 | ❌ | CC-BY-NC 4.0 | ❌ | ✅ |
-| Depth Anything 3 Large-1.1 | 字节 Seed | 相机 + 深度 | ❌ | Apache-2.0 | ✅ | ✅ |
+| Depth Anything 3 Large-1.1 | 字节 Seed | 相机 + 深度 | ❌ | ⚠️ 有冲突：模型卡 Apache-2.0，GitHub README CC BY-NC 4.0 | ⚠️ 确认前不能 | ✅ |
 | VGGT-1B | Meta | 相机 + 深度 | ❌ | CC-BY-NC（另有需申请的商用版） | ❌ | ✅ |
 | Pi3（对照） | — | 相机 + 点图 | ❌ | BSD-2 | ✅ | ✅ |
 | HunyuanWorld-Mirror | 腾讯混元 | 相机 + 深度 + 3DGS | ❌ | 腾讯混元社区许可 | 有条件 | ⚠️ 几何 ✅，3DGS 渲染需 CUDA |
@@ -102,7 +102,7 @@ ETH3D 室内 7 个场景 × 5 组照片（共 35 组），**只给照片**，Mac
 |---|---|---|---|---|---|---|---|---|
 | DA3-Giant | **74.9** | **93.5** | **1.6%** | — | — | 5.5 s | 14.5 GB | CC-BY-NC |
 | DA3-Nested | 71.9 | 90.3 | 3.4% | **11.8%** | **10.8%** | 7.2 s | 16.7 GB | CC-BY-NC |
-| DA3-Large | 58.3 | 86.2 | 3.1% | — | — | 4.2 s | 10.8 GB | Apache-2.0 |
+| DA3-Large | 58.3 | 86.2 | 3.1% | — | — | 4.2 s | 10.8 GB | ⚠️ 有冲突 |
 | WorldMirror | 53.0 | 83.4 | 2.1% | — | — | 5.9 s | 10.9 GB | 混元社区许可 |
 | VGGT | 51.9 | 77.8 | 4.1% | — | — | 5.6 s | 12.0 GB | CC-BY-NC |
 | MapAnything | 47.2 | 80.8 | 3.0% | 14.0% | 13.6% | 5.4 s | 10.9 GB | CC-BY-NC |
@@ -149,13 +149,13 @@ MapAnything 除了照片，还能接收相机内参和相机位姿。我用真�
 | 模型 · 输入 | 权重许可 | ETH3D 室内位姿 AUC@5 | **按 AR 相机位置缩放后的测距误差**（室内 / 室外） |
 |---|---|---|---|
 | DA3-Giant · 只给照片 | CC-BY-NC | 74.9 | **2.5%** / 2.2% |
-| DA3-Large · 只给照片 | Apache-2.0 | 58.3 | **4.0%** / 3.2% |
+| DA3-Large · 只给照片 | ⚠️ 有冲突 | 58.3 | **4.0%** / 3.2% |
 | MapAnything-Apache · + 内参 + 米制位姿 | Apache-2.0 | 96.1 | 6.8% / 11.7% |
 | MapAnything-Apache · 只给照片 | Apache-2.0 | 21.2 | 14.5% / 7.0% |
 
 * **尺度交给 AR 之后，比的就是形状**：DA3 的形状最准，缩放后测距误差只有 2.5–4%。MapAnything-Apache 即使拿到了 AR 位姿，在没见过的场景里深度和相机间距之间仍差约 6%，所以缩放后还有 6.8%。
-* **但这组照片只有 8 张、彼此挨得很近**，从相机位置算尺度对相机间距很敏感。换成绕房间一圈的 16 张照片（4.6 的 ETH3D 办公室，唯一一个对所有模型都陌生的整间房），结论反过来：MapAnything-Apache + AR 位姿的布局长宽误差 +3 / +9 cm、层高 +7 cm；DA3-Large 缩放到 AR 后是 −19 / −4 cm、层高 +27 cm，它自己估的相机位置和 AR 位置对齐后还差 5 cm（MapAnything 把 AR 位姿当输入，只差 0.5 cm）。
-* 两种测法各有一边占优，样本又小，所以本文的默认仍是 **MapAnything-Apache + AR 位姿**（在 11 个整间房里验证过，4.6），**DA3-Large + AR 尺度**（`--model da3_large --cameras ...`）作为第二候选，用真手机实拍时两个都跑一遍再定（6.4）。完整数据见 [results/tables.zh-CN.md](../results/tables.zh-CN.md) 1b、1c 节。
+* **但这组照片只有 8 张、彼此挨得很近**，从相机位置算尺度对相机间距很敏感。换成绕房间一圈的 16 张照片（4.6 的 ETH3D 办公室，唯一一个对所有模型都陌生的整间房），结论反过来：MapAnything-Apache + AR 位姿的布局长宽误差 +4 / +9 cm、层高 +7 cm；DA3-Large 缩放到 AR 后是 −19 / −4 cm、层高 +27 cm，它自己估的相机位置和 AR 位置对齐后还差 5 cm（MapAnything 把 AR 位姿当输入，只差 0.5 cm）。
+* 两种测法各有一边占优，样本又小，所以本文的默认仍是 **MapAnything-Apache + AR 位姿**（在 11 个整间房里验证过，4.6），**DA3-Large + AR 尺度**（`--model da3_large --cameras ...`）作为第二候选，前提是它有冲突的许可得到确认（[PRODUCTION.zh-CN.md](PRODUCTION.zh-CN.md)）；用真手机实拍时两个都跑一遍再定（6.4）。完整数据见 [results/tables.zh-CN.md](../results/tables.zh-CN.md) 1b、1c 节。
 
 ### 4.2 一个反直觉的现象：ScanNet++ 上大多数模型突然变差
 
@@ -423,11 +423,13 @@ ETH3D 的办公室，12 张照片：MapAnything-Apache 重建 9 s（fp32），Sp
 
 ### 6.1 推荐链路
 
+这张表背后的模型对比、许可、ARKit / ARCore 细节以及 App 与服务器集成，见 [PRODUCTION.zh-CN.md](PRODUCTION.zh-CN.md)。
+
 | 步骤 | 推荐 | 理由 | 许可 |
 |---|---|---|---|
 | 照片 → 米制点云 | **MapAnything-Apache + 手机 AR 的相机位姿** | 只给照片时，三个米制模型在没见过的房间里测距误差都在 11–16%，不够判断放不放得下。加上 AR 的内参和米制位姿、再按 AR 相机位置整体缩放后，11 个激光房间的边长误差中位 4 cm、最大 25 cm（4.6）。可商用，能直接接收内参和位姿 | Apache-2.0，可商用 |
-| 第二候选 | DA3-Large + AR 尺度（`--model da3_large --cameras ...`） | ETH3D 8 张照片缩放到 AR 相机位置后测距误差 4.0%，比 MapAnything-Apache 的 6.8% 好；但在唯一陌生的整间房（办公室）上更差（4.1 末尾）。实拍验证时两个都跑 | Apache-2.0，可商用 |
-| 没有 AR 时的兜底 | 让用户量一个已知长度（比如门宽），按它整体缩放 | 形状误差只有 1.6–7.6%，缺的只是尺度；一个可靠的长度就能补上 | — |
+| 第二候选 | DA3-Large + AR 尺度（`--model da3_large --cameras ...`） | ETH3D 8 张照片缩放到 AR 相机位置后测距误差 4.0%，比 MapAnything-Apache 的 6.8% 好；但在唯一陌生的整间房（办公室）上更差（4.1 末尾）。实拍验证时两个都跑 | ⚠️ 有冲突（模型卡 Apache-2.0，GitHub README CC BY-NC 4.0）：确认前按不可商用处理 |
+| 没有 AR 时的兜底 | 让用户量一个已知长度（比如门宽），按它整体缩放 | 形状误差只有 1.6–7.6%，缺的只是尺度；一个可靠的长度就能补上。**没测过**，风险见 [PRODUCTION.zh-CN.md 第 5 节](PRODUCTION.zh-CN.md#5-不用-ar让用户报墙高没测过) | — |
 | 点云 → 墙门窗家具 | SpatialLM1.1-Qwen-0.5B，**贪心解码** | 开源里唯一能直接从点云出结构化房间的模型；贪心解码保证同一组照片永远给同一个答案，摆放判断和官方随机采样一样准（4.8） | **CC-BY-NC，不能直接商用** |
 | 摆放检查 | 本仓库 `deploy/fitcheck.py`，**家具框和点云两个意见一致才回答** | 规则透明，可按业务调整（门前留多少空间、哪些家具算障碍）；不一致时让用户确认（4.8） | 本仓库代码 |
 | 逼真漫游（可选） | 有 CUDA 的机器上用 gsplat 从第一步的点云和相机训练 3DGS | 判断放不放得下用不到 | — |

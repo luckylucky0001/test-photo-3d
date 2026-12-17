@@ -10,7 +10,7 @@
 > **Correction (2026-12-17)**: the first version of this write-up said "MapAnything-Apache is only about 4 cm off on a 2 m measurement, far ahead of the rest". That was a benchmark bug: the model was reading the ground-truth intrinsics, depth and camera poses that ship with the dataset (first row of Section 5). The conclusions below are the corrected ones.
 
 1. **With photos alone, not a single model measures accurately in a room it has never seen.** On 8 ETH3D indoor photos, the measuring errors of the three models that output metric scale are: DA3-Nested 11% (non-commercial), MapAnything 14% (non-commercial), MapAnything-Apache 16%, i.e. a 2 m measurement is 20–30 cm off; even with 16 photos, MapAnything-Apache only gets down to 14.8%. On ScanNet++, which comes from the same source as its training data, MapAnything-Apache reaches 3.6%, so it is accurate on "the kind of room it has seen" and not once the environment changes.
-2. **Scale has to come from the phone.** Take the photos inside an ARKit / ARCore session, record each photo's intrinsics and metric camera pose, pass them to the reconstruction model, and then scale the whole result to the AR camera positions (`deploy/recon.py --cameras`). With AR simulated from ground truth, the measuring errors on 8 ETH3D photos are: DA3-Giant 2.5% (non-commercial), DA3-Large 4.0% (Apache-2.0), MapAnything-Apache 6.8% (Apache-2.0). Giving only the EXIF focal length does not help with measuring sizes (end of 4.1).
+2. **Scale has to come from the phone.** Take the photos inside an ARKit / ARCore session, record each photo's intrinsics and metric camera pose, pass them to the reconstruction model, and then scale the whole result to the AR camera positions (`deploy/recon.py --cameras`). With AR simulated from ground truth, the measuring errors on 8 ETH3D photos are: DA3-Giant 2.5% (non-commercial), DA3-Large 4.0% (license disputed, see [PRODUCTION.md](PRODUCTION.md#6-licenses-what-can-be-used-commercially-and-the-risks)), MapAnything-Apache 6.8% (Apache-2.0). Giving only the EXIF focal length does not help with measuring sizes (end of 4.1).
 3. **Shooting the whole room (16 photos) and adding AR poses gives a median room length/width error of 4 cm, a maximum of 25 cm, and 2 cm on ceiling height** (11 real rooms with laser scans). With photos only it is a median of 14 cm and a maximum of 65 cm, and 10 of these 11 rooms come from the same source as MapAnything's training data, so these numbers are optimistic. The AR poses are simulated from ground truth; a real phone adds another 1–2% of drift.
 4. **The whole pipeline runs offline on a Mac**: 8 photos take about 7 s on the Mac GPU (bf16, same accuracy) and about 23 s on CPU only, with no NVIDIA graphics card needed. Only photorealistic 3DGS rendering cannot do without CUDA, and deciding whether something fits does not use it.
 5. **SpatialLM turns a point cloud into walls, doors, windows and furniture boxes, but it is CC-BY-NC and cannot be used commercially as is.** Beds and sofas are recognized very well (97%, 79%); walls, doors and windows score 6–15 points below the officially reported values; the investigation is in 4.7.
@@ -44,7 +44,7 @@ A photorealistic 3D Gaussian (3DGS) walkthrough is an optional fourth step. **De
 | MapAnything | Meta | Same as above | ✅ | CC-BY-NC 4.0 | ❌ | ✅ Native |
 | Depth Anything 3 Nested-Giant-Large-1.1 | ByteDance Seed | Cameras + depth | ✅ | CC-BY-NC 4.0 | ❌ | ✅ |
 | Depth Anything 3 Giant-1.1 | ByteDance Seed | Cameras + depth | ❌ | CC-BY-NC 4.0 | ❌ | ✅ |
-| Depth Anything 3 Large-1.1 | ByteDance Seed | Cameras + depth | ❌ | Apache-2.0 | ✅ | ✅ |
+| Depth Anything 3 Large-1.1 | ByteDance Seed | Cameras + depth | ❌ | ⚠️ Disputed: model card Apache-2.0, GitHub README CC BY-NC 4.0 | ⚠️ Not until confirmed | ✅ |
 | VGGT-1B | Meta | Cameras + depth | ❌ | CC-BY-NC (a separate commercial version is available on application) | ❌ | ✅ |
 | Pi3 (reference) | — | Cameras + pointmap | ❌ | BSD-2 | ✅ | ✅ |
 | HunyuanWorld-Mirror | Tencent Hunyuan | Cameras + depth + 3DGS | ❌ | Tencent Hunyuan Community License | Conditional | ⚠️ Geometry ✅, 3DGS rendering needs CUDA |
@@ -102,7 +102,7 @@ The official repositories are authoritative on licensing; re-check them yourself
 |---|---|---|---|---|---|---|---|---|
 | DA3-Giant | **74.9** | **93.5** | **1.6%** | — | — | 5.5 s | 14.5 GB | CC-BY-NC |
 | DA3-Nested | 71.9 | 90.3 | 3.4% | **11.8%** | **10.8%** | 7.2 s | 16.7 GB | CC-BY-NC |
-| DA3-Large | 58.3 | 86.2 | 3.1% | — | — | 4.2 s | 10.8 GB | Apache-2.0 |
+| DA3-Large | 58.3 | 86.2 | 3.1% | — | — | 4.2 s | 10.8 GB | ⚠️ Disputed |
 | WorldMirror | 53.0 | 83.4 | 2.1% | — | — | 5.9 s | 10.9 GB | Hunyuan Community License |
 | VGGT | 51.9 | 77.8 | 4.1% | — | — | 5.6 s | 12.0 GB | CC-BY-NC |
 | MapAnything | 47.2 | 80.8 | 3.0% | 14.0% | 13.6% | 5.4 s | 10.9 GB | CC-BY-NC |
@@ -149,13 +149,13 @@ After scaling to the camera positions, the measuring errors on 8 ETH3D photos:
 | Model · input | Weight license | ETH3D indoor pose AUC@5 | **Measuring error after scaling to the AR camera positions** (indoor / outdoor) |
 |---|---|---|---|
 | DA3-Giant · photos only | CC-BY-NC | 74.9 | **2.5%** / 2.2% |
-| DA3-Large · photos only | Apache-2.0 | 58.3 | **4.0%** / 3.2% |
+| DA3-Large · photos only | ⚠️ Disputed | 58.3 | **4.0%** / 3.2% |
 | MapAnything-Apache · + intrinsics + metric poses | Apache-2.0 | 96.1 | 6.8% / 11.7% |
 | MapAnything-Apache · photos only | Apache-2.0 | 21.2 | 14.5% / 7.0% |
 
 * **Once AR provides the scale, what is being compared is shape**: DA3 has the most accurate shape, and after scaling its measuring error is only 2.5–4%. Even with the AR poses, MapAnything-Apache is still about 6% off between depth and camera spacing in unseen scenes, so after scaling it is still at 6.8%.
-* **But these sets have only 8 photos, taken close together**, and computing scale from camera positions is sensitive to the camera spacing. Switching to 16 photos taken all the way around the room (the ETH3D office in 4.6, the only whole room that no model has seen), the conclusion flips: MapAnything-Apache + AR poses gives layout length/width errors of +3 / +9 cm and +7 cm on ceiling height; DA3-Large scaled to AR gives −19 / −4 cm and +27 cm on ceiling height, and its own estimated camera positions are still 5 cm off the AR positions after alignment (MapAnything takes the AR poses as input and is only 0.5 cm off).
-* Each approach wins on one side, and the sample is small, so this write-up's default remains **MapAnything-Apache + AR poses** (validated on 11 whole rooms, 4.6), with **DA3-Large + AR scale** (`--model da3_large --cameras ...`) as the second candidate; when testing with real phone captures, run both and then decide (6.4). Full data in sections 1b and 1c of [results/tables.md](../results/tables.md).
+* **But these sets have only 8 photos, taken close together**, and computing scale from camera positions is sensitive to the camera spacing. Switching to 16 photos taken all the way around the room (the ETH3D office in 4.6, the only whole room that no model has seen), the conclusion flips: MapAnything-Apache + AR poses gives layout length/width errors of +4 / +9 cm and +7 cm on ceiling height; DA3-Large scaled to AR gives −19 / −4 cm and +27 cm on ceiling height, and its own estimated camera positions are still 5 cm off the AR positions after alignment (MapAnything takes the AR poses as input and is only 0.5 cm off).
+* Each approach wins on one side, and the sample is small, so this write-up's default remains **MapAnything-Apache + AR poses** (validated on 11 whole rooms, 4.6), with **DA3-Large + AR scale** (`--model da3_large --cameras ...`) as the second candidate, provided its disputed license is confirmed ([PRODUCTION.md](PRODUCTION.md)); when testing with real phone captures, run both and then decide (6.4). Full data in sections 1b and 1c of [results/tables.md](../results/tables.md).
 
 ### 4.2 A counterintuitive result: most models suddenly get worse on ScanNet++
 
@@ -423,11 +423,13 @@ The same set of photos was also run as a smoke test through the local HTTP API `
 
 ### 6.1 Recommended pipeline
 
+The model comparison behind this table, the licenses, ARKit / ARCore details and app/server integration are in [PRODUCTION.md](PRODUCTION.md).
+
 | Step | Recommendation | Rationale | License |
 |---|---|---|---|
 | Photos → metric point cloud | **MapAnything-Apache + camera poses from phone AR** | With photos only, all three metric models have measuring errors of 11–16% in unseen rooms, not enough to decide whether something fits. Adding the AR intrinsics and metric poses, then scaling as a whole to the AR camera positions, gives a median side-length error of 4 cm and a maximum of 25 cm on the 11 laser-scanned rooms (4.6). Commercial use allowed, and it can take intrinsics and poses directly | Apache-2.0, commercial use allowed |
-| Second candidate | DA3-Large + AR scale (`--model da3_large --cameras ...`) | A measuring error of 4.0% on 8 ETH3D photos after scaling to the AR camera positions, better than MapAnything-Apache's 6.8%; but worse on the only unseen whole room (the office) (end of 4.1). Run both when validating with real phone captures | Apache-2.0, commercial use allowed |
-| Fallback without AR | Have the user measure one known length (e.g. a door width) and scale everything by it | The shape error is only 1.6–7.6%; all that is missing is the scale, and one reliable length fills it in | — |
+| Second candidate | DA3-Large + AR scale (`--model da3_large --cameras ...`) | A measuring error of 4.0% on 8 ETH3D photos after scaling to the AR camera positions, better than MapAnything-Apache's 6.8%; but worse on the only unseen whole room (the office) (end of 4.1). Run both when validating with real phone captures | ⚠️ Disputed (model card Apache-2.0, GitHub README CC BY-NC 4.0): treat as non-commercial until confirmed |
+| Fallback without AR | Have the user measure one known length (e.g. a door width) and scale everything by it | The shape error is only 1.6–7.6%; all that is missing is the scale, and one reliable length fills it in. **Not tested**; for the risks see [PRODUCTION.md, section 5](PRODUCTION.md#5-without-ar-a-user-entered-wall-height-not-tested) | — |
 | Point cloud → walls, doors, windows, furniture | SpatialLM1.1-Qwen-0.5B, **greedy decoding** | The only open-source model that produces a structured room directly from a point cloud; greedy decoding guarantees that the same set of photos always gets the same answer, and the fit verdicts are as accurate as with the official random sampling (4.8) | **CC-BY-NC, no direct commercial use** |
 | Fit check | This repo's `deploy/fitcheck.py`, **answering only when the furniture boxes and the point cloud agree** | The rule is transparent and can be adjusted to business needs (how much space to leave in front of doors, which furniture counts as an obstacle); when the two disagree, the user is asked to check (4.8) | This repo's code |
 | Photorealistic walkthrough (optional) | On a CUDA machine, train 3DGS with gsplat from the point cloud and cameras of the first step | Not needed to decide whether something fits | — |

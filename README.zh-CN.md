@@ -7,6 +7,8 @@
 
 **📖 评测文章（图表、架构图、数据分析）：[docs/ARTICLE.zh-CN.md](docs/ARTICLE.zh-CN.md)** · 完整数字：[results/tables.zh-CN.md](results/tables.zh-CN.md)
 
+**🚀 从评测到产品（选型、许可、ARKit / ARCore、App 与服务器集成）：[docs/PRODUCTION.zh-CN.md](docs/PRODUCTION.zh-CN.md)**
+
 **🛋️ 用户离开房间后看到什么（3D 视图、照片效果图、3DGS 与世界模型对比、纯 CPU）：[docs/VISUALIZATION.zh-CN.md](docs/VISUALIZATION.zh-CN.md)**
 
 <picture>
@@ -19,7 +21,7 @@
 > **更正（2026-12-17）**：第一版说"MapAnything-Apache 量 2 米只差约 4 cm"是评测 bug（模型读到了数据集附带的真值内参、深度和位姿），见 [文章第 5 节](docs/ARTICLE.zh-CN.md#5-在-mac-上跑起来踩过的坑)。以下是修正后的结论。
 
 * **只给照片时，没有模型能在没见过的房间里量准**：ETH3D 室内 8 张照片，三个米制模型直接测距误差 11–16%（DA3-Nested 11%，MapAnything 14%，MapAnything-Apache 16%），量 2 米差 20–30 cm。
-* **尺度要从手机来**：`deploy/recon.py --cameras` 接收 ARKit / ARCore 记下的内参和米制相机位姿，并把结果按 AR 相机位置缩放到米。用真值模拟 AR 时，11 个有激光扫描的真实房间（16 张照片）边长误差中位从 14 cm 降到 4 cm、最大从 65 cm 降到 25 cm，层高误差 2 cm。只给 EXIF 焦距不改善量尺寸。第二候选是 DA3-Large（Apache-2.0）缩放到 AR 相机位置：ETH3D 8 张照片测距误差 4.0%，优于 MapAnything-Apache 的 6.8%，但在唯一陌生的整间房上更差，实拍时两个都跑（`scripts/field_test.py --model da3_large`）。
+* **尺度要从手机来**：`deploy/recon.py --cameras` 接收 ARKit / ARCore 记下的内参和米制相机位姿，并把结果按 AR 相机位置缩放到米。用真值模拟 AR 时，11 个有激光扫描的真实房间（16 张照片）边长误差中位从 14 cm 降到 4 cm、最大从 65 cm 降到 25 cm，层高误差 2 cm。只给 EXIF 焦距不改善量尺寸。DA3-Large 缩放到 AR 相机位置后，在 ETH3D 8 张照片上测得更准（4.0%，MapAnything-Apache 6.8%），但在唯一陌生的整间房上更差，而且**许可有冲突**（Hugging Face 模型卡写 Apache-2.0，官方 GitHub README 写 CC BY-NC 4.0），确认前按不可商用处理（[docs/PRODUCTION.zh-CN.md](docs/PRODUCTION.zh-CN.md)）。
 * **固定用 1× 主摄**：DA3 在 124° 超广角上位姿会崩，MapAnything-Apache 反过来在窄视场上估错焦距；固定相机并把内参传给模型。
 * **整条链路在 Mac 上离线跑**：8 张照片 Mac GPU 约 7 s（bf16），纯 CPU 约 23 s。只有 3DGS 渲染需要 NVIDIA GPU，判断放不放得下用不到。
 * **"放得下吗"不能只信 SpatialLM**：它漏认的家具被当成空地，"其实放不下却说放得下"占 31%。加上点云做第二意见、两者一致才回答，能直接回答 76% 的情况，正确率 90%。
@@ -38,7 +40,7 @@
 | 模型 | 作用 | 权重许可 | 在 Mac 上 |
 |---|---|---|---|
 | MapAnything / **MapAnything-Apache**（Meta） | 多图 → 相机 + 稠密点云，**米制尺度** | CC-BY-NC / **Apache-2.0** | ✅ 原生 PyTorch，MPS；修了一处 MPS 卡死 |
-| Depth Anything 3（字节 Seed）：Giant-1.1 / Nested-Giant-Large-1.1 / **Large-1.1** | 任意视角几何；Nested 有米制尺度 | CC-BY-NC / CC-BY-NC / **Apache-2.0** | ✅ 去掉 xformers，colmap 导出改为懒加载 |
+| Depth Anything 3（字节 Seed）：Giant-1.1 / Nested-Giant-Large-1.1 / **Large-1.1** | 任意视角几何；Nested 有米制尺度 | CC-BY-NC / CC-BY-NC / ⚠️ **有冲突**（模型卡 Apache-2.0，GitHub README CC BY-NC 4.0） | ✅ 去掉 xformers，colmap 导出改为懒加载 |
 | VGGT-1B（Meta） | 多图 → 相机 + 深度 | CC-BY-NC（商用版需在 HF 申请） | ✅ |
 | **Pi3**（对照） | 多图几何 | **BSD-2** | ✅ |
 | HunyuanWorld-Mirror（腾讯） | 多图 → 几何 + 3DGS | 腾讯混元社区许可 | ⚠️ 几何 ✅；3DGS 渲染需 CUDA |
@@ -61,6 +63,7 @@
 
 ```
 docs/ARTICLE.zh-CN.md         评测文章（英文版 docs/ARTICLE.md）
+docs/PRODUCTION.zh-CN.md      从评测到产品：选型、许可、手机 AR、App 与服务器集成、serve.py 缺口（英文版 PRODUCTION.md）
 docs/VISUALIZATION.zh-CN.md   给用户看结果：3D 视图、照片效果图、3DGS、世界模型、纯 CPU（英文版 VISUALIZATION.md）
 docs/visuals/                 VISUALIZATION 用到的截图和效果图
 docs/figures/                 文章用图（SVG，浅色 / 深色各一份，跟随 GitHub 主题切换）

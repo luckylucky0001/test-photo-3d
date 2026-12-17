@@ -27,6 +27,13 @@ PRETTY = {
     "anysplat": "AnySplat",
 }
 LANG = "en"  # set per output file in main()
+# Shown instead of the license recorded in older summary.json files (see docs/PRODUCTION.md, "Licenses").
+LICENSE_SHOWN = {"da3_large": ("CC-BY-NC-4.0 ⚠️ disputed", "CC-BY-NC-4.0 ⚠️ 有冲突")}
+
+
+def lic(m, s):
+    """Weights license for model m as shown in the tables."""
+    return tr(*LICENSE_SHOWN[m]) if m in LICENSE_SHOWN else s["weights_license"]
 
 
 def tr(en, zh):
@@ -81,7 +88,7 @@ def accuracy_tables(res):
             for m, s in rows:
                 d = s["datasets"][ds]
                 lines.append(
-                    f"| {PRETTY[m]} | {s['weights_license']} | {'✅' if s['is_metric'] else '—'} "
+                    f"| {PRETTY[m]} | {lic(m, s)} | {'✅' if s['is_metric'] else '—'} "
                     f"| {fmt(d['pose_auc_5'])} | {fmt(d['pose_auc_30'])} | {fmt(d['pointmaps_abs_rel'], True)} "
                     f"| {fmt(d['z_depth_abs_rel'], True)} | {fmt(d['metric_scale_abs_rel'], True)} "
                     f"| {fmt(d['metric_dist_rel_err'], True)} | {fmt(d['shape_dist_rel_err'], True)} "
@@ -183,7 +190,7 @@ def camscale_table(variants):
         for ds in ("eth3d_indoor", "eth3d_outdoor"):
             d = s["datasets"].get(ds)
             if d and d.get("cam_scaled_dist_rel_err") is not None:
-                rows.append(f"| {label} | {s['weights_license']} | {ds_name(ds)} | {fmt(d['pose_auc_5'])} "
+                rows.append(f"| {label} | {lic(m, s)} | {ds_name(ds)} | {fmt(d['pose_auc_5'])} "
                             f"| {fmt(d['shape_dist_rel_err'], True)} | {fmt(d['metric_dist_rel_err'], True)} "
                             f"| **{fmt(d['cam_scaled_dist_rel_err'], True)}** | {fmt(d['cam_scale_abs_rel'], True)} |")
     return "\n".join(rows)

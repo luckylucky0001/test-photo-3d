@@ -7,6 +7,8 @@ together with ready-to-use deployment code: photos → metric-scale point cloud 
 
 **📖 Write-up (charts, architecture diagram, data analysis): [docs/ARTICLE.md](docs/ARTICLE.md)** · All numbers: [results/tables.md](results/tables.md)
 
+**🚀 From benchmark to product (model choice, licenses, ARKit / ARCore, app and server integration): [docs/PRODUCTION.md](docs/PRODUCTION.md)**
+
 **🛋️ What the customer sees after leaving the room (3D view, photo composites, 3DGS vs world models, CPU-only): [docs/VISUALIZATION.md](docs/VISUALIZATION.md)**
 
 <picture>
@@ -19,7 +21,7 @@ together with ready-to-use deployment code: photos → metric-scale point cloud 
 > **Correction (2026-12-17)**: the first version said "MapAnything-Apache is only about 4 cm off on a 2 m measurement". That was a benchmark bug (the model was reading the ground-truth intrinsics, depth and poses that ship with the dataset); see [Section 5 of the write-up](docs/ARTICLE.md#5-running-on-a-mac-pitfalls-we-hit). The findings below are the corrected ones.
 
 * **With photos alone, no model measures accurately in a room it has never seen**: on 8 ETH3D indoor photos, the three metric-scale models have measuring errors of 11–16% (DA3-Nested 11%, MapAnything 14%, MapAnything-Apache 16%), i.e. a 2 m measurement is 20–30 cm off.
-* **Scale has to come from the phone**: `deploy/recon.py --cameras` takes the intrinsics and metric camera poses recorded by ARKit / ARCore, and scales the result to meters using the AR camera positions. With AR simulated from ground truth, on 11 real rooms with laser scans (16 photos), the median side-length error drops from 14 cm to 4 cm and the maximum from 65 cm to 25 cm, with a ceiling-height error of 2 cm. Giving only the EXIF focal length does not improve size measurement. The second candidate is DA3-Large (Apache-2.0) scaled to the AR camera positions: a measuring error of 4.0% on 8 ETH3D photos, better than MapAnything-Apache's 6.8%, but worse on the only unseen whole room, so run both on real phone captures (`scripts/field_test.py --model da3_large`).
+* **Scale has to come from the phone**: `deploy/recon.py --cameras` takes the intrinsics and metric camera poses recorded by ARKit / ARCore, and scales the result to meters using the AR camera positions. With AR simulated from ground truth, on 11 real rooms with laser scans (16 photos), the median side-length error drops from 14 cm to 4 cm and the maximum from 65 cm to 25 cm, with a ceiling-height error of 2 cm. Giving only the EXIF focal length does not improve size measurement. DA3-Large scaled to the AR camera positions measures better on 8 ETH3D photos (4.0% vs MapAnything-Apache's 6.8%) but worse on the only unseen whole room, and **its license is disputed** (Hugging Face card: Apache-2.0; official GitHub README: CC BY-NC 4.0), so treat it as non-commercial until confirmed ([docs/PRODUCTION.md](docs/PRODUCTION.md)).
 * **Always use the 1× main camera**: DA3's poses collapse on the 124° ultra-wide, while MapAnything-Apache, the other way round, misestimates the focal length at a narrow field of view; fix the camera and pass the intrinsics to the model.
 * **The whole pipeline runs offline on a Mac**: 8 photos take about 7 s on the Mac GPU (bf16) and about 23 s on CPU only. Only 3DGS rendering needs an NVIDIA GPU, and the fit verdict does not use it.
 * **Don't trust SpatialLM alone for "does it fit"**: furniture it fails to detect is treated as empty floor, so "says it fits when it actually does not" happens 31% of the time. Adding the point cloud as a second opinion, and answering only when the two agree, gives a direct answer in 76% of cases, with 90% accuracy.
@@ -38,7 +40,7 @@ The same measured placement, shown two ways: an interactive 3D view that runs in
 | Model | Role | Weight license | On the Mac |
 |---|---|---|---|
 | MapAnything / **MapAnything-Apache** (Meta) | Multiple images → cameras + dense point cloud, **metric scale** | CC-BY-NC / **Apache-2.0** | ✅ Native PyTorch, MPS; fixed one MPS hang |
-| Depth Anything 3 (ByteDance Seed): Giant-1.1 / Nested-Giant-Large-1.1 / **Large-1.1** | Any-view geometry; Nested has metric scale | CC-BY-NC / CC-BY-NC / **Apache-2.0** | ✅ Removed xformers, made the colmap export lazy-loaded |
+| Depth Anything 3 (ByteDance Seed): Giant-1.1 / Nested-Giant-Large-1.1 / **Large-1.1** | Any-view geometry; Nested has metric scale | CC-BY-NC / CC-BY-NC / ⚠️ **disputed** (card: Apache-2.0, GitHub README: CC BY-NC 4.0) | ✅ Removed xformers, made the colmap export lazy-loaded |
 | VGGT-1B (Meta) | Multiple images → cameras + depth | CC-BY-NC (commercial version requires an application on HF) | ✅ |
 | **Pi3** (reference) | Multi-image geometry | **BSD-2** | ✅ |
 | HunyuanWorld-Mirror (Tencent) | Multiple images → geometry + 3DGS | Tencent Hunyuan Community License | ⚠️ Geometry ✅; 3DGS rendering needs CUDA |
@@ -61,6 +63,7 @@ On top of the official metrics, this repo adds a **direct measuring error**: wit
 
 ```
 docs/ARTICLE.md               The write-up
+docs/PRODUCTION.md            From benchmark to product: model choice, licenses, phone AR, app/server integration, serve.py gaps
 docs/VISUALIZATION.md         Showing the result to the customer: 3D view, photo composites, 3DGS, world models, CPU-only
 docs/visuals/                 Screenshots and composites used by VISUALIZATION.md
 docs/figures/                 Figures for the write-up (SVG, one light and one dark version each, following the GitHub theme)
