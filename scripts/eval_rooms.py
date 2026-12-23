@@ -10,6 +10,7 @@ Boxes are cached in outputs/plan/boxes, so scoring again costs nothing; --detect
 
 import argparse
 import json
+import os
 import sys
 import time
 import zlib
@@ -28,7 +29,7 @@ from deploy.floorplan import Params  # noqa: E402
 from deploy.openings import detect_claude, segments  # noqa: E402
 from deploy.roomplan import room_plan  # noqa: E402
 
-HOMES, PLANS = ROOT / "data/sim/homes", ROOT / "data/sim/plans"
+HOMES, PLANS = ROOT / os.environ.get("SIM_HOMES", "data/sim/homes"), ROOT / "data/sim/plans"
 BOXES, ROOMS = ROOT / "outputs/plan/boxes", ROOT / "outputs/plan/rooms"
 
 

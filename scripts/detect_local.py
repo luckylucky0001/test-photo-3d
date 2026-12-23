@@ -8,6 +8,7 @@ Writes the same box files as the Claude detector, so everything after that is id
 
 import argparse
 import json
+import os
 import sys
 import time
 from pathlib import Path
@@ -20,7 +21,9 @@ sys.path.insert(0, str(ROOT))
 
 from deploy.detector import Detector, clean  # noqa: E402
 
-HOMES, BOXES = ROOT / "data/sim/homes", ROOT / "outputs/plan/boxes"
+HOMES, BOXES = ROOT / os.environ.get("SIM_HOMES", "data/sim/homes"), ROOT / "outputs/plan/boxes"
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--model", default="IDEA-Research/grounding-dino-base")
@@ -32,6 +35,7 @@ def main():
     ap.add_argument("--short", type=int, default=416, help="photo size for the detector; 416 found as much as 800 in half the time")
     ap.add_argument("--jobs", type=Path, help="instead of the simulated homes: a jobs file of scripts/recon_batch.py; boxes go to boxes/<prefix>_<name>/<folder>.json")
     ap.add_argument("--prefix", default="laser")
+    ap.add_argument("--runs", default="outputs/plan/sim")
     ap.add_argument("--door", type=float, default=0.35)
     ap.add_argument("--window", type=float, default=0.35)
     ap.add_argument("--tall", type=float, default=0.35)
@@ -63,7 +67,7 @@ def main():
         if not (h / "scene.json").exists() or not (a.split == "all" or f"_{a.split}_" in h.name) or (a.only and not any(h.name.startswith(x) for x in a.only.split(","))):
             continue
         for r in sorted(p for p in h.iterdir() if p.is_dir()):
-            views = ROOT / "outputs/plan/sim" / h.name / r.name / "ar/views.npz"
+            views = ROOT / a.runs / h.name / r.name / "ar/views.npz"
             if not views.exists():
                 continue
             f = raw_dir / f"{h.name}_{r.name}.json"

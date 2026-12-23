@@ -559,6 +559,7 @@ def main():
     ap.add_argument("--only")
     ap.add_argument("--preview", action="store_true", help="two photos per room")
     ap.add_argument("--portrait", action="store_true", help="phone held upright: 576 x 768, 53 deg wide, 67 deg high (use another --out)")
+    ap.add_argument("--tilt", type=float, help="alternate between this many degrees down and half as many up instead of 3-13 down")
     a = ap.parse_args(sys.argv[1:])
     global W, H_PX, HFOV
     if a.portrait:
@@ -592,7 +593,7 @@ def main():
             views, cover = plan_cameras(r, n, rng)
             views = views[:2] if a.preview else views
             for j, (p, y) in enumerate(views):
-                M = cam_matrix(p, rng.uniform(1.42, 1.62), y + rng.uniform(-0.05, 0.05), math.radians(rng.uniform(-13, -3)), math.radians(rng.gauss(0, 1.0)))
+                M = cam_matrix(p, rng.uniform(1.42, 1.62), y + rng.uniform(-0.05, 0.05), math.radians(rng.uniform(-13, -3) if a.tilt is None else (-a.tilt if j % 2 else a.tilt / 2) + rng.uniform(-4, 4)), math.radians(rng.gauss(0, 1.0)))
                 poses.append(M)
                 meta.append((f"room{i:02d}", f"r{i:02d}_{j:02d}.jpg"))
             print(f"{f.stem} room {i} {r.type} {r.poly.area:.1f} m2 photos {len(views)} wall coverage {cover:.0%}", flush=True)

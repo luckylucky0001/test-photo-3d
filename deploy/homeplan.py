@@ -127,37 +127,46 @@ def _mid(o, E):
     return A[o["wall"]] + t[o["wall"]] * (o["start"] + o["end"]) / 2
 
 
-def align_rooms(rooms, openings, sig_ar=0.03, sig_door=0.03, sig_gap=0.02, min_wall=0.08, rounds=4):
-    """Small shifts per room: common doors coincide along the wall, no overlap, otherwise stay where AR put them."""
+def align_rooms(rooms, openings, sig_abs=0.6, sig_step=0.05, sig_door=0.03, sig_gap=0.05, sig_wall=0.10, wall=0.14, min_wall=0.08, reach=0.45, rounds=12):
+    """Small shifts per room. Tracking drift builds up along the way, so rooms photographed one after the other (list order)
+    keep their relative position best. Against that: a door seen from both sides is one door, rooms do not overlap, and
+    facing walls are about one wall thickness apart (weak)."""
     n = len(rooms)
     X = np.zeros((n, 2))
-    for _ in range(rounds):
+    for it in range(rounds):
         P = [p + x for p, x in zip(rooms, X)]
         E = [_edges(p) for p in P]
         rows, rhs = [], []
 
-        def add(c, r, s):
-            rows.append(np.asarray(c) / s), rhs.append(r / s)
+        def add(a, b, v, r, s):  # (x_b - x_a) . v = r
+            c = np.zeros(2 * n)
+            if b is not None:
+                c[2 * b:2 * b + 2] = v
+            if a is not None:
+                c[2 * a:2 * a + 2] = -np.asarray(v)
+            rows.append(c / s), rhs.append(r / s)
 
         for r in range(n):
-            for k in range(2):
-                c = np.zeros(2 * n)
-                c[2 * r + k] = 1
-                add(c, -X[r, k], sig_ar)
+            for v in np.eye(2):
+                add(None, r, v, -X[r] @ v, sig_abs)
+                if r:
+                    add(r - 1, r, v, -(X[r] - X[r - 1]) @ v, sig_step)
         for q in wall_pairs(P):
             a, b = q["a"], q["b"]
             if q["gap"] < min_wall:
-                c = np.zeros(2 * n)
-                c[2 * b:2 * b + 2], c[2 * a:2 * a + 2] = q["n"], -q["n"]
-                add(c, min_wall + 0.02 - q["gap"], sig_gap)
+                add(a, b, q["n"], min_wall + 0.02 - q["gap"], sig_gap)
+            elif q["overlap"] > 0.6:
+                e = wall - q["gap"]
+                add(a, b, q["n"], e, sig_wall * (1 + (e / 0.12) ** 2))
+            best = None
             for o in openings[a]:
                 for u in openings[b]:
                     if o["wall"] == q["i"] and u["wall"] == q["j"] and "window" not in (o["kind"], u["kind"]):
                         d = (_mid(u, E[b]) - _mid(o, E[a])) @ q["t"]
-                        if abs(d) < 0.35:
-                            c = np.zeros(2 * n)
-                            c[2 * b:2 * b + 2], c[2 * a:2 * a + 2] = q["t"], -q["t"]
-                            add(c, -d, sig_door / (1 / (1 + (d / 0.12) ** 2)) ** 0.5)
+                        if abs(d) < reach and (best is None or abs(d) < abs(best)):
+                            best = d
+            if best is not None:
+                add(a, b, q["t"], -best, sig_door * (1 + (best / 0.25) ** 2))
         dx = np.linalg.lstsq(np.array(rows), np.array(rhs), rcond=None)[0].reshape(n, 2)
         X += dx
         if np.abs(dx).max() < 1e-3:
