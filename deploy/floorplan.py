@@ -658,7 +658,9 @@ def floor_plan(xyz, normals=None, cams=None, view=None, P=None, debug=False, fla
         if not poly.is_valid:
             poly = poly.buffer(0)
             poly = max(poly.geoms, key=lambda g: g.area) if isinstance(poly, MultiPolygon) else poly
-    out = {"polygon": [] if poly is None or poly.is_empty else np.round(np.array(poly.exterior.coords)[:-1], 4).tolist(),
+    ring = np.zeros((0, 2)) if poly is None or poly.is_empty else np.array(poly.exterior.coords)[:-1]
+    inner = partitions(ring, lines, xyz[vert, :2], nrm[vert, :2] / np.maximum(np.linalg.norm(nrm[vert, :2], axis=1, keepdims=True), 1e-9), z[vert], floor, ceil)
+    out = {"partitions": inner, "polygon": [] if poly is None or poly.is_empty else np.round(np.array(poly.exterior.coords)[:-1], 4).tolist(),
            "area_m2": 0.0 if poly is None else float(poly.area), "floor_z": floor, "ceiling_z": ceil,
            "ceiling_height_m": ceil - floor, "ceiling_seen": ceiling_seen, "n_lines": len(lines), "n_cells": len(cells), "seconds": time.time() - t0,
            "params": asdict(P)}
@@ -666,6 +668,55 @@ def floor_plan(xyz, normals=None, cams=None, view=None, P=None, debug=False, fla
         out["_debug"] = {"R": R, "wall": wall, "wall_s": wall.max(0), "room": room, "lines": lines,
                          "cells": cells, "inside": inside, "wxy": wxy, "n2": n2, "w": w}
     return out
+
+
+def partitions(poly, lines, xy, n2, z, floor, ceil, min_len=0.5, tol=0.05, step=0.05, cover=0.6):
+    """Full-height walls that end inside the room (they do not change its outline): line segments [[p0, p1], ...].
+    Both the band above furniture and the band below it must be filled; fronts parallel to a wall within 75 cm are cupboards."""
+    P = Polygon(poly)
+    if not len(poly) or not P.is_valid:
+        return []
+    ring = np.asarray(poly, float)
+    A, B = ring, np.roll(ring, -1, 0)
+    T = (B - A) / np.maximum(np.linalg.norm(B - A, axis=1), 1e-9)[:, None]
+    zr = (z - floor) / (ceil - floor)
+    out = []
+    for ln in lines:
+        n, o = np.asarray(ln["n"], float), float(ln["o"])
+        t = np.array([-n[1], n[0]])
+        m = (np.abs(xy @ n - o) < tol) & (np.abs(n2 @ n) > 0.9)
+        if m.sum() < 50 or np.ptp(xy[m] @ t) < min_len or max(np.abs(T @ t).max(), np.abs(T @ n).max()) < 0.998:
+            continue
+        s = xy[m] @ t
+        lo = s.min()
+        k = ((s - lo) / step).astype(int)
+        nb = k.max() + 1
+        nz = 8  # height bands; full height = most of them, and the top one, are hit
+        occ = np.zeros((nb, nz), bool)
+        occ[k, np.clip((zr[m] * nz).astype(int), 0, nz - 1)] = True
+        occ = np.stack([np.convolve(occ[:, j], np.ones(3), "same") > 0 for j in range(nz)], 1)
+        full = (occ[:, 1:].mean(1) >= cover) & occ[:, -2:].any(1)
+        c = lo + (np.arange(nb) + 0.5) * step
+        q = n * o + t * c[:, None]
+        inside = np.array([P.contains(Point(*x)) and P.exterior.distance(Point(*x)) > 0.15 for x in q])
+        for a, b in runs(full & inside, step, 0.15, min_len):
+            p0, p1 = n * o + t * (lo + a), n * o + t * (lo + b)
+            mid = (p0 + p1) / 2
+            near = [w for w in range(len(ring)) if abs(T[w] @ t) > 0.95 and abs((mid - A[w]) @ np.array([-T[w][1], T[w][0]])) < 0.75
+                    and min((B[w] - A[w]) @ T[w], max((p0 - A[w]) @ T[w], (p1 - A[w]) @ T[w])) - max(0, min((p0 - A[w]) @ T[w], (p1 - A[w]) @ T[w])) > 0.3]
+            if not near:
+                out.append([p0, p1])
+    keep = []  # both faces of one partition -> its middle
+    for p0, p1 in sorted(out, key=lambda x: -np.linalg.norm(x[1] - x[0])):
+        t = (p1 - p0) / np.linalg.norm(p1 - p0)
+        n = np.array([-t[1], t[0]])
+        for g in keep:
+            if abs(g["t"] @ t) > 0.97 and abs((p0 - g["p0"]) @ g["n"]) < 0.35:
+                g["off"].append(float((p0 + p1 - 2 * g["p0"]) @ g["n"] / 2))
+                break
+        else:
+            keep.append(dict(p0=p0, p1=p1, t=t, n=n, off=[0.0]))
+    return [np.round([g["p0"] + g["n"] * (min(g["off"]) + max(g["off"])) / 2, g["p1"] + g["n"] * (min(g["off"]) + max(g["off"])) / 2], 4).tolist() for g in keep]
 
 
 def load_views(path, up=None, step=4, ar=None):

@@ -3,6 +3,7 @@
     envs/mapa/bin/python scripts/recon_batch.py --jobs jobs.json
 With "chunk": n in a job (or --chunk n) the photos are reconstructed n at a time in capture order, as they would arrive from
 the phone while the user is still shooting; the AR poses put the groups into one frame and deploy/fuse.py aligns them.
+"poses": false uses only the focal length of the cameras file (phones without AR).
 jobs.json: [{"images": dir, "out": dir, "views": 16, "cameras": "ar.json" or null}, ...]; finished outputs are skipped.
 """
 
@@ -45,7 +46,7 @@ def main():
             cut = [round(i * len(paths) / max(1, round(len(paths) / n))) for i in range(max(1, round(len(paths) / n)) + 1)]
             views, secs, align = [], [], []
             for lo, hi in zip(cut[:-1], cut[1:]):
-                v, sec, al = reconstruct(model, norm, paths[lo:hi], "mapanything_apache", dev, a.precision, True, ar[lo:hi] if ar else None, j.get("pad", True))
+                v, sec, al = reconstruct(model, norm, paths[lo:hi], "mapanything_apache", dev, a.precision, True, ar[lo:hi] if ar else None, j.get("pad", True), j.get("poses", True))
                 views += v
                 secs.append(round(sec, 2)), align.append(al)
             sec, align = sum(secs), align[0] if len(align) == 1 else align

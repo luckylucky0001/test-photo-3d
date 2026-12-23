@@ -168,7 +168,8 @@ def pad_to_native(img, K):
 
 
 @torch.no_grad()
-def reconstruct(model, norm_type, image_paths, name, device, precision="fp32", mem_efficient=False, ar=None, pad=True):
+def reconstruct(model, norm_type, image_paths, name, device, precision="fp32", mem_efficient=False, ar=None, pad=True, use_poses=True):
+    """ar: [(K, cam2world)] per photo; use_poses=False uses only the intrinsics (they are in every photo's EXIF data)."""
     use_ar_inputs = ar is not None and name.startswith("mapanything")
     crop = None
     if use_ar_inputs:
@@ -178,7 +179,7 @@ def reconstruct(model, norm_type, image_paths, name, device, precision="fp32", m
             if pad and name == "mapanything_apache":
                 img, K, f = pad_to_native(img, K)
             raw.append({"img": torch.from_numpy(img), "intrinsics": torch.from_numpy(K.astype(np.float32)),
-                        "camera_poses": torch.from_numpy(c2w.astype(np.float32)), "is_metric_scale": torch.tensor([True])})
+                        **({"camera_poses": torch.from_numpy(c2w.astype(np.float32)), "is_metric_scale": torch.tensor([True])} if use_poses else {})})
         views = preprocess_inputs(raw, norm_type=norm_type)
         if f > 1:  # the photo inside the grey border, in model pixels
             H, W = views[0]["img"].shape[-2:]
@@ -195,8 +196,8 @@ def reconstruct(model, norm_type, image_paths, name, device, precision="fp32", m
         preds = model.infer(
             views, memory_efficient_inference=mem_efficient, use_amp=precision != "fp32", amp_dtype="bf16",
             apply_mask=True, mask_edges=True, apply_confidence_mask=False,
-            **(dict(ignore_calibration_inputs=False, ignore_pose_inputs=False, ignore_depth_inputs=True,
-                    ignore_depth_scale_inputs=True, ignore_pose_scale_inputs=False) if use_ar_inputs else {}),
+            **(dict(ignore_calibration_inputs=False, ignore_pose_inputs=not use_poses, ignore_depth_inputs=True,
+                    ignore_depth_scale_inputs=True, ignore_pose_scale_inputs=not use_poses) if use_ar_inputs else {}),
         )
     else:
         ctx = torch.autocast("mps", dtype=torch.bfloat16) if precision == "bf16" and device.type == "mps" else torch.no_grad()
@@ -231,7 +232,7 @@ def reconstruct(model, norm_type, image_paths, name, device, precision="fp32", m
                 k[0, 2] -= crop[1].start
                 k[1, 2] -= crop[0].start
         out.append(dict(pts=pts, conf=conf, mask=mask, rgb=img, c2w=c2w, K=K, K_true=kpx))
-    align = align_to_ar(out, ar) if ar is not None else None
+    align = align_to_ar(out, ar) if ar is not None and use_poses else None
     return out, infer_s, align
 
 

@@ -254,6 +254,7 @@ def home_plan(rooms, align=True):
     t0 = time.time()
     P, ops = zip(*(oriented(r["polygon"], r.get("openings", [])) for r in rooms))
     P = list(P)
+    Q = [np.array(r.get("partitions", []), float).reshape(-1, 2) for r in rooms]  # walls that end inside a room move with it
     turn = np.zeros(len(P))
     if align:
         for _ in range(2):
@@ -268,6 +269,7 @@ def home_plan(rooms, align=True):
                     c = np.cumsum(L[m][o])
                     d = -float(r[m][o][np.searchsorted(c, c[-1] / 2)])
                     P[k], turn[k] = rotate(p, d, p.mean(0)), turn[k] + d
+                    Q[k] = rotate(Q[k], d, p.mean(0)) if len(Q[k]) else Q[k]
         dirs = home_directions(P)
         P = [snap(p, dirs) for p in P]
         X = align_rooms(P, ops)
@@ -277,7 +279,8 @@ def home_plan(rooms, align=True):
     joined = join_openings(P, ops)
     walls, unseen = wall_bodies(P)
     area = [Polygon(p).area for p in P]
-    return dict(rooms=[dict(name=r.get("name", f"room {k + 1}"), polygon=p.tolist(), area_m2=a, ceiling_height_m=r.get("ceiling_height_m"),
+    Q = [q + x for q, x in zip(Q, X)]
+    return dict(rooms=[dict(name=r.get("name", f"room {k + 1}"), polygon=p.tolist(), partitions=Q[k].reshape(-1, 2, 2).tolist(), area_m2=a, ceiling_height_m=r.get("ceiling_height_m"),
                             shift_cm=[float(100 * v) for v in x], turn_deg=float(d)) for k, (r, p, a, x, d) in enumerate(zip(rooms, P, area, X, turn))],
                 openings=joined, walls=[dict(outer=np.array(w.exterior.coords).tolist(), holes=[np.array(h.coords).tolist() for h in w.interiors]) for w in walls],
                 unseen=[np.array(u.exterior.coords).tolist() for u in unseen if u.geom_type == "Polygon"], net_area_m2=float(sum(area)),

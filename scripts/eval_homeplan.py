@@ -80,7 +80,7 @@ def run(home, a, res, det):
             continue
         cp.append(np.array(o["cams"])[:, :2, 3]), ct.append(np.array([true[n]["cam2world"] for n in o["names"]])[:, :2, 3])
         m = json.loads((ROOT / a.runs / home / r / a.tag / "meta.json").read_text())
-        rooms.append(dict(name=r, polygon=o["polygon"], openings=o["openings"], ceiling_height_m=o["ceiling_height_m"])), idx.append(int(r[4:]))
+        rooms.append(dict(name=r, polygon=o["polygon"], openings=o["openings"], partitions=o.get("partitions", []), ceiling_height_m=o["ceiling_height_m"])), idx.append(int(r[4:]))
         times.append(dict(chunks=m.get("chunks") or [[m["photos"], m["inference_s"]]], cpu=o["total_s"], det=det[home, r]["info"].get("sec", 0), det_on_gpu=not a.detector.startswith("claude")))
     if not rooms:
         return None
@@ -118,6 +118,8 @@ def draw(ax, r):
     for k, m in enumerate(r["plan"]["rooms"]):
         p = G(m["polygon"])
         ax.fill(*p.T, color="#eef3fa", lw=0)
+        for q in m["partitions"]:
+            ax.plot(*G(q).T, color=".25", lw=3, solid_capstyle="butt")
         c = Polygon(p).representative_point()
         ax.text(c.x, c.y, f"{r['rooms'][k]['type'][:9]}\n{m['area_m2']:.1f}", ha="center", va="center", fontsize=8)
     for i, q in enumerate(plan["rooms"]):
