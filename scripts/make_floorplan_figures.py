@@ -116,10 +116,10 @@ def fig_tiers(theme, prev):
         return
     t = THEMES[theme]
     rows = D["rows"]
-    fig, axs = fig_axes(t, 1180, 215 + 38 * len(rows), ncols=4, left_px=270, right_px=40, top_px=165, bottom_px=42, wspace=0.13)
-    heading(fig, t, tr("Recognizing doors and windows: Haiku is as good as Sonnet and Opus here, at about 1/20 to 1/35 of the price", "识别门窗：在这件事上 Haiku 和 Sonnet、Opus 一样好，价格约为它们的 1/20 到 1/35"),
-            tr(f"{D['n_rooms']} development rooms, one photo per request, low effort. Outline overlap barely depends on the recognizer; doors and windows do.\n“Offline” models run on the same machine and cost nothing per call.",
-               f"{D['n_rooms']} 个开发房间，每次请求一张照片，low effort。轮廓重合度几乎不受识别模型影响，门窗受影响。\n“离线”模型在本机运行，没有调用费。"))
+    fig, axs = fig_axes(t, 1180, 215 + 38 * len(rows), ncols=4, left_px=270, right_px=40, top_px=165, bottom_px=42, wspace=0.2)
+    heading(fig, t, tr("Recognizing doors and windows: Haiku comes within a few points of Sonnet and Opus, at 1/20 to 1/35 of the price", "识别门窗：Haiku 只比 Sonnet、Opus 低几个点，价格是它们的 1/20 到 1/35"),
+            tr(f"{D['n_rooms']} development rooms, one photo per request, low effort. The recognizer changes the outline by about 2 points at most; doors and windows by much more.\n“Offline” models run on the same machine and cost nothing per call.",
+               f"{D['n_rooms']} 个开发房间，每次请求一张照片，low effort。换识别模型，轮廓重合度最多差 2 个点左右，门窗差得多。\n“离线”模型在本机运行，没有调用费。"))
     spec = [("own_iou", tr("Room outline overlap (IoU)", "房间轮廓重合度（IoU）"), (0.85, 0.95), "{:.3f}"), ("door_f1", tr("Doors (F1)", "门（F1）"), (0.4, 1.0), "{:.2f}"),
             ("window_f1", tr("Windows (F1)", "窗（F1）"), (0.4, 1.0), "{:.2f}"), ("usd_home", tr("Cost per 8-room home (US$, log)", "每套 8 间房的费用（美元，对数）"), (0.004, 2.0), "${:.2f}")]
     for ax, (k, title, lim, f) in zip(axs, spec):

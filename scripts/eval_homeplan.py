@@ -104,7 +104,7 @@ def run(home, a, res, det):
     return dict(home=home, bedrooms=plan["bedrooms"], bathrooms=plan["bathrooms"], n_rooms=len(idx), photos=sum(c[0] for x in times for c in x["chunks"]), area_true=ta, area_err=H["net_area_m2"] / ta - 1,
                 iou_mean=float(np.mean([p["iou"] for p in per])), iou_min=min(p["iou"] for p in per), b_f1_10=float(np.mean([p["b_f1_10"] for p in per])), b_med=float(np.median([p["b_med"] for p in per])),
                 conn_tp=len(te & pe), conn_pred=len(pe), conn_true=len(te), wait_s=w, shoot_s=shoot, gpu_s=sum(c[1] for x in times for c in x["chunks"]), cpu_s=sum(x["cpu"] for x in times), api_s=max(x["det"] for x in times),
-                openings=cnt, usd=sum(det[home, x["name"]]["info"].get("usd", 0) for x in rooms), rooms=per, plan=H, R=R.tolist(), t=t.tolist(), idx=idx)
+                openings=cnt, usd=sum(det[home, x["name"]]["info"].get("usd", 0) for x in rooms), rooms=per, plan=H, R=R.tolist(), t=t.tolist(), idx=idx, true=[plan["rooms"][i]["polygon"] for i in idx])
 
 
 def draw(ax, r):

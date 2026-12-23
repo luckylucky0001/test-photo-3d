@@ -188,6 +188,7 @@ def main():
     ap.add_argument("--up", choices=("z", "y"), default="z")
     ap.add_argument("--group", type=int, default=4)
     ap.add_argument("--pace", type=float, default=0, help="seconds between photos, to rehearse a live capture")
+    ap.add_argument("--walk", type=float, default=0, help="seconds between rooms, same purpose")
     a = ap.parse_args()
     t0 = time.time()
     log = lambda s: print(f"[{time.time() - t0:6.1f} s] {s}", flush=True)  # noqa: E731
@@ -201,6 +202,7 @@ def main():
         n = [f for f in sorted(d.iterdir()) if f.name in cams]
         if not n:
             continue
+        time.sleep(a.walk if S.rooms else 0)
         for f in n:
             time.sleep(a.pace)
             S.add(d.name, f.name, f, cams[f.name]["K"], Z @ np.array(cams[f.name]["cam2world"], float))
@@ -208,6 +210,7 @@ def main():
     t2 = time.time()
     H = S.plan()
     a.out.mkdir(parents=True, exist_ok=True)
+    H["timing"] = dict(device=S.dev.type, photos=sum(len(r["photos"]) for r in S.rooms.values()), capture_s=round(t2 - t1, 1), wait_after_last_photo_s=round(time.time() - t2, 1))
     (a.out / "plan.json").write_text(json.dumps(H, indent=1, default=float))
     (a.out / "plan.svg").write_text(plan_svg(H))
     log(f"{len(H['rooms'])} rooms, {H['net_area_m2']:.1f} m2; {time.time() - t1:.1f} s in all, {time.time() - t2:.1f} s after the last photo -> {a.out}")
