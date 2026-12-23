@@ -1,7 +1,7 @@
 """Doors, windows and tall furniture with a local open-vocabulary detector (no API, no cost, Apache-2.0 weights).
 
-    envs/detect/bin/python scripts/detect_local.py --model IDEA-Research/grounding-dino-base --name gdino_base
-    envs/plan/bin/python scripts/eval_rooms.py --detector gdino_base
+    envs/detect/bin/python scripts/detect_local.py --model IDEA-Research/grounding-dino-base --name gdino_s416
+    envs/plan/bin/python scripts/eval_rooms.py --detector gdino_s416
 
 Writes the same box files as the Claude detector, so everything after that is identical.
 """
@@ -24,12 +24,12 @@ HOMES, BOXES = ROOT / "data/sim/homes", ROOT / "outputs/plan/boxes"
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--model", default="IDEA-Research/grounding-dino-base")
-    ap.add_argument("--name", default="gdino_base")
+    ap.add_argument("--name", default="gdino_s416")
     ap.add_argument("--split", default="dev")
     ap.add_argument("--only")
     ap.add_argument("--device", default="mps" if torch.backends.mps.is_available() else "cpu")
     ap.add_argument("--dtype", default="float32")
-    ap.add_argument("--short", type=int)
+    ap.add_argument("--short", type=int, default=416, help="photo size for the detector; 416 found as much as 800 in half the time")
     ap.add_argument("--jobs", type=Path, help="instead of the simulated homes: a jobs file of scripts/recon_batch.py; boxes go to boxes/<prefix>_<name>/<folder>.json")
     ap.add_argument("--prefix", default="laser")
     ap.add_argument("--door", type=float, default=0.35)

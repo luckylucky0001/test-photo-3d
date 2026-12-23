@@ -71,7 +71,7 @@ class HomeScan:
         if recognize == "offline":
             from deploy.detector import Detector
 
-            self.det = Detector(detector, self.dev)
+            self.det = Detector(detector, self.dev, short=416)
         self.rooms, self.open, self.tmp = {}, {}, tempfile.TemporaryDirectory()
         self.jobs = queue.Queue()
         self.net = ThreadPoolExecutor(16)
