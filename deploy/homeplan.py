@@ -6,7 +6,8 @@ outlines already live in one coordinate system up to the drift of the phone's tr
   1. turns each room by its small heading drift and snaps walls to the directions the home really uses (slanted walls stay)
   2. shifts rooms against tracking drift so that a door seen from both sides is one door and rooms do not overlap; space that
      two rooms claim goes to the room whose photos were taken there
-  3. joins doors and windows of both sides, says which rooms a door connects, builds wall bodies between the rooms
+  3. gives floor space under wardrobes back to the room (a bump whose whole front was seen as wide doors)
+  4. joins doors and windows of both sides, says which rooms a door connects, builds wall bodies between the rooms
 
 Works for any number of rooms and any outline with straight walls. CPU, a few milliseconds.
 """
@@ -201,6 +202,44 @@ def trim_overlaps(rooms, min_wall=0.08):
     return rooms
 
 
+def join_leftover_doors(rooms, doors, reach=0.6, turn=35.0, min_outside=0.55):
+    """Doors the wall pairing left with nobody on the other side. Two of them close together are one door seen from two rooms
+    whose walls came out slightly turned or shifted; one that opens into a photographed room leads there. What is left leads
+    outside, where an opening narrower than min_outside is not a door."""
+    P = [Polygon(p).buffer(0) for p in rooms]
+    left = [i for i, d in enumerate(doors) if d["kind"] != "window" and d["rooms"][1] is None]
+    mid = {i: (np.array(doors[i]["p0"]) + doors[i]["p1"]) / 2 for i in left}
+    way = {i: (np.array(doors[i]["p1"]) - doors[i]["p0"]) / max(doors[i]["width"], 1e-6) for i in left}
+    gone = set()
+    for _, i, j in sorted((np.linalg.norm(mid[i] - mid[j]), i, j) for i in left for j in left if i < j and doors[i]["rooms"][0] != doors[j]["rooms"][0]):
+        if i in gone or j in gone or np.linalg.norm(mid[i] - mid[j]) > reach or abs(way[i] @ way[j]) < np.cos(np.radians(turn)):
+            continue
+        a, b = (i, j) if doors[i]["votes"] >= doors[j]["votes"] else (j, i)
+        gone.add(b)
+        d = doors[a]
+        n = np.array([way[a][1], -way[a][0]])
+        d.update(rooms=[d["rooms"][0], doors[b]["rooms"][0]], votes=d["votes"] + doors[b]["votes"], sides=2, thickness=float(np.clip((mid[b] - mid[a]) @ n, 0.05, 0.3)))
+    for i in left:
+        d = doors[i]
+        if i in gone or d["rooms"][1] is not None:
+            continue
+        n = np.array([way[i][1], -way[i][0]])
+        q0, q1 = np.array(d["p0"]) + 0.1 * way[i], np.array(d["p1"]) - 0.1 * way[i]
+        hit = [(P[k].intersection(Polygon([q0, q1, q1 + n * MAX_WALL, q0 + n * MAX_WALL])).area, k) for k in range(len(P)) if k != d["rooms"][0]]
+        area, k = max(hit, default=(0, 0))
+        if area > 0.1 * d["width"]:
+            d.update(rooms=[d["rooms"][0], k], thickness=float(np.clip(LineString([q0, q1]).distance(P[k]), 0.05, MAX_WALL)))
+        elif d["width"] < min_outside:
+            gone.add(i)
+    out = [d for i, d in enumerate(doors) if i not in gone]
+    for d in out:
+        q0, q1 = np.array(d["p0"]), np.array(d["p1"])
+        t = (q1 - q0) / max(np.linalg.norm(q1 - q0), 1e-6)
+        n = np.array([t[1], -t[0]]) * d["thickness"]
+        d["polygon"] = [q0.tolist(), q1.tolist(), (q1 + n).tolist(), (q0 + n).tolist()]
+    return out
+
+
 def join_openings(rooms, openings, drop_below=2):
     """Doors and windows of the home. Doors know the rooms on both sides (None = outside or a space nobody photographed)."""
     E = [_edges(p) for p in rooms]
@@ -259,6 +298,53 @@ def wall_bodies(rooms, exterior=EXTERIOR):
     return [w for w in getattr(W, "geoms", [W]) if w.area > 0.01], unseen
 
 
+def move_openings(old, new, ops):
+    """Openings of a changed outline: each stays on the wall it lies on, if that wall still exists."""
+    E, F, keep = _edges(old), _edges(new), []
+    for o in ops:
+        A, t = E[0][o["wall"]], E[3][o["wall"]]
+        p0, p1 = A + t * o["start"], A + t * o["end"]
+        for j in range(len(new)):
+            if F[3][j] @ t > 0.99 and abs((p0 - F[0][j]) @ F[4][j]) < 0.12:
+                u, v = max((p0 - F[0][j]) @ F[3][j], 0), min((p1 - F[0][j]) @ F[3][j], F[2][j])
+                if v - u > 0.6 * (o["end"] - o["start"]):
+                    keep.append({**o, "wall": j, "start": float(u), "end": float(v)})
+                    break
+    return keep
+
+
+def fill_wardrobes(rooms, openings, min_width=1.2, depth=(0.30, 0.85), cover=0.7):
+    """A bump into the room, as deep as a wardrobe, whose whole front looks like wide doors, with no photographed room behind
+    it, is a wardrobe: the floor it stands on belongs to the room."""
+    rooms, openings = list(rooms), list(openings)
+    for k in range(len(rooms)):
+        for _ in range(4):
+            p, ops = rooms[k], openings[k]
+            _, _, L, t, n = _edges(p)
+            N, done = len(p), True
+            turn = [t[i - 1][0] * t[i][1] - t[i - 1][1] * t[i][0] for i in range(N)]  # at the start of wall i; negative: bump
+            for i in range(N):
+                w = sum(o["end"] - o["start"] for o in ops if o["wall"] == i and o["kind"] != "window")
+                if w < min_width or w < cover * L[i]:
+                    continue
+                d = [x for x, bump in ((L[i - 1], turn[i] < -0.8), (L[(i + 1) % N], turn[(i + 1) % N] < -0.8)) if bump]
+                if not d or not depth[0] <= min(d) <= depth[1]:
+                    continue
+                a, b, h = p[i], p[(i + 1) % N], n[i] * min(d)
+                box = Polygon([a - n[i] * 0.02, b - n[i] * 0.02, b + h, a + h])
+                if any(Polygon(q).buffer(0).intersection(box).area > 0.25 * box.area for j, q in enumerate(rooms) if j != k):
+                    continue
+                q = Polygon(p).buffer(0).union(box).buffer(0.06, join_style="mitre").buffer(-0.06, join_style="mitre").simplify(0.03)
+                if q.geom_type != "Polygon" or q.interiors:
+                    continue
+                new = ccw(np.array(q.exterior.coords)[:-1])
+                rooms[k], openings[k], done = new, move_openings(p, new, [o for o in ops if o["wall"] != i]), False
+                break
+            if done:
+                break
+    return rooms, openings
+
+
 def give_back(rooms, min_depth=0.35):
     """An outline that runs through an open door into the next room: the space belongs to the room whose photos were taken
     there. Needs "cameras" [[x, y], ...] per room; overlaps thinner than min_depth are tracking drift and are left alone."""
@@ -286,18 +372,8 @@ def give_back(rooms, min_depth=0.35):
         if k not in cut:
             out.append(r)
             continue
-        old, new = ccw(r["polygon"]), ccw(np.array(P[k].exterior.coords)[:-1])
-        _, ops = oriented(r["polygon"], r.get("openings", []))
-        E, F, keep = _edges(old), _edges(new), []
-        for o in ops:  # openings move to the wall they lie on, if it still exists
-            A, t = E[0][o["wall"]], E[3][o["wall"]]
-            p0, p1 = A + t * o["start"], A + t * o["end"]
-            for j in range(len(new)):
-                if F[3][j] @ t > 0.99 and abs((p0 - F[0][j]) @ F[4][j]) < 0.12:
-                    u, v = max((p0 - F[0][j]) @ F[3][j], 0), min((p1 - F[0][j]) @ F[3][j], F[2][j])
-                    if v - u > 0.6 * (o["end"] - o["start"]):
-                        keep.append({**o, "wall": j, "start": float(u), "end": float(v)})
-                        break
+        new = ccw(np.array(P[k].exterior.coords)[:-1])
+        keep = move_openings(ccw(r["polygon"]), new, oriented(r["polygon"], r.get("openings", []))[1])
         parts = [q for q in r.get("partitions", []) if P[k].buffer(0.05).contains(LineString(np.reshape(q, (2, 2))))]
         out.append({**r, "polygon": new.tolist(), "openings": keep, "partitions": parts})
     return out
@@ -327,12 +403,13 @@ def home_plan(rooms, align=True):
                     Q[k] = rotate(Q[k], d, p.mean(0)) if len(Q[k]) else Q[k]
         dirs = home_directions(P)
         P = [snap(p, dirs) for p in P]
+        P, ops = fill_wardrobes(P, ops)
         X = align_rooms(P, ops)
         G = give_back([dict(polygon=p + x, openings=o, cameras=np.reshape(r.get("cameras", []), (-1, 2)) + x) for p, x, o, r in zip(P, X, ops, rooms)])
         P, ops = trim_overlaps([np.asarray(g["polygon"], float) for g in G]), [g["openings"] for g in G]
     else:
         X = np.zeros((len(P), 2))
-    joined = join_openings(P, ops)
+    joined = join_leftover_doors(P, join_openings(P, ops))
     walls, unseen = wall_bodies(P)
     area = [Polygon(p).area for p in P]
     Q = [q + x for q, x in zip(Q, X)]
