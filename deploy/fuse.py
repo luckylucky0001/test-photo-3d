@@ -78,12 +78,15 @@ def _solve(P, NN, R, cams, pairs, s, sig_s, sig_t, sig_r, tau):
     return H, g, pr, float(np.median(np.concatenate(err))) if err else np.nan
 
 
-def global_scale(npz, ar, G, lo=0.75, hi=2.0, n=500, seed=0, floor_z=None):
+def global_scale(npz, ar, G, lo=None, hi=None, n=500, seed=0, floor_z=None):
     """Common depth scale at which photos taken from different places agree: points of photo i, projected into photo j,
     must land on photo j's own depth. Pairs count in proportion to their parallax, because only parallax carries scale."""
     d = np.load(npz)
     pts, keep, c2w = d["pts"], d["keep"], d["cam2world"]
     V, H, W = pts.shape[:3]
+    if lo is None:  # the model's depth is right to a few percent when it saw the photo at its native field of view
+        native = abs(np.log(np.median(d["K"][:, 0, 0] / d["K_true"][:, 0, 0]))) < 0.06
+        lo, hi = (0.90, 1.12) if native else (0.75, 2.0)
     rng = np.random.default_rng(seed)
     Z = np.stack([np.where(keep[v], (pts[v] - c2w[v][:3, 3]) @ c2w[v][:3, 2], np.nan) for v in range(V)]).astype(np.float32)
     grid = np.exp(np.arange(np.log(lo), np.log(hi), 0.015))

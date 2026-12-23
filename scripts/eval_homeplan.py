@@ -5,7 +5,7 @@
 One rigid transform per home (from the camera centres) brings the phone's AR frame onto the true plan; rooms are not
 aligned one by one, so errors in their relative position count.
 Wait model: photos are taken at --shot seconds each plus --walk seconds between rooms; a room is processed as soon as it is
-complete (one GPU, first come first served, the openings call runs in parallel); the wait is the time from the last photo to the plan.
+complete, or group by group (one GPU, first come first served; recognition by API runs in parallel, a local detector shares the GPU); the wait is the time from the last photo to the plan.
 """
 
 import argparse
@@ -35,13 +35,20 @@ def true_doors(plan, shot):
     return out
 
 
-def wait(rooms, shot, walk, per_room_extra):
-    """rooms: [(photos, gpu_s, cpu_s, api_s)] -> seconds between the last photo and the finished plan."""
-    t, gpu, done = 0.0, 0.0, 0.0
-    for k, (n, g, c, a) in enumerate(rooms):
-        t += n * shot + (walk if k else 0)
-        gpu = max(gpu, t) + g
-        done = max(done, max(gpu + c, t + a))
+def wait(rooms, shot, walk, per_room_extra, workers=1):
+    """Seconds between the last photo and the finished plan. rooms: [{"chunks": [[photos, gpu_s], ...], "cpu": s, "det": s,
+    "det_on_gpu": bool}] in shooting order. A group of photos enters the GPU queue when its last photo has arrived. Recognition
+    by API starts with the photos and runs elsewhere; a local detector waits for the same GPU. The outline of a room needs both."""
+    t, gpu, cpu, done = 0.0, 0.0, 0.0, 0.0
+    for k, r in enumerate(rooms):
+        t += walk if k else 0
+        n = sum(c[0] for c in r["chunks"])
+        for m, g in r["chunks"]:
+            t += m * shot
+            gpu = max(gpu, t) + g + (r["det"] * m / n if r["det_on_gpu"] else 0)
+        ready = gpu if r["det_on_gpu"] else max(gpu, t + r["det"])
+        cpu = max(cpu, ready) + r["cpu"]
+        done = max(done, cpu)
     return done + per_room_extra - t, t
 
 
@@ -74,7 +81,7 @@ def run(home, a, res, det):
         cp.append(np.array(o["cams"])[:, :2, 3]), ct.append(np.array([true[n]["cam2world"] for n in o["names"]])[:, :2, 3])
         m = json.loads((ROOT / a.runs / home / r / a.tag / "meta.json").read_text())
         rooms.append(dict(name=r, polygon=o["polygon"], openings=o["openings"], ceiling_height_m=o["ceiling_height_m"])), idx.append(int(r[4:]))
-        times.append((m["photos"], m["inference_s"], o["total_s"], det[home, r]["info"].get("sec", 0)))
+        times.append(dict(chunks=m.get("chunks") or [[m["photos"], m["inference_s"]]], cpu=o["total_s"], det=det[home, r]["info"].get("sec", 0), det_on_gpu=not a.detector.startswith("claude")))
     if not rooms:
         return None
     H = home_plan(rooms, align=not a.no_align)
@@ -94,9 +101,9 @@ def run(home, a, res, det):
     mt = match(po, go)
     cnt = {k: [sum((go[j]["kind"] == "window") == (k == "window") for _, j, _ in mt), sum((p["kind"] == "window") == (k == "window") for p in po), sum((g["kind"] == "window") == (k == "window") for g in go)] for k in ("door", "window")}
     w, shoot = wait(times, a.shot, a.walk, H["seconds"])
-    return dict(home=home, bedrooms=plan["bedrooms"], bathrooms=plan["bathrooms"], n_rooms=len(idx), photos=sum(x[0] for x in times), area_true=ta, area_err=H["net_area_m2"] / ta - 1,
+    return dict(home=home, bedrooms=plan["bedrooms"], bathrooms=plan["bathrooms"], n_rooms=len(idx), photos=sum(c[0] for x in times for c in x["chunks"]), area_true=ta, area_err=H["net_area_m2"] / ta - 1,
                 iou_mean=float(np.mean([p["iou"] for p in per])), iou_min=min(p["iou"] for p in per), b_f1_10=float(np.mean([p["b_f1_10"] for p in per])), b_med=float(np.median([p["b_med"] for p in per])),
-                conn_tp=len(te & pe), conn_pred=len(pe), conn_true=len(te), wait_s=w, shoot_s=shoot, gpu_s=sum(x[1] for x in times), cpu_s=sum(x[2] for x in times), api_s=max(x[3] for x in times),
+                conn_tp=len(te & pe), conn_pred=len(pe), conn_true=len(te), wait_s=w, shoot_s=shoot, gpu_s=sum(c[1] for x in times for c in x["chunks"]), cpu_s=sum(x["cpu"] for x in times), api_s=max(x["det"] for x in times),
                 openings=cnt, usd=sum(det[home, x["name"]]["info"].get("usd", 0) for x in rooms), rooms=per, plan=H, R=R.tolist(), t=t.tolist(), idx=idx)
 
 
