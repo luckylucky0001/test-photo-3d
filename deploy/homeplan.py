@@ -346,12 +346,62 @@ def fill_wardrobes(rooms, openings, min_width=1.2, depth=(0.30, 0.85), cover=0.7
     return rooms, openings
 
 
+def split_shared(P, C, min_depth=0.35, margin=0.05, max_wrong=0.15):
+    """Two rooms joined by a wide opening: the photos of each look into the other, and both outlines take the same space.
+    They are split along the wall line (of either outline) that best separates where the photos of the two rooms were taken.
+    P: shapely outlines, C: camera points per room. -> set of changed rooms, pairs that were split (they are connected)."""
+    changed, joined = set(), []
+    clean = lambda q: q.buffer(-0.15, join_style="mitre").buffer(0.15, join_style="mitre")  # noqa: E731
+    for a in range(len(P)):
+        for b in range(a + 1, len(P)):
+            if P[a].geom_type != "Polygon" or P[b].geom_type != "Polygon":
+                continue
+            I = P[a].intersection(P[b])
+            if I.area < 0.3 or I.buffer(-min_depth / 2).is_empty:
+                continue
+            I = max(getattr(I, "geoms", [I]), key=lambda g: g.area)
+            ca, cb = (np.array([c.coords[0] for c in q]) for q in (C[a], C[b]))
+            if len(ca) < 3 or len(cb) < 3 or not (any(I.contains(c) for c in C[a]) and any(I.contains(c) for c in C[b])):
+                continue  # one-sided spill: give_back
+            best = None
+            for own, p in ((a, P[a]), (b, P[b])):
+                A, _, L, t, n = _edges(ccw(np.array(p.exterior.coords)[:-1]))
+                for i in np.flatnonzero(L > 0.3):
+                    o = n[i] @ A[i]
+                    far = max(n[i] @ ca.mean(0) - o, n[i] @ cb.mean(0) - o, key=abs)
+                    side = 1 if (n[i] @ ca.mean(0)) < (n[i] @ cb.mean(0)) else -1
+                    wrong = np.sum(side * (ca @ n[i] - o) > 0.1) + np.sum(side * (cb @ n[i] - o) < -0.1)
+                    r = np.array(I.exterior.coords) @ n[i] - o
+                    if wrong > max_wrong * (len(ca) + len(cb)) or abs(far) < 0.2 or r.max() < -0.3 or r.min() > 0.3:
+                        continue
+                    wall = 0.0  # wall seen along this line, in both outlines
+                    for q in (P[a], P[b]):
+                        A2, _, L2, t2, n2 = _edges(ccw(np.array(q.exterior.coords)[:-1]))
+                        m = (np.abs(t2 @ n[i]) < 0.05) & (np.abs(A2 @ n[i] - o) < 0.2)
+                        wall += L2[m].sum()
+                    k = (-wrong, wall)
+                    if best is None or k > best[0]:
+                        best = (k, n[i] * side, o * side)
+            if best is None:
+                continue
+            _, n, o = best  # a lies on the side n x < o
+            T = np.array([-n[1], n[0]])
+            half = lambda s, e: Polygon([n * o + T * 99 + n * e, n * o - T * 99 + n * e, n * o - T * 99 + n * s * 99, n * o + T * 99 + n * s * 99])  # noqa: E731, B023
+            new = [clean(P[a].difference(I.buffer(margin).union(P[b]).intersection(half(1, -margin)))), clean(P[b].difference(I.buffer(margin).union(P[a]).intersection(half(-1, margin))))]
+            new = [max(getattr(q, "geoms", [q]), key=lambda g: g.area).simplify(0.03) for q in new]
+            if all(q.geom_type == "Polygon" and q.area > 0.8 and not q.interiors for q in new):
+                P[a], P[b] = new
+                changed |= {a, b}
+                joined.append((a, b))
+    return changed, joined
+
+
 def give_back(rooms, min_depth=0.35):
     """An outline that runs through an open door into the next room: the space belongs to the room whose photos were taken
     there. Needs "cameras" [[x, y], ...] per room; overlaps thinner than min_depth are tracking drift and are left alone."""
     P = [Polygon(ccw(r["polygon"])).buffer(0) for r in rooms]
     C = [[Point(c) for c in r.get("cameras", [])] for r in rooms]
-    cut = set()
+    cut, joined = split_shared(P, C, min_depth)
     for a in range(len(rooms)):
         for b in range(len(rooms)):
             if a == b or P[a].geom_type != "Polygon" or P[b].geom_type != "Polygon":
@@ -376,6 +426,17 @@ def give_back(rooms, min_depth=0.35):
         new = ccw(np.array(P[k].exterior.coords)[:-1])
         keep = move_openings(ccw(r["polygon"]), new, oriented(r["polygon"], r.get("openings", []))[1])
         parts = [q for q in r.get("partitions", []) if P[k].buffer(0.05).contains(LineString(np.reshape(q, (2, 2))))]
+        for a, b in joined:  # the wide opening: the part of the new wall that neither outline had before
+            if a != k:
+                continue
+            seen = unary_union([Polygon(rooms[i]["polygon"]).exterior for i in (a, b)]).buffer(0.2)
+            A, B, L, t, _ = _edges(new)
+            free = [(g.length, i, g) for i in range(len(new)) for h in [LineString([A[i], B[i]]).intersection(P[b].buffer(0.3)).difference(seen)] for g in getattr(h, "geoms", [h]) if g.length > 0.8]
+            if free:
+                _, i, g = max(free, key=lambda x: x[0])
+                u, v = sorted((np.array(c) - A[i]) @ t[i] for c in (g.coords[0], g.coords[-1]))
+                if not any(o["wall"] == i and min(o["end"], v) - max(o["start"], u) > 0.3 for o in keep):
+                    keep.append(dict(wall=int(i), start=float(u), end=float(v), kind="passage", votes=2))
         out.append({**r, "polygon": new.tolist(), "openings": keep, "partitions": parts})
     return out
 

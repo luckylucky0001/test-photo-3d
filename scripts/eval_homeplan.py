@@ -71,12 +71,13 @@ def run(home, a, res, det):
     plan = json.loads((PLANS / f"{home}.json").read_text())
     names = sorted(r.name for r in (HOMES / home).iterdir() if r.is_dir())
     true = json.loads((HOMES / home / ("ar_true.json" if a.tag == "ar" else f"{a.tag}.json")).read_text())
-    rooms, idx, cp, ct, times = [], [], [], [], []
+    rooms, idx, cp, ct, times, lost = [], [], [], [], [], []
     for r in names:
         if (home, r) not in res:
             return None  # not reconstructed yet
         o = res[home, r]
         if len(o["polygon"]) < 3:
+            lost.append(int(r[4:]))  # photographed, but no outline: counts as a room with overlap 0 and as missing area
             continue
         cp.append(np.array(o["cams"])[:, :2, 3]), ct.append(np.array([true[n]["cam2world"] for n in o["names"]])[:, :2, 3])
         m = json.loads((ROOT / a.runs / home / r / a.tag / "meta.json").read_text())
@@ -92,20 +93,22 @@ def run(home, a, res, det):
         gt = np.array(plan["rooms"][i]["polygon"])
         s = score(G(H["rooms"][k]["polygon"]), gt)
         per.append({"room": rooms[k]["name"], "type": plan["rooms"][i]["type"], "corners": len(gt), **{x: float(s[x]) for x in ("iou", "area_err", "b_f1_5", "b_f1_10", "b_f1_20", "b_med")}})
-    ta = sum(Polygon(plan["rooms"][i]["polygon"]).area for i in idx)
-    td = [d for d in true_doors(plan, idx) if d["known"]]
+    per += [{"room": f"room{i:02d}", "type": plan["rooms"][i]["type"], "corners": len(plan["rooms"][i]["polygon"]), "iou": 0.0, "area_err": -1.0, "b_f1_5": 0.0, "b_f1_10": 0.0, "b_f1_20": 0.0, "b_med": 9.0} for i in lost]
+    every = idx + lost
+    ta = sum(Polygon(plan["rooms"][i]["polygon"]).area for i in every)
+    td = [d for d in true_doors(plan, every) if d["known"]]
     te = {d["rooms"] for d in td}
     pe = {tuple(sorted(idx[k] for k in c)) for c in H["connections"]}
-    go = true_openings(plan, idx)
+    go = true_openings(plan, every)
     po = [dict(kind=o["kind"], p0=G(np.array(o["polygon"])[[0, 3]].mean(0)).tolist(), p1=G(np.array(o["polygon"])[[1, 2]].mean(0)).tolist(), width=o["width"]) for o in H["openings"]]
     mt = match(po, go)
     cnt = {k: [sum((go[j]["kind"] == "window") == (k == "window") for _, j, _ in mt), sum((p["kind"] == "window") == (k == "window") for p in po), sum((g["kind"] == "window") == (k == "window") for g in go)] for k in ("door", "window")}
     sure = {k: [sum((go[j]["kind"] == "window") == (k == "window") and not H["openings"][i]["confirm"] for i, j, _ in mt), sum((o["kind"] == "window") == (k == "window") and not o["confirm"] for o in H["openings"])] for k in ("door", "window")}
     w, shoot = wait(times, a.shot, a.walk, H["seconds"])
-    return dict(home=home, bedrooms=plan["bedrooms"], bathrooms=plan["bathrooms"], n_rooms=len(idx), photos=sum(c[0] for x in times for c in x["chunks"]), area_true=ta, area_err=H["net_area_m2"] / ta - 1,
+    return dict(home=home, bedrooms=plan["bedrooms"], bathrooms=plan["bathrooms"], n_rooms=len(every), lost=len(lost), photos=sum(c[0] for x in times for c in x["chunks"]), area_true=ta, area_err=H["net_area_m2"] / ta - 1,
                 iou_mean=float(np.mean([p["iou"] for p in per])), iou_min=min(p["iou"] for p in per), b_f1_10=float(np.mean([p["b_f1_10"] for p in per])), b_med=float(np.median([p["b_med"] for p in per])),
                 conn_tp=len(te & pe), conn_pred=len(pe), conn_true=len(te), wait_s=w, shoot_s=shoot, gpu_s=sum(c[1] for x in times for c in x["chunks"]), cpu_s=sum(x["cpu"] for x in times), api_s=max(x["det"] for x in times),
-                openings=cnt, sure=sure, usd=sum(det[home, x["name"]]["info"].get("usd", 0) for x in rooms), rooms=per, plan=H, R=R.tolist(), t=t.tolist(), idx=idx, true=[plan["rooms"][i]["polygon"] for i in idx])
+                openings=cnt, sure=sure, usd=sum(det[home, x["name"]]["info"].get("usd", 0) for x in rooms), rooms=per, plan=H, R=R.tolist(), t=t.tolist(), idx=idx, true=[plan["rooms"][i]["polygon"] for i in every])
 
 
 def draw(ax, r):

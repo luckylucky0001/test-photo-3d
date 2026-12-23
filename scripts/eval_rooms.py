@@ -190,7 +190,7 @@ def main():
         gt, gp = truth(plan, i), np.array(plan["rooms"][i]["polygon"])
         poly = np.array(r["polygon"]).reshape(-1, 2)
         if len(poly) < 3:
-            poly = np.zeros((3, 2))
+            poly = np.array([[0, 0], [0.02, 0], [0, 0.02]])  # no outline found: overlap 0
         G = poly @ R.T + t
         s = {k: float(v) for k, v in score(G, gp).items() if np.isscalar(v)}
         true = json.loads((HOMES / hr[0] / ("ar_true.json" if a.tag == "ar" else f"{a.tag}.json")).read_text())  # the room on its own, without its position in the home
