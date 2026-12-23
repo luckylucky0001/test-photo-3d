@@ -51,15 +51,15 @@ class Params:
     sat_all: float = 4.0         # wall evidence saturates when 1 / sat_all of the height is occupied
     sat_hi: float = 1.3          # ... or 1 / sat_hi of the band above the doors
     closing: float = 1.0         # 1 = offer closing lines at the free ends of walls
-    enc_lo: float = 0.45         # enclosure (share of directions that hit a wall) that counts as outside
-    enc_hi: float = 0.85         # ... and as inside
+    enc_lo: float = 0.60         # enclosure (share of directions that hit a wall) that counts as outside
+    enc_hi: float = 0.95         # ... and as inside
     w_enc: float = 0.6           # weight of enclosure against "there are points here"
     free_views: float = 2.0      # photos that must have looked across a spot before it surely belongs to the room
     tall_share: float = 0.35     # share of furniture votes that turns a whole front into furniture
     tall_depth: float = 0.60     # usual depth of wardrobes and fridges (m)
     w_tall: float = 0.40         # room evidence of the floor under them
     w_seg: float = 1.5           # weight of a recognised door or window per metre, relative to a full-height wall
-    w_unseen: float = 0.35       # room evidence of an enclosed spot that no photo looked across
+    w_unseen: float = 0.60       # room evidence of an enclosed spot that no photo looked across
 
 
 # ---------------------------------------------------------------- basics

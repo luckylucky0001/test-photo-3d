@@ -61,11 +61,7 @@ def one(job):
     f = RUNS / scene / tag / "views.npz"
     if not f.exists():
         return None
-    if tag.startswith("ar") and "K_true" in np.load(f).files:
-        X, N, C, V, _, cams = fuse(f, json.loads((ROOT / f"data/ar_cameras/scannetppv2_{scene}.json").read_text()), z_up=np.array(ref["R"]))
-        T = np.eye(4)
-    else:
-        X, N, C, V, T = load_views(f)
+    X, N, C, V, T = load_views(f)
     r = floor_plan(X, N, C, V, P=Params(**params))
     M = to_laser(scene, f, ref)
     q = carry(r["polygon"], T, M)
