@@ -48,7 +48,41 @@ MapAnything-Apache accepts camera intrinsics as input, but on 67° photos (a pho
 
 ## Results on whole homes
 
-@@HOMES@@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="figures/floorplan-homes-dark.svg">
+  <img src="figures/floorplan-homes.svg" alt="Computed plans of eight homes the method had never seen, with the true room outlines" width="100%">
+</picture>
+
+These eight homes were chosen and rendered after all tuning had ended, and scored **once** with frozen code. Recognition ran offline.
+
+| Home | Rooms | Photos | Room overlap | Total floor area | Doors between rooms found |
+|---|---|---|---|---|---|
+| 2B1B, slanted walls | 5 | 52 | 83% | +0.3% | 4 of 4 |
+| 2B1B | 6 | 60 | 92% | +1.1% | 5 of 5 |
+| 3B2B | 8 | 83 | 91% | −2.4% | 6 of 7 |
+| 3B2B | 6 | 67 | 87% | −1.2% | 4 of 5 |
+| 3B2B | 8 | 84 | 87% | +5.4% | 5 of 8 |
+| 4B3B | 9 | 90 | 92% | −0.5% | 7 of 8 |
+| 4B3B, slanted walls | 8 | 88 | 90% | +0.9% | 7 of 7 |
+| 4B3B | 10 | 102 | 82% | −4.5% | 7 of 10 |
+| **All** | **60** | **626** | **88%** | **2.0% off on average** | **45 of 54** |
+
+*Room overlap* is the shared area divided by the combined area of computed and true room, averaged over the rooms of a home. The whole home is aligned once, so a room in the wrong place counts as an error too.
+
+* **Walls** are 5.6 cm off (median over rooms). Taken room by room, without errors of position in the home, it is 3.8 cm.
+* **Living rooms, bedrooms and kitchens** reach 91% overlap, corridors 80%, bathrooms and storage rooms 83%. In a small room the same few centimeters weigh more.
+* **Doors drawn with a solid line: 40 of 42 are right.** Dashed ones ("please confirm"): 26 of 47. Windows: 19 of 25 solid, 9 of 24 dashed.
+* **Total area is more reliable than single rooms**, because errors cancel out: a home is 2.0% off on average, a single room 7.5%.
+
+**Three held-out sets.** Each was scored once with the code of that moment; what it revealed was then fixed, and new homes were chosen for the next one. Only the last row describes the current program.
+
+| Set | Homes | Room overlap | Total area error | Changed afterwards |
+|---|---|---|---|---|
+| 1 | 11 (87 rooms) | 84% | 2.5% | capture rule for small rooms, drift correction, wardrobes, doubtful doors marked |
+| 2 | 9 (72 rooms) | 86% | 3.3% | wide openings, failure handling, scale guard for tiny rooms |
+| **3** | **8 (60 rooms)** | **88%** | **2.0%** | nothing |
+
+The sets differ in difficulty, so part of the increase is chance: set 3 happens to contain no closet under 1.3 m², and on such closets the program fails.
 
 ## Results on real data
 

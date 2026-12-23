@@ -10,7 +10,9 @@ import sys
 from pathlib import Path
 
 import numpy as np
-from shapely.geometry import Polygon
+from shapely import affinity
+from shapely.geometry import LineString, Point, Polygon
+from shapely.ops import polylabel
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -66,8 +68,19 @@ def draw_home(ax, t, h, truth=True, labels=True):
         for q in m.get("partitions", []):
             ax.plot(*T(q).T, color=t["ink"], alpha=0.82, lw=2.4, solid_capstyle="butt", zorder=2.5)
         if labels and Polygon(p).area > 3.4:
-            x = Polygon(p).representative_point()
-            ax.text(x.x, x.y, f"{room_label(h['rooms'][k]['type'])}\n{m['area_m2']:.1f} m²", ha="center", va="center", fontsize=6.4, color=t["ink2"], zorder=5, linespacing=1.25)
+            kind = h["rooms"][k]["type"]
+            free = Polygon(p)
+            for i in m.get("partitions", []):
+                free = free.difference(LineString(T(i)).buffer(0.1))
+            free = affinity.scale(max(getattr(free, "geoms", [free]), key=lambda g: g.area), 0.7, 1, origin=(0, 0))  # text is wider than high
+            x = polylabel(free, 0.05)
+            r = free.boundary.distance(x)
+            lo, hi = np.array(free.bounds[:2]), np.array(free.bounds[2:])
+            grid = [Point(u, v) for u in np.linspace(lo[0], hi[0], 40) for v in np.linspace(lo[1], hi[1], 40)]
+            good = [g for g in grid if free.contains(g) and free.boundary.distance(g) > min(0.85 * r, 0.8)] or [x]
+            x = min(good, key=free.centroid.distance)  # near the middle, among the places with enough room
+            name = "" if kind == "BATHROOM" and m["area_m2"] > 12 or r < 0.55 else room_label(kind) + "\n"  # the dataset calls one hall with a bath "bathroom"
+            ax.text(x.x / 0.7, x.y, f"{name}{m['area_m2']:.1f} m²", ha="center", va="center", fontsize=6.4, color=t["ink2"], zorder=5, linespacing=1.25)
     for q in h["plan"]["openings"]:
         ax.fill(*T(q["polygon"]).T, color=t["s"][OPEN[q["kind"]]], lw=0, zorder=3)
     if truth:
@@ -93,8 +106,8 @@ def fig_homes(theme, prev):
     iou, area = np.mean([x["iou_mean"] for x in H]), np.mean([abs(x["area_err"]) for x in H])
     heading(fig, t, tr(f"{n} homes the method never saw: mean room overlap {iou:.0%}, floor area off by {area:.1%} on average",
                        f"{n} 套从未用来调参的房子：房间平均重合度 {iou:.0%}，总面积平均误差 {area:.1%}"),
-            tr("Photos → plan, fully offline. All held-out homes are shown, none left out. Real apartment layouts (Swiss Dwellings, CC BY 4.0), rendered photos, simulated AR drift.",
-               "照片 → 平面图，完全离线。留出的房子全部列出，没有挑选。户型是真实公寓（Swiss Dwellings，CC BY 4.0），照片为渲染，AR 漂移为模拟。"))
+            tr("Photos → plan, fully offline. All homes of the last held-out set are shown. Real apartment layouts (Swiss Dwellings, CC BY 4.0), rendered photos, simulated AR drift.",
+               "照片 → 平面图，完全离线。最后一批留出的房子全部列出，没有挑选。户型是真实公寓（Swiss Dwellings，CC BY 4.0），照片为渲染，AR 漂移为模拟。"))
     legend_keys(fig, t, [(tr("Window", "窗"), t["s"][0], {"marker": "s"}), (tr("Door or passage", "门或门洞"), t["s"][1], {"marker": "s"}), (tr("True room outline", "真实房间轮廓"), t["s"][2], {"marker": "_"})])
     for ax in axs.flat:
         ax.axis("off")
@@ -103,7 +116,7 @@ def fig_homes(theme, prev):
         lo, hi, _ = draw_home(ax, t, x)
         big = max(big, (hi - lo)[0] / 1.18, (hi - lo)[1])
         ax._c = (lo + hi) / 2
-        ax.set_title(f"{x['bedrooms']}B{x['bathrooms']}B · {x['area_true']:.0f} m²   " + tr(f"overlap {x['iou_mean']:.0%} · doors {x['conn_tp']}/{x['conn_true']}", f"重合 {x['iou_mean']:.0%} · 门 {x['conn_tp']}/{x['conn_true']}"),
+        ax.set_title(f"{x['bedrooms']}B{x['bathrooms']}B · {x['area_true']:.0f} m²   " + tr(f"overlap {x['iou_mean']:.0%} · doors between rooms {x['conn_tp']}/{x['conn_true']}", f"重合 {x['iou_mean']:.0%} · 房间之间的门 {x['conn_tp']}/{x['conn_true']}"),
                      loc="left", fontsize=9.5, color=t["ink"], fontweight="bold", pad=5)
     for ax in axs.flat[:n]:
         ax.set_xlim(ax._c[0] - big * 0.59, ax._c[0] + big * 0.59), ax.set_ylim(ax._c[1] - big / 2, ax._c[1] + big / 2)
