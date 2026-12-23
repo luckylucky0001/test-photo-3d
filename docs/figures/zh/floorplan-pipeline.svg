@@ -2213,7 +2213,7 @@ z
     </g>
    </g>
    <g id="text_4">
-    <!-- 每间 8–12 张照片， -->
+    <!-- 每间 8–20 张照片， -->
     <g style="fill: #666666" transform="translate(28.8 119.588437) scale(0.09375 -0.09375)">
      <defs>
       <path id="PingFangSC-Regular-1cf5" d="M 1958 3494 
@@ -2307,15 +2307,25 @@ L 4954 2566
 L 320 2566 
 z
 " transform="scale(0.015625)"/>
-      <path id="PingFangSC-Regular-14" d="M 1472 4570 
-C 1318 4397 1139 4243 922 4102 
-C 704 3974 486 3885 282 3827 
-L 282 3302 
-C 710 3430 1069 3635 1357 3930 
-L 1357 0 
-L 1882 0 
-L 1882 4570 
-L 1472 4570 
+      <path id="PingFangSC-Regular-13" d="M 1920 4659 
+C 1370 4659 960 4422 685 3936 
+C 442 3526 320 2976 320 2285 
+C 320 1594 442 1043 685 634 
+C 960 154 1370 -90 1920 -90 
+C 2464 -90 2874 154 3155 634 
+C 3398 1043 3520 1594 3520 2285 
+C 3520 2976 3398 3526 3155 3936 
+C 2874 4422 2464 4659 1920 4659 
+z
+M 1920 4211 
+C 2330 4211 2624 3994 2803 3552 
+C 2931 3245 3002 2822 3002 2285 
+C 3002 1754 2931 1331 2803 1018 
+C 2624 582 2330 358 1920 358 
+C 1510 358 1216 582 1037 1018 
+C 909 1331 845 1754 845 2285 
+C 845 2822 909 3245 1037 3552 
+C 1216 3994 1510 4211 1920 4211 
 z
 " transform="scale(0.015625)"/>
       <path id="PingFangSC-Regular-b5f" d="M 3046 5222 
@@ -2482,13 +2492,13 @@ z
      <use xlink:href="#PingFangSC-Regular-3" transform="translate(200 0)"/>
      <use xlink:href="#PingFangSC-Regular-1b" transform="translate(233.296875 0)"/>
      <use xlink:href="#PingFangSC-Regular-143" transform="translate(293.296875 0)"/>
-     <use xlink:href="#PingFangSC-Regular-14" transform="translate(375.703125 0)"/>
-     <use xlink:href="#PingFangSC-Regular-15" transform="translate(415.796875 0)"/>
-     <use xlink:href="#PingFangSC-Regular-3" transform="translate(475.796875 0)"/>
-     <use xlink:href="#PingFangSC-Regular-b5f" transform="translate(509.09375 0)"/>
-     <use xlink:href="#PingFangSC-Regular-1199" transform="translate(609.09375 0)"/>
-     <use xlink:href="#PingFangSC-Regular-11c6" transform="translate(709.09375 0)"/>
-     <use xlink:href="#PingFangSC-Regular-485" transform="translate(809.09375 0)"/>
+     <use xlink:href="#PingFangSC-Regular-15" transform="translate(375.703125 0)"/>
+     <use xlink:href="#PingFangSC-Regular-13" transform="translate(435.703125 0)"/>
+     <use xlink:href="#PingFangSC-Regular-3" transform="translate(495.703125 0)"/>
+     <use xlink:href="#PingFangSC-Regular-b5f" transform="translate(529 0)"/>
+     <use xlink:href="#PingFangSC-Regular-1199" transform="translate(629 0)"/>
+     <use xlink:href="#PingFangSC-Regular-11c6" transform="translate(729 0)"/>
+     <use xlink:href="#PingFangSC-Regular-485" transform="translate(829 0)"/>
     </g>
     <!-- 点“下一间”， -->
     <g style="fill: #666666" transform="translate(28.8 133.693418) scale(0.09375 -0.09375)">
@@ -6851,27 +6861,6 @@ z
     <!-- （CPU，0.05 秒） -->
     <g style="fill: #666666" transform="translate(696.96 161.781064) scale(0.09375 -0.09375)">
      <defs>
-      <path id="PingFangSC-Regular-13" d="M 1920 4659 
-C 1370 4659 960 4422 685 3936 
-C 442 3526 320 2976 320 2285 
-C 320 1594 442 1043 685 634 
-C 960 154 1370 -90 1920 -90 
-C 2464 -90 2874 154 3155 634 
-C 3398 1043 3520 1594 3520 2285 
-C 3520 2976 3398 3526 3155 3936 
-C 2874 4422 2464 4659 1920 4659 
-z
-M 1920 4211 
-C 2330 4211 2624 3994 2803 3552 
-C 2931 3245 3002 2822 3002 2285 
-C 3002 1754 2931 1331 2803 1018 
-C 2624 582 2330 358 1920 358 
-C 1510 358 1216 582 1037 1018 
-C 909 1331 845 1754 845 2285 
-C 845 2822 909 3245 1037 3552 
-C 1216 3994 1510 4211 1920 4211 
-z
-" transform="scale(0.015625)"/>
       <path id="PingFangSC-Regular-11" d="M 845 762 
 C 730 762 640 723 570 646 
 C 493 570 454 480 454 365 

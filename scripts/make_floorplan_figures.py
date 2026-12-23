@@ -130,7 +130,7 @@ def fig_tiers(theme, prev):
     t = THEMES[theme]
     rows = D["rows"]
     fig, axs = fig_axes(t, 1180, 215 + 38 * len(rows), ncols=4, left_px=270, right_px=40, top_px=165, bottom_px=42, wspace=0.2)
-    heading(fig, t, tr("Recognizing doors and windows: Haiku comes within a few points of Sonnet and Opus, at 1/20 to 1/35 of the price", "识别门窗：Haiku 只比 Sonnet、Opus 低几个点，价格是它们的 1/20 到 1/35"),
+    heading(fig, t, tr("Recognizing doors and windows: Haiku comes close to Sonnet and Opus at 1/20 to 1/35 of the price", "识别门窗：Haiku 只比 Sonnet、Opus 低几个点，价格是它们的 1/20 到 1/35"),
             tr(f"{D['n_rooms']} development rooms, one photo per request, low effort. The recognizer changes the outline by less than 3 points; doors and windows by much more.\nCost is for a home of 8 rooms. “Offline” models run on the same machine and cost nothing per call.",
                f"{D['n_rooms']} 个开发房间，每次请求一张照片，low effort。换识别模型，轮廓重合度相差不到 3 个点，门窗差得多。\n费用按 8 间房的房子计算。“离线”模型在本机运行，没有调用费。"))
     spec = [("own_iou", tr("Room outline overlap (IoU)", "房间轮廓重合度（IoU）"), (0.85, 0.95), "{:.3f}"), ("door_f1", tr("Doors (F1)", "门（F1）"), (0.4, 1.0), "{:.2f}"),
@@ -251,7 +251,7 @@ def fig_pipeline(theme, prev):
     fig, ax = canvas(t, 1180, 470)
     text(ax, t, 24, 18, tr("From phone photos to a floor plan of the whole home", "从手机照片到整套房子的平面图"), 20, weight="bold")
     text(ax, t, 24, 48, tr("Every part is licensed for commercial use. Steps 2 and 3 run while the user is still shooting.", "每个环节的许可都允许商用。第 2、3 步在用户拍摄时就开始运行。"), 13, color=t["ink2"])
-    cols = [(24, "1", tr("Phone app", "手机 App"), tr("8–12 photos per room,\n“next room” button,\none AR session for\nthe whole home", "每间 8–12 张照片，\n点“下一间”，\n整套房子用同一个\nAR 会话"), 0),
+    cols = [(24, "1", tr("Phone app", "手机 App"), tr("8–20 photos per room,\n“next room” button,\none AR session for\nthe whole home", "每间 8–20 张照片，\n点“下一间”，\n整套房子用同一个\nAR 会话"), 0),
             (256, "2", tr("3D from photos", "照片 → 3D"), tr("MapAnything-Apache\nwith a gray border,\n4 photos at a time\n(GPU)", "MapAnything-Apache\n加灰边输入，\n每 4 张一组\n（GPU）"), 0),
             (488, "4", tr("Align and measure", "对齐并量准"), tr("True camera rays, AR\nposes and floor height;\nphotos corrected\nagainst each other (CPU)", "真实相机光线、AR 位姿\n和地面高度；\n照片之间互相校正\n（CPU）"), 2),
             (720, "5", tr("Room outline", "房间轮廓"), tr("Wall lines, minimum\ncut for any shape,\npartition walls, doors\nand windows (CPU)", "提取墙线，用最小割\n适应任意形状，\n加上隔墙和门窗\n（CPU）"), 2),

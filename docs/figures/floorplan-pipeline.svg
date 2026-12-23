@@ -1283,7 +1283,7 @@ z
     </g>
    </g>
    <g id="text_4">
-    <!-- 8–12 photos per room, -->
+    <!-- 8–20 photos per room, -->
     <g style="fill: #666666" transform="translate(28.8 118.955625) scale(0.09375 -0.09375)">
      <defs>
       <path id="PingFangSC-Regular-1b" d="M 1920 4659 
@@ -1334,15 +1334,25 @@ L 4954 2566
 L 320 2566 
 z
 " transform="scale(0.015625)"/>
-      <path id="PingFangSC-Regular-14" d="M 1472 4570 
-C 1318 4397 1139 4243 922 4102 
-C 704 3974 486 3885 282 3827 
-L 282 3302 
-C 710 3430 1069 3635 1357 3930 
-L 1357 0 
-L 1882 0 
-L 1882 4570 
-L 1472 4570 
+      <path id="PingFangSC-Regular-13" d="M 1920 4659 
+C 1370 4659 960 4422 685 3936 
+C 442 3526 320 2976 320 2285 
+C 320 1594 442 1043 685 634 
+C 960 154 1370 -90 1920 -90 
+C 2464 -90 2874 154 3155 634 
+C 3398 1043 3520 1594 3520 2285 
+C 3520 2976 3398 3526 3155 3936 
+C 2874 4422 2464 4659 1920 4659 
+z
+M 1920 4211 
+C 2330 4211 2624 3994 2803 3552 
+C 2931 3245 3002 2822 3002 2285 
+C 3002 1754 2931 1331 2803 1018 
+C 2624 582 2330 358 1920 358 
+C 1510 358 1216 582 1037 1018 
+C 909 1331 845 1754 845 2285 
+C 845 2822 909 3245 1037 3552 
+C 1216 3994 1510 4211 1920 4211 
 z
 " transform="scale(0.015625)"/>
       <path id="PingFangSC-Regular-f" d="M 845 762 
@@ -1363,25 +1373,25 @@ z
      </defs>
      <use xlink:href="#PingFangSC-Regular-1b"/>
      <use xlink:href="#PingFangSC-Regular-143" transform="translate(60 0)"/>
-     <use xlink:href="#PingFangSC-Regular-14" transform="translate(142.40625 0)"/>
-     <use xlink:href="#PingFangSC-Regular-15" transform="translate(182.5 0)"/>
-     <use xlink:href="#PingFangSC-Regular-3" transform="translate(242.5 0)"/>
-     <use xlink:href="#PingFangSC-Regular-53" transform="translate(275.796875 0)"/>
-     <use xlink:href="#PingFangSC-Regular-4b" transform="translate(334.390625 0)"/>
-     <use xlink:href="#PingFangSC-Regular-52" transform="translate(389.984375 0)"/>
-     <use xlink:href="#PingFangSC-Regular-57" transform="translate(448.578125 0)"/>
-     <use xlink:href="#PingFangSC-Regular-52" transform="translate(484.078125 0)"/>
-     <use xlink:href="#PingFangSC-Regular-56" transform="translate(542.671875 0)"/>
-     <use xlink:href="#PingFangSC-Regular-3" transform="translate(593.171875 0)"/>
-     <use xlink:href="#PingFangSC-Regular-53" transform="translate(626.46875 0)"/>
-     <use xlink:href="#PingFangSC-Regular-48" transform="translate(685.0625 0)"/>
-     <use xlink:href="#PingFangSC-Regular-55" transform="translate(740.5625 0)"/>
-     <use xlink:href="#PingFangSC-Regular-3" transform="translate(777.0625 0)"/>
-     <use xlink:href="#PingFangSC-Regular-55" transform="translate(810.359375 0)"/>
-     <use xlink:href="#PingFangSC-Regular-52" transform="translate(846.859375 0)"/>
-     <use xlink:href="#PingFangSC-Regular-52" transform="translate(905.453125 0)"/>
-     <use xlink:href="#PingFangSC-Regular-50" transform="translate(964.046875 0)"/>
-     <use xlink:href="#PingFangSC-Regular-f" transform="translate(1049.546875 0)"/>
+     <use xlink:href="#PingFangSC-Regular-15" transform="translate(142.40625 0)"/>
+     <use xlink:href="#PingFangSC-Regular-13" transform="translate(202.40625 0)"/>
+     <use xlink:href="#PingFangSC-Regular-3" transform="translate(262.40625 0)"/>
+     <use xlink:href="#PingFangSC-Regular-53" transform="translate(295.703125 0)"/>
+     <use xlink:href="#PingFangSC-Regular-4b" transform="translate(354.296875 0)"/>
+     <use xlink:href="#PingFangSC-Regular-52" transform="translate(409.890625 0)"/>
+     <use xlink:href="#PingFangSC-Regular-57" transform="translate(468.484375 0)"/>
+     <use xlink:href="#PingFangSC-Regular-52" transform="translate(503.984375 0)"/>
+     <use xlink:href="#PingFangSC-Regular-56" transform="translate(562.578125 0)"/>
+     <use xlink:href="#PingFangSC-Regular-3" transform="translate(613.078125 0)"/>
+     <use xlink:href="#PingFangSC-Regular-53" transform="translate(646.375 0)"/>
+     <use xlink:href="#PingFangSC-Regular-48" transform="translate(704.96875 0)"/>
+     <use xlink:href="#PingFangSC-Regular-55" transform="translate(760.46875 0)"/>
+     <use xlink:href="#PingFangSC-Regular-3" transform="translate(796.96875 0)"/>
+     <use xlink:href="#PingFangSC-Regular-55" transform="translate(830.265625 0)"/>
+     <use xlink:href="#PingFangSC-Regular-52" transform="translate(866.765625 0)"/>
+     <use xlink:href="#PingFangSC-Regular-52" transform="translate(925.359375 0)"/>
+     <use xlink:href="#PingFangSC-Regular-50" transform="translate(983.953125 0)"/>
+     <use xlink:href="#PingFangSC-Regular-f" transform="translate(1069.453125 0)"/>
     </g>
     <!-- “next room” button, -->
     <g style="fill: #666666" transform="translate(28.8 133.693418) scale(0.09375 -0.09375)">
@@ -2498,27 +2508,6 @@ z
     <!-- (CPU, 0.05 s) -->
     <g style="fill: #666666" transform="translate(696.96 161.781064) scale(0.09375 -0.09375)">
      <defs>
-      <path id="PingFangSC-Regular-13" d="M 1920 4659 
-C 1370 4659 960 4422 685 3936 
-C 442 3526 320 2976 320 2285 
-C 320 1594 442 1043 685 634 
-C 960 154 1370 -90 1920 -90 
-C 2464 -90 2874 154 3155 634 
-C 3398 1043 3520 1594 3520 2285 
-C 3520 2976 3398 3526 3155 3936 
-C 2874 4422 2464 4659 1920 4659 
-z
-M 1920 4211 
-C 2330 4211 2624 3994 2803 3552 
-C 2931 3245 3002 2822 3002 2285 
-C 3002 1754 2931 1331 2803 1018 
-C 2624 582 2330 358 1920 358 
-C 1510 358 1216 582 1037 1018 
-C 909 1331 845 1754 845 2285 
-C 845 2822 909 3245 1037 3552 
-C 1216 3994 1510 4211 1920 4211 
-z
-" transform="scale(0.015625)"/>
       <path id="PingFangSC-Regular-18" d="M 672 4570 
 L 429 2048 
 L 928 2048 

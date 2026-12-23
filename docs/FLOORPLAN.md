@@ -11,7 +11,15 @@ Photograph each room with a phone inside one AR session and get a floor plan of 
 
 ## Summary
 
-@@SUMMARY@@
+| Question | Answer |
+|---|---|
+| **How accurate?** | On 8 unseen homes from 2B1B to 4B3B (60 rooms): computed and true rooms overlap by **88%**, walls are off by 5.6 cm (median), total floor area by **2.0%** (average) |
+| **Doors and windows?** | 45 of 54 doors between rooms found, 6 false ones. Doors drawn solid are right 40 times out of 42. Windows are weaker: 28 of 47 found. The app should let the user correct both |
+| **How long does the user wait?** | **about 3 s** after the last photo on one Mac, if photos are processed while the user is shooting; 24–85 s if everything is sent at the end |
+| **What does it cost?** | No fee per plan when run offline. With Claude Haiku 5.5 instead of the offline recognizer, about US$0.02 per home; it found more doors and windows on the development rooms and was not run on the unseen homes |
+| **Which homes?** | Any straight-walled layout on one floor: L-shaped rooms, slanted walls, open-plan areas. Tested up to 5 bedrooms |
+| **What does the phone need?** | AR tracking (ARKit or ARCore). No LiDAR |
+| **Commercial use?** | All licenses allow it. One caveat about the model's training data: see [Licenses](#licenses) |
 
 **Not proven yet:** real phones in real homes. The whole-home numbers come from real apartment layouts with *rendered* photos and *simulated* tracking drift. Real photos were tested only room by room. See [Limits](#limits).
 
@@ -110,7 +118,24 @@ These are 33 development rooms. Haiku was not run on the held-out homes, so its 
 
 ## Speed
 
-@@SPEED@@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="figures/floorplan-wait-dark.svg">
+  <img src="figures/floorplan-wait.svg" alt="Waiting time after the last photo for homes from 1B1B to 4B3B: processed while shooting against processed afterwards" width="100%">
+</picture>
+
+The app should upload each photo as it is taken. The server then works while the user walks through the home, and only the last room is left at the end.
+
+| Home | Rooms | Photos | Shooting | **Wait, processed while shooting** | Wait, everything sent at the end |
+|---|---|---|---|---|---|
+| 1B1B | 3 | 36 | 1:47 | **2.6 s** | 24 s |
+| 2B1B | 6 | 58 | 3:07 | **3.0 s** | 38 s |
+| 3B2B | 9 | 89 | 4:49 | **2.5 s** | 60 s |
+| 4B3B | 13 | 133 | 7:13 | **2.7 s** | 85 s |
+
+* Measured once per home with the final code on one Apple M6 Mac (32 GB), offline, nothing else running. Shooting was simulated at one photo every 2.5 s plus 8 s of walking between rooms. Time for uploading is not included. In the 3B2B and the 4B3B home, one closet each was reported as unmeasurable.
+* **On the CPU alone the server falls behind**: the 2B1B home took 14 s after the last photo instead of 3.0 s. Larger homes were not measured on the CPU. Use a GPU for waits of a few seconds.
+* Loading the models takes about 15 s, once, when the server starts.
+* One Mac serves one user at a time at this speed. Several users at once, NVIDIA GPUs and cloud costs were not measured.
 
 ## How to photograph
 

@@ -169,7 +169,8 @@ def pad_to_native(img, K):
     """Gray border that widens a photo to the field of view the Apache checkpoint is at home with.
 
     Given a 67 deg phone photo it predicts about 87 deg rays even when the true intrinsics are supplied, and depth that is
-    20-30 % too short. With the border the predicted focal length is right to 1 % and photos agree with each other."""
+    about 23 % too short (rendered photos; on photos of ScanNet++, which it was trained on, 6 %). With the border the predicted
+    focal length is right to 2-3 % on rendered photos and the photos agree with each other."""
     h, w = img.shape[:2]
     f = K[0, 0] / w / NATIVE_F
     if f < 1.05:

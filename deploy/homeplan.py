@@ -276,13 +276,16 @@ def join_openings(rooms, openings):
                     faces.append((b, j, max(q["gap"], 0.05), u, v))
             if glass and faces:
                 continue  # glass towards a photographed room: mirror, picture or glazed door seen as a window
+            if not faces and any((a, x, c) in used for c in range(len(rooms))):
+                continue  # already matched from the other side
+            faces = list({f[0]: f for f in sorted(faces, key=lambda f: f[4] - f[3])}.values())  # one per room: its longest wall
             whole = len(faces) < 2
             for b, j, th, u, v in faces or [(None, None, EXTERIOR, o["start"], o["end"])]:
                 if (a, x, b) in used:
                     continue
                 if whole:
                     u, v = o["start"], o["end"]
-                seen = [(u, v, o["votes"])]
+                match = []  # what the other room sees there
                 if b is not None:
                     B, tb = E[b][0][j], E[b][3][j]
                     for y, k in enumerate(openings[b]):
@@ -291,17 +294,25 @@ def join_openings(rooms, openings):
                         k0, k1 = (B + tb * k["end"] - A) @ t, (B + tb * k["start"] - A) @ t
                         if min(v, k1) - max(u, k0) > 0.5 * min(v - u, k1 - k0):
                             used.add((b, y, a))
-                            seen.append((k0, k1, k["votes"]))
-                w = np.array([q[2] for q in seen], float)
-                wide = [q[1] - q[0] for q in seen]
-                if max(wide) > 1.6 * min(wide):  # one side saw more than this door: what both saw
-                    c0, c1 = max(q[0] for q in seen), min(q[1] for q in seen)
-                else:
-                    c0, c1 = (float(np.average([q[e] for q in seen], weights=w)) for e in (0, 1))
-                q0, q1 = A + t * c0, A + t * c1
-                out.append(dict(kind=o["kind"], rooms=[a, b], p0=q0.tolist(), p1=q1.tolist(), width=float(c1 - c0), thickness=float(th),
-                                polygon=[q0.tolist(), q1.tolist(), (q1 + n * th).tolist(), (q0 + n * th).tolist()], votes=int(w.sum()), sides=len(seen),
-                                top=o.get("top"), bottom=o.get("bottom")))
+                            match.append((k0, k1, k["votes"]))
+                apart = []  # overlapping ones are the same door
+                for k0, k1, votes in sorted(match):
+                    if apart and k0 < apart[-1][1]:
+                        apart[-1] = (apart[-1][0], max(k1, apart[-1][1]), votes + apart[-1][2])
+                    else:
+                        apart.append((k0, k1, votes))
+                for m in apart or [None]:  # two separate doors behind one wide opening stay two doors
+                    seen = [(u, v, o["votes"])] + [m] * (m is not None)
+                    w = np.array([q[2] for q in seen], float)
+                    wide = [q[1] - q[0] for q in seen]
+                    if len(apart) > 1 or max(wide) > 1.6 * min(wide):  # one side saw more than this door: what both saw
+                        c0, c1 = max(q[0] for q in seen), min(q[1] for q in seen)
+                    else:
+                        c0, c1 = (float(np.average([q[e] for q in seen], weights=w)) for e in (0, 1))
+                    q0, q1 = A + t * c0, A + t * c1
+                    out.append(dict(kind=o["kind"], rooms=[a, b], p0=q0.tolist(), p1=q1.tolist(), width=float(c1 - c0), thickness=float(th),
+                                    polygon=[q0.tolist(), q1.tolist(), (q1 + n * th).tolist(), (q0 + n * th).tolist()], votes=int(w.sum()), sides=len(seen),
+                                    top=o.get("top"), bottom=o.get("bottom")))
     return drop_doubles(out)
 
 

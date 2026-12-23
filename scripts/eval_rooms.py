@@ -153,7 +153,7 @@ def recognise(a, rooms):
     (BOXES / key).mkdir(parents=True, exist_ok=True)
 
     def f(hr):
-        if key == "none":
+        if a.detector == "none":
             return {"boxes": [], "info": {}}
         c = BOXES / key / f"{hr[0]}_{hr[1]}.json"
         if c.exists():

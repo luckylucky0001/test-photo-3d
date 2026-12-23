@@ -2476,7 +2476,7 @@ z
    </g>
   </g>
   <g id="text_53">
-   <!-- Recognizing doors and windows: Haiku comes within a few points of Sonnet and Opus, at 1/20 to 1/35 of the price -->
+   <!-- Recognizing doors and windows: Haiku comes close to Sonnet and Opus at 1/20 to 1/35 of the price -->
    <g style="fill: #191919" transform="translate(16.992 24.42) scale(0.15 -0.15)">
     <defs>
      <path id="PingFangSC-Semibold-46" d="M 1869 3398 
@@ -2563,27 +2563,6 @@ L 1114 4659
 L 384 4659 
 z
 " transform="scale(0.015625)"/>
-     <path id="PingFangSC-Semibold-49" d="M 1683 4570 
-C 1389 4570 1158 4493 1005 4326 
-C 845 4166 768 3942 768 3661 
-L 768 3309 
-L 32 3309 
-L 32 2714 
-L 768 2714 
-L 768 0 
-L 1498 0 
-L 1498 2714 
-L 2342 2714 
-L 2342 3309 
-L 1498 3309 
-L 1498 3642 
-C 1498 3750 1517 3827 1568 3878 
-C 1619 3930 1690 3955 1786 3955 
-L 2387 3955 
-L 2387 4570 
-L 1683 4570 
-z
-" transform="scale(0.015625)"/>
      <path id="PingFangSC-Semibold-32" d="M 2477 4659 
 C 1773 4659 1222 4435 826 3974 
 C 442 3539 256 2976 256 2278 
@@ -2603,21 +2582,6 @@ C 2003 570 1632 730 1376 1043
 C 1126 1350 1005 1760 1005 2278 
 C 1005 2803 1126 3213 1376 3520 
 C 1638 3840 2003 4000 2477 4000 
-z
-" transform="scale(0.015625)"/>
-     <path id="PingFangSC-Semibold-f" d="M 883 966 
-C 723 966 595 922 499 826 
-C 397 736 346 614 346 461 
-C 346 320 390 198 486 102 
-C 582 6 698 -45 838 -45 
-C 909 -45 960 -32 998 -19 
-C 998 -173 941 -320 832 -474 
-C 710 -614 563 -717 390 -781 
-L 390 -1203 
-C 723 -1107 992 -934 1190 -685 
-C 1382 -429 1485 -134 1485 205 
-C 1485 429 1427 614 1318 755 
-C 1203 896 1056 966 883 966 
 z
 " transform="scale(0.015625)"/>
      <path id="PingFangSC-Semibold-12" d="M 2400 5248 
@@ -2728,6 +2692,27 @@ L 3373 4570
 L 589 4570 
 z
 " transform="scale(0.015625)"/>
+     <path id="PingFangSC-Semibold-49" d="M 1683 4570 
+C 1389 4570 1158 4493 1005 4326 
+C 845 4166 768 3942 768 3661 
+L 768 3309 
+L 32 3309 
+L 32 2714 
+L 768 2714 
+L 768 0 
+L 1498 0 
+L 1498 2714 
+L 2342 2714 
+L 2342 3309 
+L 1498 3309 
+L 1498 3642 
+C 1498 3750 1517 3827 1568 3878 
+C 1619 3930 1690 3955 1786 3955 
+L 2387 3955 
+L 2387 4570 
+L 1683 4570 
+z
+" transform="scale(0.015625)"/>
     </defs>
     <use xlink:href="#PingFangSC-Semibold-35"/>
     <use xlink:href="#PingFangSC-Semibold-48" transform="translate(69.703125 0)"/>
@@ -2772,74 +2757,59 @@ z
     <use xlink:href="#PingFangSC-Semibold-48" transform="translate(2114.28125 0)"/>
     <use xlink:href="#PingFangSC-Semibold-56" transform="translate(2170.984375 0)"/>
     <use xlink:href="#PingFangSC-Semibold-3" transform="translate(2223.484375 0)"/>
-    <use xlink:href="#PingFangSC-Semibold-5a" transform="translate(2256.78125 0)"/>
-    <use xlink:href="#PingFangSC-Semibold-4c" transform="translate(2334.484375 0)"/>
-    <use xlink:href="#PingFangSC-Semibold-57" transform="translate(2361.984375 0)"/>
-    <use xlink:href="#PingFangSC-Semibold-4b" transform="translate(2398.1875 0)"/>
-    <use xlink:href="#PingFangSC-Semibold-4c" transform="translate(2455.890625 0)"/>
-    <use xlink:href="#PingFangSC-Semibold-51" transform="translate(2483.390625 0)"/>
-    <use xlink:href="#PingFangSC-Semibold-3" transform="translate(2541.484375 0)"/>
-    <use xlink:href="#PingFangSC-Semibold-44" transform="translate(2574.78125 0)"/>
-    <use xlink:href="#PingFangSC-Semibold-3" transform="translate(2631.984375 0)"/>
-    <use xlink:href="#PingFangSC-Semibold-49" transform="translate(2665.28125 0)"/>
-    <use xlink:href="#PingFangSC-Semibold-48" transform="translate(2703.078125 0)"/>
-    <use xlink:href="#PingFangSC-Semibold-5a" transform="translate(2759.78125 0)"/>
-    <use xlink:href="#PingFangSC-Semibold-3" transform="translate(2837.484375 0)"/>
-    <use xlink:href="#PingFangSC-Semibold-53" transform="translate(2870.78125 0)"/>
-    <use xlink:href="#PingFangSC-Semibold-52" transform="translate(2930.984375 0)"/>
-    <use xlink:href="#PingFangSC-Semibold-4c" transform="translate(2990.984375 0)"/>
-    <use xlink:href="#PingFangSC-Semibold-51" transform="translate(3018.484375 0)"/>
-    <use xlink:href="#PingFangSC-Semibold-57" transform="translate(3076.578125 0)"/>
-    <use xlink:href="#PingFangSC-Semibold-56" transform="translate(3112.78125 0)"/>
-    <use xlink:href="#PingFangSC-Semibold-3" transform="translate(3165.28125 0)"/>
-    <use xlink:href="#PingFangSC-Semibold-52" transform="translate(3198.578125 0)"/>
-    <use xlink:href="#PingFangSC-Semibold-49" transform="translate(3258.578125 0)"/>
-    <use xlink:href="#PingFangSC-Semibold-3" transform="translate(3296.375 0)"/>
-    <use xlink:href="#PingFangSC-Semibold-36" transform="translate(3329.671875 0)"/>
-    <use xlink:href="#PingFangSC-Semibold-52" transform="translate(3394.765625 0)"/>
-    <use xlink:href="#PingFangSC-Semibold-51" transform="translate(3454.765625 0)"/>
-    <use xlink:href="#PingFangSC-Semibold-51" transform="translate(3512.859375 0)"/>
-    <use xlink:href="#PingFangSC-Semibold-48" transform="translate(3570.953125 0)"/>
-    <use xlink:href="#PingFangSC-Semibold-57" transform="translate(3627.65625 0)"/>
-    <use xlink:href="#PingFangSC-Semibold-3" transform="translate(3663.859375 0)"/>
-    <use xlink:href="#PingFangSC-Semibold-44" transform="translate(3697.15625 0)"/>
-    <use xlink:href="#PingFangSC-Semibold-51" transform="translate(3754.359375 0)"/>
-    <use xlink:href="#PingFangSC-Semibold-47" transform="translate(3812.453125 0)"/>
-    <use xlink:href="#PingFangSC-Semibold-3" transform="translate(3872.65625 0)"/>
-    <use xlink:href="#PingFangSC-Semibold-32" transform="translate(3905.953125 0)"/>
-    <use xlink:href="#PingFangSC-Semibold-53" transform="translate(3983.453125 0)"/>
-    <use xlink:href="#PingFangSC-Semibold-58" transform="translate(4043.65625 0)"/>
-    <use xlink:href="#PingFangSC-Semibold-56" transform="translate(4101.859375 0)"/>
-    <use xlink:href="#PingFangSC-Semibold-f" transform="translate(4154.359375 0)"/>
-    <use xlink:href="#PingFangSC-Semibold-3" transform="translate(4181.859375 0)"/>
-    <use xlink:href="#PingFangSC-Semibold-44" transform="translate(4215.15625 0)"/>
-    <use xlink:href="#PingFangSC-Semibold-57" transform="translate(4272.359375 0)"/>
-    <use xlink:href="#PingFangSC-Semibold-3" transform="translate(4308.5625 0)"/>
-    <use xlink:href="#PingFangSC-Semibold-14" transform="translate(4341.859375 0)"/>
-    <use xlink:href="#PingFangSC-Semibold-12" transform="translate(4382.859375 0)"/>
-    <use xlink:href="#PingFangSC-Semibold-15" transform="translate(4432.859375 0)"/>
-    <use xlink:href="#PingFangSC-Semibold-13" transform="translate(4492.859375 0)"/>
-    <use xlink:href="#PingFangSC-Semibold-3" transform="translate(4552.859375 0)"/>
-    <use xlink:href="#PingFangSC-Semibold-57" transform="translate(4586.15625 0)"/>
-    <use xlink:href="#PingFangSC-Semibold-52" transform="translate(4622.359375 0)"/>
-    <use xlink:href="#PingFangSC-Semibold-3" transform="translate(4682.359375 0)"/>
-    <use xlink:href="#PingFangSC-Semibold-14" transform="translate(4715.65625 0)"/>
-    <use xlink:href="#PingFangSC-Semibold-12" transform="translate(4756.65625 0)"/>
-    <use xlink:href="#PingFangSC-Semibold-16" transform="translate(4806.65625 0)"/>
-    <use xlink:href="#PingFangSC-Semibold-18" transform="translate(4866.65625 0)"/>
-    <use xlink:href="#PingFangSC-Semibold-3" transform="translate(4926.65625 0)"/>
-    <use xlink:href="#PingFangSC-Semibold-52" transform="translate(4959.953125 0)"/>
-    <use xlink:href="#PingFangSC-Semibold-49" transform="translate(5019.953125 0)"/>
-    <use xlink:href="#PingFangSC-Semibold-3" transform="translate(5057.75 0)"/>
-    <use xlink:href="#PingFangSC-Semibold-57" transform="translate(5091.046875 0)"/>
-    <use xlink:href="#PingFangSC-Semibold-4b" transform="translate(5127.25 0)"/>
-    <use xlink:href="#PingFangSC-Semibold-48" transform="translate(5184.953125 0)"/>
-    <use xlink:href="#PingFangSC-Semibold-3" transform="translate(5241.65625 0)"/>
-    <use xlink:href="#PingFangSC-Semibold-53" transform="translate(5274.953125 0)"/>
-    <use xlink:href="#PingFangSC-Semibold-55" transform="translate(5335.15625 0)"/>
-    <use xlink:href="#PingFangSC-Semibold-4c" transform="translate(5372.5625 0)"/>
-    <use xlink:href="#PingFangSC-Semibold-46" transform="translate(5400.0625 0)"/>
-    <use xlink:href="#PingFangSC-Semibold-48" transform="translate(5456.15625 0)"/>
+    <use xlink:href="#PingFangSC-Semibold-46" transform="translate(2256.78125 0)"/>
+    <use xlink:href="#PingFangSC-Semibold-4f" transform="translate(2312.875 0)"/>
+    <use xlink:href="#PingFangSC-Semibold-52" transform="translate(2338.28125 0)"/>
+    <use xlink:href="#PingFangSC-Semibold-56" transform="translate(2398.28125 0)"/>
+    <use xlink:href="#PingFangSC-Semibold-48" transform="translate(2450.78125 0)"/>
+    <use xlink:href="#PingFangSC-Semibold-3" transform="translate(2507.484375 0)"/>
+    <use xlink:href="#PingFangSC-Semibold-57" transform="translate(2540.78125 0)"/>
+    <use xlink:href="#PingFangSC-Semibold-52" transform="translate(2576.984375 0)"/>
+    <use xlink:href="#PingFangSC-Semibold-3" transform="translate(2636.984375 0)"/>
+    <use xlink:href="#PingFangSC-Semibold-36" transform="translate(2670.28125 0)"/>
+    <use xlink:href="#PingFangSC-Semibold-52" transform="translate(2735.375 0)"/>
+    <use xlink:href="#PingFangSC-Semibold-51" transform="translate(2795.375 0)"/>
+    <use xlink:href="#PingFangSC-Semibold-51" transform="translate(2853.46875 0)"/>
+    <use xlink:href="#PingFangSC-Semibold-48" transform="translate(2911.5625 0)"/>
+    <use xlink:href="#PingFangSC-Semibold-57" transform="translate(2968.265625 0)"/>
+    <use xlink:href="#PingFangSC-Semibold-3" transform="translate(3004.46875 0)"/>
+    <use xlink:href="#PingFangSC-Semibold-44" transform="translate(3037.765625 0)"/>
+    <use xlink:href="#PingFangSC-Semibold-51" transform="translate(3094.96875 0)"/>
+    <use xlink:href="#PingFangSC-Semibold-47" transform="translate(3153.0625 0)"/>
+    <use xlink:href="#PingFangSC-Semibold-3" transform="translate(3213.265625 0)"/>
+    <use xlink:href="#PingFangSC-Semibold-32" transform="translate(3246.5625 0)"/>
+    <use xlink:href="#PingFangSC-Semibold-53" transform="translate(3324.0625 0)"/>
+    <use xlink:href="#PingFangSC-Semibold-58" transform="translate(3384.265625 0)"/>
+    <use xlink:href="#PingFangSC-Semibold-56" transform="translate(3442.46875 0)"/>
+    <use xlink:href="#PingFangSC-Semibold-3" transform="translate(3494.96875 0)"/>
+    <use xlink:href="#PingFangSC-Semibold-44" transform="translate(3528.265625 0)"/>
+    <use xlink:href="#PingFangSC-Semibold-57" transform="translate(3585.46875 0)"/>
+    <use xlink:href="#PingFangSC-Semibold-3" transform="translate(3621.671875 0)"/>
+    <use xlink:href="#PingFangSC-Semibold-14" transform="translate(3654.96875 0)"/>
+    <use xlink:href="#PingFangSC-Semibold-12" transform="translate(3695.96875 0)"/>
+    <use xlink:href="#PingFangSC-Semibold-15" transform="translate(3745.96875 0)"/>
+    <use xlink:href="#PingFangSC-Semibold-13" transform="translate(3805.96875 0)"/>
+    <use xlink:href="#PingFangSC-Semibold-3" transform="translate(3865.96875 0)"/>
+    <use xlink:href="#PingFangSC-Semibold-57" transform="translate(3899.265625 0)"/>
+    <use xlink:href="#PingFangSC-Semibold-52" transform="translate(3935.46875 0)"/>
+    <use xlink:href="#PingFangSC-Semibold-3" transform="translate(3995.46875 0)"/>
+    <use xlink:href="#PingFangSC-Semibold-14" transform="translate(4028.765625 0)"/>
+    <use xlink:href="#PingFangSC-Semibold-12" transform="translate(4069.765625 0)"/>
+    <use xlink:href="#PingFangSC-Semibold-16" transform="translate(4119.765625 0)"/>
+    <use xlink:href="#PingFangSC-Semibold-18" transform="translate(4179.765625 0)"/>
+    <use xlink:href="#PingFangSC-Semibold-3" transform="translate(4239.765625 0)"/>
+    <use xlink:href="#PingFangSC-Semibold-52" transform="translate(4273.0625 0)"/>
+    <use xlink:href="#PingFangSC-Semibold-49" transform="translate(4333.0625 0)"/>
+    <use xlink:href="#PingFangSC-Semibold-3" transform="translate(4370.859375 0)"/>
+    <use xlink:href="#PingFangSC-Semibold-57" transform="translate(4404.15625 0)"/>
+    <use xlink:href="#PingFangSC-Semibold-4b" transform="translate(4440.359375 0)"/>
+    <use xlink:href="#PingFangSC-Semibold-48" transform="translate(4498.0625 0)"/>
+    <use xlink:href="#PingFangSC-Semibold-3" transform="translate(4554.765625 0)"/>
+    <use xlink:href="#PingFangSC-Semibold-53" transform="translate(4588.0625 0)"/>
+    <use xlink:href="#PingFangSC-Semibold-55" transform="translate(4648.265625 0)"/>
+    <use xlink:href="#PingFangSC-Semibold-4c" transform="translate(4685.671875 0)"/>
+    <use xlink:href="#PingFangSC-Semibold-46" transform="translate(4713.171875 0)"/>
+    <use xlink:href="#PingFangSC-Semibold-48" transform="translate(4769.265625 0)"/>
    </g>
   </g>
   <g id="text_54">

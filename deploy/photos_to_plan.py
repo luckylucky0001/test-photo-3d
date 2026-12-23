@@ -64,9 +64,22 @@ def upright(img, K, c2w):
 
 
 def alike(a, b):
-    """Photos that can be reconstructed together: same orientation, same lens (autofocus changes the focal length a little)."""
+    """Photos that can be reconstructed together: same orientation, shape and lens (autofocus changes the focal length a
+    little), and both with or both without a gray border (recon.pad_to_native). Stricter than the check in recon.reconstruct."""
+    from deploy.recon import NATIVE_F  # not at the top: the worker processes would load torch
+
     (fa, wa, ha), (fb, wb, hb) = ((p["K"][0, 0], p["K"][0, 2], p["K"][1, 2]) for p in (a, b))
-    return (wa > ha) == (wb > hb) and abs(np.log(fa / wa * wb / fb)) < 0.03
+    border = [f / (2 * w) >= 1.05 * NATIVE_F for f, w in ((fa, wa), (fb, wb))]
+    return (wa > ha) == (wb > hb) and border[0] == border[1] and max(abs(np.log(fa / wa * wb / fb)), abs(np.log(ha / wa * wb / hb))) < 0.03
+
+
+def together(photos, group, more):
+    """group + those of `more` that are alike to every photo in it."""
+    group = list(group)
+    for k in more:
+        if all(alike(photos[k], photos[m]) for m in group):
+            group.append(k)
+    return group
 
 
 class HomeScan:
@@ -111,10 +124,10 @@ class HomeScan:
     # ---- while the user is shooting
     def add(self, room, name, image, K, cam2world):
         """cam2world with z up, meters, OpenCV camera axes; image: PIL image or path, K for its pixels."""
-        r = self.rooms.setdefault(room, dict(photos=[], groups=[], boxes=[], wait=[]))
+        r = self.rooms.setdefault(room, dict(id=len(self.rooms), photos=[], groups=[], boxes=[], wait=[]))
         img = Image.open(image) if not isinstance(image, Image.Image) else image
         img, K, M = upright(img.convert("RGB"), K, cam2world)
-        path = Path(self.tmp.name) / f"{len(self.rooms):02d}_{len(r['photos']):03d}_{Path(name).stem}.png"
+        path = Path(self.tmp.name) / f"{r['id']:02d}_{len(r['photos']):03d}_{Path(name).stem}.png"
         img.save(path, compress_level=1)
         i = len(r["photos"])
         r["photos"].append(dict(name=path.name, path=str(path), K=K, M=M))
@@ -123,7 +136,7 @@ class HomeScan:
             r["boxes"].append(self.net.submit(self._ask, small, i, img.width / small.width))
         elif self.recognize == "offline":
             r["boxes"].append(self._on_gpu(self._detect, small, i, img.width / small.width))
-        same = [k for k in r["wait"] if alike(r["photos"][k], r["photos"][i])]
+        same = together(r["photos"], [i], r["wait"])[1:]
         r["wait"].append(i)
         if len(same) + 1 >= self.group:
             r["wait"] = [k for k in r["wait"] if k not in same and k != i]
@@ -133,17 +146,17 @@ class HomeScan:
         """The user has left the room: the rest of its photos and then its outline."""
         r = self.rooms[room]
         while r["wait"]:  # a short group is filled up with photos that were already reconstructed (recon.photo_groups)
-            k = [i for i in r["wait"] if alike(r["photos"][i], r["photos"][r["wait"][0]])]
+            k = together(r["photos"], r["wait"][:1], r["wait"][1:])
             r["wait"] = [i for i in r["wait"] if i not in k]
-            old = [i for i, p in enumerate(r["photos"]) if i not in k and alike(p, r["photos"][k[0]])]
-            g = old[len(old) - max(self.group - len(k), 0):] + k
+            old = together(r["photos"], k, [i for i in range(len(r["photos"]) - 1, -1, -1) if i not in k])[len(k):]
+            g = sorted(old[:max(self.group - len(k), 0)]) + k
             r["groups"].append(self._on_gpu(self._recon, [r["photos"][i] for i in g], g, set(k)))
         r["floor"], r["closed"] = floor_z, len(r["photos"])
         r["done"] = self.net.submit(self._outline, room, list(r["photos"]), list(r["groups"]), list(r["boxes"]), floor_z)
 
     def plan(self):
         """Waits for everything -> the whole home."""
-        out = []
+        out, self.problems = [], {}
         for name, r in self.rooms.items():
             if r.get("closed") != len(r["photos"]):  # the last room, or photos added to a room later on
                 self.close(name, r.get("floor"))

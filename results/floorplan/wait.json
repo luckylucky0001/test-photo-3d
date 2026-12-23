@@ -1,0 +1,51 @@
+{
+ "machine": "Apple M6 Mac, 32 GB",
+ "machine_zh": "Apple M6 Mac\uff0832 GB\uff09",
+ "homes": [
+  {
+   "home": "H1_final_00",
+   "bedrooms": 1,
+   "bathrooms": 1,
+   "n_rooms": 3,
+   "photos": 36,
+   "live_s": 2.6,
+   "after_s": 23.8,
+   "shoot_s": 107
+  },
+  {
+   "home": "H2_final_00",
+   "bedrooms": 2,
+   "bathrooms": 1,
+   "n_rooms": 6,
+   "photos": 58,
+   "live_s": 3.0,
+   "after_s": 38.1,
+   "shoot_s": 187
+  },
+  {
+   "home": "H3_final_01",
+   "bedrooms": 3,
+   "bathrooms": 2,
+   "n_rooms": 9,
+   "photos": 89,
+   "live_s": 2.5,
+   "after_s": 59.5,
+   "shoot_s": 289
+  },
+  {
+   "home": "H4_final_01",
+   "bedrooms": 4,
+   "bathrooms": 3,
+   "n_rooms": 13,
+   "photos": 133,
+   "live_s": 2.7,
+   "after_s": 84.9,
+   "shoot_s": 433
+  }
+ ],
+ "cpu": {
+  "home": "H2_final_00",
+  "live_s": 14.1,
+  "shoot_s": 186
+ }
+}
