@@ -2,7 +2,7 @@
 
     envs/plan/bin/python -I scripts/sim_plans.py            # development + first held-out set
     envs/plan/bin/python -I scripts/sim_plans.py --final    # second held-out set: whole homes from buildings not used before
-    envs/plan/bin/python -I scripts/sim_plans.py --check    # third held-out set, same rule, after the last change to the method
+    envs/plan/bin/python -I scripts/sim_plans.py --check    # third held-out set, same rule; not used while the method was still being changed
 
 Selection is random (fixed seed) within shape classes, one plan per site, development and test on different sites:
   R* one complex space per plan is photographed (8+ corners; "s" = with walls that are not at right angles)
