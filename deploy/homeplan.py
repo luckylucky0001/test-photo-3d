@@ -202,10 +202,10 @@ def trim_overlaps(rooms, min_wall=0.08):
     return rooms
 
 
-def join_leftover_doors(rooms, doors, reach=0.6, turn=35.0, min_outside=0.55):
+def join_leftover_doors(rooms, doors, reach=0.6, turn=35.0, min_outside=0.55, max_unseen=1.2, min_window=0.7):
     """Doors the wall pairing left with nobody on the other side. Two of them close together are one door seen from two rooms
     whose walls came out slightly turned or shifted; one that opens into a photographed room leads there. What is left leads
-    outside, where an opening narrower than min_outside is not a door."""
+    outside, where an opening narrower than min_outside is not a door. Openings with little evidence get "confirm": true."""
     P = [Polygon(p).buffer(0) for p in rooms]
     left = [i for i, d in enumerate(doors) if d["kind"] != "window" and d["rooms"][1] is None]
     mid = {i: (np.array(doors[i]["p0"]) + doors[i]["p1"]) / 2 for i in left}
@@ -231,8 +231,9 @@ def join_leftover_doors(rooms, doors, reach=0.6, turn=35.0, min_outside=0.55):
             d.update(rooms=[d["rooms"][0], k], thickness=float(np.clip(LineString([q0, q1]).distance(P[k]), 0.05, MAX_WALL)))
         elif d["width"] < min_outside:
             gone.add(i)
-    out = [d for i, d in enumerate(doors) if i not in gone]
-    for d in out:
+    out = [d for i, d in enumerate(doors) if i not in gone and (d["kind"] != "window" or d["width"] >= min_window)]
+    for d in out:  # right less than half the time, so ask the user: seen in two photos only, or wide while the next room does not show it
+        d["confirm"] = d["sides"] == 1 and (d["votes"] < 3 or d["kind"] != "window" and d["rooms"][1] is not None and d["width"] > max_unseen)
         q0, q1 = np.array(d["p0"]), np.array(d["p1"])
         t = (q1 - q0) / max(np.linalg.norm(q1 - q0), 1e-6)
         n = np.array([t[1], -t[0]]) * d["thickness"]

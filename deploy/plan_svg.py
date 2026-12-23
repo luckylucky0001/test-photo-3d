@@ -30,7 +30,9 @@ def plan_svg(H, px=70, margin=50, names=None, title=None):
     for r in H["rooms"]:
         s.append(f'<path d="{path(r["polygon"])}" fill="{FILL}"/>')
     for o in H["openings"]:
-        s.append(f'<path d="{path(o["polygon"])}" fill="{WINDOW if o["kind"] == "window" else DOOR}" />')
+        c = WINDOW if o["kind"] == "window" else DOOR
+        style = f'fill="#ffffff" stroke="{c}" stroke-width="2" stroke-dasharray="5 3"' if o.get("confirm") else f'fill="{c}"'
+        s.append(f'<path d="{path(o["polygon"])}" {style}/>')
     for r in H["rooms"]:
         for q in r.get("partitions", []):
             (x0, y0), (x1, y1) = T(q)
@@ -59,8 +61,12 @@ def plan_svg(H, px=70, margin=50, names=None, title=None):
     s.append(f'<line x1="{margin}" x2="{margin + 2 * px}" y1="{y:.0f}" y2="{y:.0f}" stroke="{INK}" stroke-width="2"/><text x="{margin + 2 * px + 8}" y="{y + 4:.0f}" font-size="11" fill="{TEXT}">2 m</text>')
     s.append(f'<rect x="{margin + 2 * px + 50}" y="{y - 6:.0f}" width="14" height="9" fill="{WINDOW}"/><text x="{margin + 2 * px + 69}" y="{y + 3:.0f}" font-size="11" fill="{TEXT}">window</text>')
     s.append(f'<rect x="{margin + 2 * px + 125}" y="{y - 6:.0f}" width="14" height="9" fill="{DOOR}"/><text x="{margin + 2 * px + 144}" y="{y + 3:.0f}" font-size="11" fill="{TEXT}">door</text>')
+    x = margin + 2 * px + 190
+    if any(o.get("confirm") for o in H["openings"]):
+        s.append(f'<rect x="{x}" y="{y - 6:.0f}" width="14" height="9" fill="#ffffff" stroke="{DOOR}" stroke-width="1.5" stroke-dasharray="3 2"/><text x="{x + 19}" y="{y + 3:.0f}" font-size="11" fill="{TEXT}">please confirm</text>')
+        x += 115
     if H.get("unseen"):
-        s.append(f'<rect x="{margin + 2 * px + 190}" y="{y - 6:.0f}" width="14" height="9" fill="{UNSEEN}"/><text x="{margin + 2 * px + 209}" y="{y + 3:.0f}" font-size="11" fill="{TEXT}">not photographed</text>')
+        s.append(f'<rect x="{x}" y="{y - 6:.0f}" width="14" height="9" fill="{UNSEEN}"/><text x="{x + 19}" y="{y + 3:.0f}" font-size="11" fill="{TEXT}">not photographed</text>')
     return "\n".join(s) + "\n</svg>\n"
 
 

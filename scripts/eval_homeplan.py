@@ -100,11 +100,12 @@ def run(home, a, res, det):
     po = [dict(kind=o["kind"], p0=G(np.array(o["polygon"])[[0, 3]].mean(0)).tolist(), p1=G(np.array(o["polygon"])[[1, 2]].mean(0)).tolist(), width=o["width"]) for o in H["openings"]]
     mt = match(po, go)
     cnt = {k: [sum((go[j]["kind"] == "window") == (k == "window") for _, j, _ in mt), sum((p["kind"] == "window") == (k == "window") for p in po), sum((g["kind"] == "window") == (k == "window") for g in go)] for k in ("door", "window")}
+    sure = {k: [sum((go[j]["kind"] == "window") == (k == "window") and not H["openings"][i]["confirm"] for i, j, _ in mt), sum((o["kind"] == "window") == (k == "window") and not o["confirm"] for o in H["openings"])] for k in ("door", "window")}
     w, shoot = wait(times, a.shot, a.walk, H["seconds"])
     return dict(home=home, bedrooms=plan["bedrooms"], bathrooms=plan["bathrooms"], n_rooms=len(idx), photos=sum(c[0] for x in times for c in x["chunks"]), area_true=ta, area_err=H["net_area_m2"] / ta - 1,
                 iou_mean=float(np.mean([p["iou"] for p in per])), iou_min=min(p["iou"] for p in per), b_f1_10=float(np.mean([p["b_f1_10"] for p in per])), b_med=float(np.median([p["b_med"] for p in per])),
                 conn_tp=len(te & pe), conn_pred=len(pe), conn_true=len(te), wait_s=w, shoot_s=shoot, gpu_s=sum(c[1] for x in times for c in x["chunks"]), cpu_s=sum(x["cpu"] for x in times), api_s=max(x["det"] for x in times),
-                openings=cnt, usd=sum(det[home, x["name"]]["info"].get("usd", 0) for x in rooms), rooms=per, plan=H, R=R.tolist(), t=t.tolist(), idx=idx, true=[plan["rooms"][i]["polygon"] for i in idx])
+                openings=cnt, sure=sure, usd=sum(det[home, x["name"]]["info"].get("usd", 0) for x in rooms), rooms=per, plan=H, R=R.tolist(), t=t.tolist(), idx=idx, true=[plan["rooms"][i]["polygon"] for i in idx])
 
 
 def draw(ax, r):
@@ -155,6 +156,8 @@ def main():
         c = [sum(r[k] for r in res) for k in ("conn_tp", "conn_pred", "conn_true")]
         o = {k: [sum(r["openings"][k][i] for r in res) for i in range(3)] for k in ("door", "window")}
         print(f"{key_of(a) + a.name} doors P {o['door'][0] / max(o['door'][1], 1):.2f} R {o['door'][0] / max(o['door'][2], 1):.2f} windows P {o['window'][0] / max(o['window'][1], 1):.2f} R {o['window'][0] / max(o['window'][2], 1):.2f} ${f('usd'):.3f} per home")
+        u = {k: [sum(r["sure"][k][i] for r in res) for i in range(2)] for k in ("door", "window")}
+        print("without a question mark: " + ", ".join(f"{k}s {u[k][0]} of {u[k][1]} right; to confirm {o[k][0] - u[k][0]} of {o[k][1] - u[k][1]} right" for k in u))
         print(f"ALL {len(res)} homes IoU {f('iou_mean'):.3f} worst room {f('iou_min'):.3f} |area err| {np.mean([abs(r['area_err']) for r in res]):.1%} bF1@10 {f('b_f1_10'):.3f} conn P {c[0] / max(c[1], 1):.2f} R {c[0] / max(c[2], 1):.2f} wait {f('wait_s'):.1f} s")
     if a.out:
         Path(a.out).write_text(json.dumps(res, default=float))
