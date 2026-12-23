@@ -145,15 +145,45 @@ def voxel_downsample(xyz, rgb, voxel):
     return xyz[idx], rgb[idx]
 
 
+NATIVE_F = 0.53  # focal length / image width that MapAnything-Apache falls back to (about 87 deg), measured
+
+
+def pad_to_native(img, K):
+    """Grey border that widens a photo to the field of view the Apache checkpoint is at home with.
+
+    Given a 67 deg phone photo it predicts about 87 deg rays even when the true intrinsics are supplied, and depth that is
+    20-30 % too short. With the border the predicted focal length is right to 1 % and photos agree with each other."""
+    h, w = img.shape[:2]
+    f = K[0, 0] / w / NATIVE_F
+    if f < 1.05:
+        return img, K, 1.0
+    W, H = int(round(w * f)), int(round(h * f))
+    x, y = (W - w) // 2, (H - h) // 2
+    out = np.full((H, W, 3), 127, np.uint8)
+    out[y:y + h, x:x + w] = img
+    K = K.copy()
+    K[0, 2] += x
+    K[1, 2] += y
+    return out, K, f
+
+
 @torch.no_grad()
-def reconstruct(model, norm_type, image_paths, name, device, precision="fp32", mem_efficient=False, ar=None):
+def reconstruct(model, norm_type, image_paths, name, device, precision="fp32", mem_efficient=False, ar=None, pad=True):
     use_ar_inputs = ar is not None and name.startswith("mapanything")
+    crop = None
     if use_ar_inputs:
-        raw = [{"img": torch.from_numpy(np.array(Image.open(p).convert("RGB"))),
-                "intrinsics": torch.from_numpy(K.astype(np.float32)),
-                "camera_poses": torch.from_numpy(c2w.astype(np.float32)),
-                "is_metric_scale": torch.tensor([True])} for p, (K, c2w) in zip(image_paths, ar)]
+        raw, f = [], 1.0
+        for p, (K, c2w) in zip(image_paths, ar):
+            img = np.array(Image.open(p).convert("RGB"))
+            if pad and name == "mapanything_apache":
+                img, K, f = pad_to_native(img, K)
+            raw.append({"img": torch.from_numpy(img), "intrinsics": torch.from_numpy(K.astype(np.float32)),
+                        "camera_poses": torch.from_numpy(c2w.astype(np.float32)), "is_metric_scale": torch.tensor([True])})
         views = preprocess_inputs(raw, norm_type=norm_type)
+        if f > 1:  # the photo inside the grey border, in model pixels
+            H, W = views[0]["img"].shape[-2:]
+            y, x = int(np.ceil(H * (1 - 1 / f) / 2)) + 1, int(np.ceil(W * (1 - 1 / f) / 2)) + 1
+            crop = (slice(y, H - y), slice(x, W - x))
     else:
         views = load_images(image_paths, norm_type=norm_type)
     for v in views:
@@ -193,9 +223,30 @@ def reconstruct(model, norm_type, image_paths, name, device, precision="fp32", m
             K = p["intrinsics"][0].float().cpu().numpy()
         else:
             K = intrinsics_from_rays(p["ray_directions"][0].float().cpu().numpy())
-        out.append(dict(pts=pts, conf=conf, mask=mask, rgb=img, c2w=c2w, K=K))
+        kpx = v["intrinsics"][0].float().cpu().numpy().astype(np.float64) if use_ar_inputs else K.astype(np.float64)
+        if crop is not None:
+            pts, conf, mask, img = pts[crop], conf[crop], mask[crop], img[crop]
+            K, kpx = K.copy(), kpx.copy()
+            for k in (K, kpx):
+                k[0, 2] -= crop[1].start
+                k[1, 2] -= crop[0].start
+        out.append(dict(pts=pts, conf=conf, mask=mask, rgb=img, c2w=c2w, K=K, K_true=kpx))
     align = align_to_ar(out, ar) if ar is not None else None
     return out, infer_s, align
+
+
+def save_views(path, paths, views, conf_percentile):
+    """Per-photo point maps for the floor-plan step (deploy/floorplan.py, deploy/openings.py): which pixel saw what."""
+    keep = []
+    for v in views:
+        k = v["mask"] & np.isfinite(v["pts"]).all(-1)
+        if conf_percentile > 0 and k.any():
+            k &= v["conf"] >= np.percentile(v["conf"][k], conf_percentile)
+        keep.append(k)
+    np.savez(path, names=np.array([Path(p).name for p in paths]), pts=np.stack([v["pts"] for v in views]).astype(np.float32),
+             rgb=np.stack([v["rgb"] for v in views]), keep=np.stack(keep), K=np.stack([v["K"] for v in views]),
+             K_true=np.stack([v["K_true"] for v in views]),
+             cam2world=np.stack([v["c2w"] for v in views]))
 
 
 def main():
@@ -216,6 +267,10 @@ def main():
                     help="MapAnything chunked inference (default on): on M6 CPU it halves peak memory (20.6 -> 10.4 GB) "
                          "and is faster (17.2 -> 14.1 s for 8 views); on MPS speed is unchanged")
     ap.add_argument("--repeat", type=int, default=1, help="run inference N times (timing: first run includes warm-up)")
+    ap.add_argument("--pad", action=argparse.BooleanOptionalAction, default=True,
+                    help="with --cameras: grey border around narrow photos for mapanything_apache (see pad_to_native)")
+    ap.add_argument("--save-views", action="store_true",
+                    help="also write views.npz (per-photo point maps), which the floor-plan step uses")
     ap.add_argument("--cameras", help="AR camera intrinsics + metric poses per photo (JSON, see top of file)")
     args = ap.parse_args()
 
@@ -241,7 +296,7 @@ def main():
     runs = []
     for _ in range(max(1, args.repeat)):
         views, infer_s, align = reconstruct(model, norm_type, paths, args.model, device, args.precision,
-                                            args.mem_efficient, ar)
+                                            args.mem_efficient, ar, args.pad)
         runs.append(round(infer_s, 2))
 
     xyz, rgb, cams = [], [], {}
@@ -258,6 +313,8 @@ def main():
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     write_ply(out / "points.ply", xyz, rgb)
+    if args.save_views:
+        save_views(out / "views.npz", paths, views, args.conf_percentile)
     (out / "cameras.json").write_text(json.dumps(cams, indent=1))
     _, _, _, is_metric, lic = MODELS[args.model]
     meta = {
