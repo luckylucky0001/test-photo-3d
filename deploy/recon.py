@@ -106,8 +106,8 @@ def photo_groups(n, size):
 
 def align_to_ar(out, ar, metric=False):
     """Rescale / move the reconstruction so its camera centres match the AR camera centres (metres).
-    metric: the model already knows the scale from the AR poses, so only a small correction is believable; without this limit
-    photos taken from nearly one spot give a scale made of centimetre noise."""
+    metric: the model already knows the scale from the AR poses. Photos taken from nearly one spot (spread below 30 cm) give a
+    scale made of centimetre noise, so there only a small correction is believed."""
     src = np.stack([v["c2w"][:3, 3] for v in out])
     dst = np.stack([c2w[:3, 3] for _, c2w in ar])
     spread = min(np.sqrt(((x - x.mean(0)) ** 2).sum(1).mean()) for x in (src, dst))
@@ -115,7 +115,7 @@ def align_to_ar(out, ar, metric=False):
         s, R = 1.0, ar[0][1][:3, :3] @ out[0]["c2w"][:3, :3].T
     else:
         s, R, _ = umeyama(src, dst)
-        s = float(np.clip(s, 0.9, 1.12)) if metric else s
+        s = float(np.clip(s, 0.9, 1.12)) if metric and spread < 0.3 else s
     t = dst.mean(0) - s * R @ src.mean(0)
     rms = float(np.sqrt(((dst - (s * src @ R.T + t)) ** 2).sum(1).mean()))
     for v in out:
