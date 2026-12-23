@@ -12,6 +12,7 @@ import argparse
 import json
 import sys
 import time
+import zlib
 from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 from pathlib import Path
 
@@ -73,6 +74,10 @@ def rigid2(a, b):
 def one(job):
     home, room, tag, runs, boxes, size, kw, params, dst = job
     ar = json.loads((HOMES / home / f"{tag}.json").read_text())
+    if kw.pop("floor", True):  # floor plane that the phone detects in this room, simulated with 1.5 cm error (assumption)
+        true = json.loads((HOMES / home / ("ar_true.json" if tag == "ar" else f"{tag}.json")).read_text())
+        drift = np.median([ar[n]["cam2world"][2][3] - true[n]["cam2world"][2][3] for n in ar if n.startswith("r" + room[4:] + "_")])
+        kw["floor_z"] = float(drift + np.random.default_rng(zlib.crc32(f"{home}/{room}".encode())).normal(0, 0.015))
     r = room_plan(ROOT / runs / home / room / tag / "views.npz", ar, boxes, size, Params(**params), **kw)
     dst.parent.mkdir(parents=True, exist_ok=True)
     dst.write_text(json.dumps(r, default=float))
@@ -97,7 +102,7 @@ def match(pred, gt, tol=0.30):
 
 
 def key_of(a):
-    return "none" if a.detector == "none" else f"{a.detector}_{a.effort}_{a.size}" + (f"_g{a.group}" if a.group else "")
+    return a.detector if not a.detector.startswith("claude") else f"{a.detector}_{a.effort}_{a.size}" + (f"_g{a.group}" if a.group else "")
 
 
 def rooms_of(a):
@@ -117,6 +122,7 @@ def options(ap):
     ap.add_argument("--runs", default="outputs/plan/sim")
     ap.add_argument("--no-segs", action="store_true")
     ap.add_argument("--no-flags", action="store_true")
+    ap.add_argument("--no-floor", action="store_true", help="do not use the floor plane of the AR session")
     ap.add_argument("--name", default="", help="suffix of the result folder")
     ap.add_argument("--set", nargs="*", default=[], help="floor plan parameters, e.g. alpha=2")
     ap.add_argument("--out")
@@ -147,7 +153,7 @@ def recognise(a, rooms):
 def process(a, rooms, det):
     key = key_of(a) + a.name
     params = {k: float(v) for k, v in (x.split("=") for x in a.set)}
-    jobs = [(h, r, a.tag, a.runs, det[h, r]["boxes"], a.size, dict(use_segs=not a.no_segs, use_flags=not a.no_flags), params, ROOMS / key / f"{h}_{r}.json") for h, r in rooms]
+    jobs = [(h, r, a.tag, a.runs, det[h, r]["boxes"], a.size, dict(use_segs=not a.no_segs, use_flags=not a.no_flags, floor=not a.no_floor), params, ROOMS / key / f"{h}_{r}.json") for h, r in rooms]
     with ProcessPoolExecutor(5) as ex:
         return dict(zip(rooms, ex.map(one, jobs)))
 

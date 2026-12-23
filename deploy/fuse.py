@@ -78,7 +78,7 @@ def _solve(P, NN, R, cams, pairs, s, sig_s, sig_t, sig_r, tau):
     return H, g, pr, float(np.median(np.concatenate(err))) if err else np.nan
 
 
-def global_scale(npz, ar, G, lo=0.75, hi=2.0, n=500, seed=0):
+def global_scale(npz, ar, G, lo=0.75, hi=2.0, n=500, seed=0, floor_z=None):
     """Common depth scale at which photos taken from different places agree: points of photo i, projected into photo j,
     must land on photo j's own depth. Pairs count in proportion to their parallax, because only parallax carries scale."""
     d = np.load(npz)
@@ -117,15 +117,30 @@ def global_scale(npz, ar, G, lo=0.75, hi=2.0, n=500, seed=0):
             score += par * (np.exp(-0.5 * (rel / 0.03) ** 2) * ok).sum(1)
             weight += par * (ok & (np.abs(rel) < 0.35)).sum(1)
     f = score / np.maximum(weight, 0.15 * weight.max() + 1e-9)
+    if floor_z is not None:  # upward-facing pixels that land on the known floor; table tops would need an absurd scale
+        g = np.zeros(len(grid))
+        for r, z, nn, A, _ in G:
+            d = (r @ A[:3, :3].T)[:, 2] * z
+            m = ((nn @ A[:3, :3].T)[:, 2] > 0.93) & (d < -0.3)
+            if m.sum() > 100:
+                q = d[m][rng.permutation(int(m.sum()))[:2000]]
+                h = A[2, 3] - floor_z
+                e = (grid[:, None] * -q[None] - h) / h
+                g += np.exp(-0.5 * (e / 0.015) ** 2).mean(1) - 0.5 * (e > 0.06).mean(1)
+        near = np.abs(np.log(grid) - np.log(grid[int(np.argmax(f))])) < 0.12
+        if g[near].max() > 0.4:
+            f = np.where(near, g, -1.0)
     return float(grid[int(np.argmax(f))]), grid, f
 
 
-def fuse(npz, ar, step=2, rounds=8, sig_s=0.08, sig_t=0.01, sig_r=0.004, seed=0, info=False):
-    """-> points, normals (towards the camera), camera centres, photo index, colours, per-photo scales."""
+def fuse(npz, ar, step=2, rounds=8, sig_s=0.08, sig_t=0.01, sig_r=0.004, seed=0, info=False, floor_z=None):
+    """floor_z: height of the floor in the AR frame (ARKit and ARCore detect the floor plane), fixes the scale of every
+    photo that shows some floor.
+    -> points, normals (towards the camera), camera centres, photo index, colours, per-photo scales."""
     G = _grid(npz, ar, step)
     V = len(G)
     A = [g[3].copy() for g in G]
-    s = np.full(V, global_scale(npz, ar, G)[0])
+    s = np.full(V, global_scale(npz, ar, G, floor_z=floor_z)[0])
     rng = np.random.default_rng(seed)
     sub = [rng.permutation(len(g[1]))[:1500] for g in G]
     dt = np.zeros((V, 3))
@@ -152,6 +167,18 @@ def fuse(npz, ar, step=2, rounds=8, sig_s=0.08, sig_t=0.01, sig_r=0.004, seed=0,
         if not pairs:
             break
         H, g, pr, e = _solve(P, NN, None, C, pairs, s, sig_s, sig_t, sig_r, max(reach / 3, 0.03))
+        if floor_z is not None:
+            for v in range(V):
+                m = (NN[v][:, 2] > 0.93) & (np.abs(P[v][:, 2] - floor_z) < max(0.25 * 0.7**it, 0.06))
+                if m.sum() < 30:
+                    continue
+                ra = P[v][m] - C[v]
+                nz = np.tile([0, 0, 1.0], (len(ra), 1))
+                J, r0 = np.c_[ra[:, 2], nz, np.cross(ra, nz)], P[v][m][:, 2] - floor_z
+                w = 1 / (1 + (r0 / 0.05) ** 2) ** 2 / len(ra) * min(len(ra), 800) * 2
+                q = slice(7 * v, 7 * v + 7)
+                H[q, q] += (J * w[:, None]).T @ J
+                g[q] -= J.T @ (w * r0)
         g -= pr * np.concatenate([np.r_[0, dt[v], 0, 0, 0] for v in range(V)])
         x = np.linalg.solve(H, g).reshape(V, 7)
         s *= np.exp(np.clip(x[:, 0], -0.3, 0.3))

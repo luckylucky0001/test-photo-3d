@@ -10,10 +10,11 @@ from deploy.fuse import fuse
 from deploy.openings import Views, frames, inner, lift, merge, merge_frames, on_outline, point_flags
 
 
-def room_plan(npz, ar, boxes=(), box_width=768, P=None, use_segs=True, use_flags=True):
-    """ar: {photo name: {"K", "cam2world"}}; boxes: output of a detector on photos box_width pixels wide."""
+def room_plan(npz, ar, boxes=(), box_width=768, P=None, use_segs=True, use_flags=True, floor_z=None):
+    """ar: {photo name: {"K", "cam2world"}}; boxes: output of a detector on photos box_width pixels wide;
+    floor_z: floor height in the AR frame when the phone reports a floor plane."""
     t0 = time.time()
-    X, N, C, V, _, A, s, _ = fuse(npz, ar, info=True)
+    X, N, C, V, _, A, s, _ = fuse(npz, ar, info=True, floor_z=floor_z)
     names = [str(n) for n in np.load(npz)["names"]]
     K = [np.asarray(ar[n]["K"], float) for n in names]
     sc = 2 * K[0][0, 2] / box_width

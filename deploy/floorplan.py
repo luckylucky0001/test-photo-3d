@@ -55,6 +55,9 @@ class Params:
     enc_hi: float = 0.85         # ... and as inside
     w_enc: float = 0.6           # weight of enclosure against "there are points here"
     free_views: float = 2.0      # photos that must have looked across a spot before it surely belongs to the room
+    tall_share: float = 0.35     # share of furniture votes that turns a whole front into furniture
+    tall_depth: float = 0.60     # usual depth of wardrobes and fridges (m)
+    w_tall: float = 0.40         # room evidence of the floor under them
     w_seg: float = 1.5           # weight of a recognised door or window per metre, relative to a full-height wall
     w_unseen: float = 0.35       # room evidence of an enclosed spot that no photo looked across
 
@@ -562,13 +565,34 @@ def floor_plan(xyz, normals=None, cams=None, view=None, P=None, debug=False, fla
     else:
         nrm, flat = normals_pca(xyz, P.normal_k)
     z = xyz[:, 2]
-    vert = (np.abs(nrm[:, 2]) < 0.25) & (flat > 0.6) & (z > floor + 0.15) & (z < ceil - 0.08)
-    if flags is not None:
-        vert &= np.asarray(flags)[idx] == 0
+    vert = (np.abs(nrm[:, 2]) < 0.25) & (np.hypot(nrm[:, 0], nrm[:, 1]) > 0.5) & (flat > 0.6) & (z > floor + 0.15) & (z < ceil - 0.08)
     R = Raster(np.percentile(xyz[:, :2], 0.05, 0), np.percentile(xyz[:, :2], 99.95, 0), P.cell)
+    tall = None
+    if flags is not None:
+        flags = np.asarray(flags)[idx].copy()
+        # furniture fronts as a whole: a 15 cm neighbourhood facing the same way follows the majority of its votes
+        i = np.flatnonzero(vert)
+        ij = R.ij(xyz[i, :2])
+        k = np.round(np.arctan2(nrm[i, 1], nrm[i, 0]) / (np.pi / 2)).astype(int) % 4
+        t, a = np.zeros((4, *R.shape), np.float32), np.zeros((4, *R.shape), np.float32)
+        np.add.at(a, (k, ij[:, 0], ij[:, 1]), 1), np.add.at(t, (k, ij[:, 0], ij[:, 1]), (flags[i] == 1).astype(np.float32))
+        q = max(int(round(0.15 / R.cell)) | 1, 3)
+        t, a = (np.stack([cv2.boxFilter(x, -1, (q, q), normalize=False) for x in y]) for y in (t, a))
+        maj = t[k, ij[:, 0], ij[:, 1]] > P.tall_share * a[k, ij[:, 0], ij[:, 1]]
+        flags[i[maj]] = 1
+        tall = vert & (flags == 1)
+        vert &= flags == 0
     wall, room = evidence(xyz, floor, ceil, R, P, vert, nrm, oriented, cams, view, segs)
+    if tall is not None and tall.any():  # the floor under a wardrobe belongs to the room
+        c, n = xyz[tall, :2], nrm[tall, :2]
+        d = np.arange(0.0, P.tall_depth, R.cell)
+        ij = R.ij((c[:, None] - n[:, None] * d[None, :, None]).reshape(-1, 2))
+        fill = np.zeros(R.shape, np.uint8)
+        fill[ij[:, 0], ij[:, 1]] = 1
+        fill = cv2.morphologyEx(fill, cv2.MORPH_CLOSE, np.ones((5, 5), np.uint8))
+        room = np.where(fill > 0, np.maximum(room, P.w_tall), room).astype(np.float32)
     wxy = xyz[vert, :2]
-    n2 = nrm[vert, :2] / np.linalg.norm(nrm[vert, :2], axis=1, keepdims=True)
+    n2 = nrm[vert, :2] / np.maximum(np.linalg.norm(nrm[vert, :2], axis=1, keepdims=True), 1e-9)
     H = max(ceil - floor, 1.5)
     w = np.where(z[vert] > floor + 1.9, 2.0, 1.0) * P.voxel / H * 1.5  # a full-height wall column sums to ~1.5+
     if len(segs):  # a door or window counts like a full-height piece of wall
