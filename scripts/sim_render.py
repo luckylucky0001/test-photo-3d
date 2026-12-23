@@ -558,7 +558,13 @@ def main():
     ap.add_argument("--out", default="data/sim/homes")
     ap.add_argument("--only")
     ap.add_argument("--preview", action="store_true", help="two photos per room")
+    ap.add_argument("--portrait", action="store_true", help="phone held upright: 576 x 768, 53 deg wide, 67 deg high (use another --out)")
     a = ap.parse_args(sys.argv[1:])
+    global W, H_PX, HFOV
+    if a.portrait:
+        fx = W / 2 / math.tan(HFOV / 2)
+        W, H_PX = H_PX, W
+        HFOV = 2 * math.atan(W / 2 / fx)
     order = lambda f: ("_test_" in f.stem, f.stem[0] == "H", f.stem)  # noqa: E731
     for f in sorted(Path(a.plans).glob("*.json"), key=order):
         if a.only and f.stem not in a.only.split(","):

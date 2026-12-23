@@ -16,56 +16,11 @@ import torch
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+from deploy.detector import Detector, clean  # noqa: E402
+
 HOMES, BOXES = ROOT / "data/sim/homes", ROOT / "outputs/plan/boxes"
-LABELS = {"door": "door", "doorway": "door", "door frame": "door", "open doorway": "door", "window": "window", "balcony door": "window", "wardrobe": "tall_furniture", "refrigerator": "tall_furniture",
-          "tall cabinet": "tall_furniture", "bookshelf": "tall_furniture"}
-
-
-def iou(a, b):
-    w, h = min(a[2], b[2]) - max(a[0], b[0]), min(a[3], b[3]) - max(a[1], b[1])
-    if w <= 0 or h <= 0:
-        return 0.0
-    return w * h / ((a[2] - a[0]) * (a[3] - a[1]) + (b[2] - b[0]) * (b[3] - b[1]) - w * h)
-
-
-def clean(raw, w, h, thr):
-    """Threshold per kind, then keep the best of overlapping boxes."""
-    raw = sorted((r for r in raw if r["score"] >= thr[r["kind"]] and r["box"][2] - r["box"][0] > 8 and r["box"][3] - r["box"][1] > 30), key=lambda r: -r["score"])
-    keep = []
-    for r in raw:
-        if r["box"][2] - r["box"][0] > 0.95 * w and r["box"][3] - r["box"][1] > 0.95 * h:
-            continue
-        if all(iou(r["box"], k["box"]) < 0.5 for k in keep):
-            keep.append(r)
-    return keep
-
-
-class Detector:
-    def __init__(self, model, device, dtype=torch.float32):
-        from transformers import AutoModelForZeroShotObjectDetection, AutoProcessor
-
-        self.p = AutoProcessor.from_pretrained(model)
-        self.m = AutoModelForZeroShotObjectDetection.from_pretrained(model, dtype=dtype).to(device).eval()
-        self.dev, self.dtype = device, dtype
-
-    @torch.no_grad()
-    def __call__(self, images, floor=0.12):
-        out = []
-        for im in images:
-            x = self.p(images=im, text=[list(LABELS)], return_tensors="pt").to(self.dev)
-            x["pixel_values"] = x["pixel_values"].to(self.dtype)
-            y = self.m(**x)
-            r = self.p.post_process_grounded_object_detection(y, threshold=floor, target_sizes=[(im.height, im.width)])[0]
-            names = r.get("text_labels", r["labels"])
-            o = []
-            for s, l, b in zip(r["scores"].tolist(), names, r["boxes"].tolist()):
-                kind = LABELS.get(l) or next((v for k, v in LABELS.items() if k in str(l)), None)
-                if kind:
-                    o.append(dict(kind=kind, box=[max(b[0], 0), max(b[1], 0), min(b[2], im.width), min(b[3], im.height)], score=s))
-            out.append(o)
-        return out
-
-
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--model", default="IDEA-Research/grounding-dino-base")
@@ -74,6 +29,7 @@ def main():
     ap.add_argument("--only")
     ap.add_argument("--device", default="mps" if torch.backends.mps.is_available() else "cpu")
     ap.add_argument("--dtype", default="float32")
+    ap.add_argument("--short", type=int)
     ap.add_argument("--jobs", type=Path, help="instead of the simulated homes: a jobs file of scripts/recon_batch.py; boxes go to boxes/<prefix>_<name>/<folder>.json")
     ap.add_argument("--prefix", default="laser")
     ap.add_argument("--door", type=float, default=0.35)
@@ -87,7 +43,7 @@ def main():
     if a.jobs:
         import numpy as np
 
-        D = Detector(a.model, a.device, getattr(torch, a.dtype))
+        D = Detector(a.model, a.device, getattr(torch, a.dtype), a.short)
         dst = BOXES / f"{a.prefix}_{a.name}"
         dst.mkdir(parents=True, exist_ok=True)
         for j in json.loads(a.jobs.read_text()):
@@ -117,7 +73,7 @@ def main():
                 names = [str(x) for x in np.load(views)["names"]]
                 ims = [Image.open(r / x).convert("RGB") for x in names]
                 if D is None:
-                    D = Detector(a.model, a.device, getattr(torch, a.dtype))
+                    D = Detector(a.model, a.device, getattr(torch, a.dtype), a.short)
                     D(ims[:1])  # warm up
                 t = time.time()
                 res = D(ims)

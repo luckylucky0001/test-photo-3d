@@ -149,22 +149,23 @@ NATIVE_F = 0.53  # focal length / image width that MapAnything-Apache falls back
 
 
 def pad_to_native(img, K):
-    """Grey border that widens a photo to the field of view the Apache checkpoint is at home with.
+    """Gray border that widens a photo to the field of view the Apache checkpoint is at home with.
 
     Given a 67 deg phone photo it predicts about 87 deg rays even when the true intrinsics are supplied, and depth that is
     20-30 % too short. With the border the predicted focal length is right to 1 % and photos agree with each other."""
     h, w = img.shape[:2]
     f = K[0, 0] / w / NATIVE_F
     if f < 1.05:
-        return img, K, 1.0
-    W, H = int(round(w * f)), int(round(h * f))
+        return img, K, (1.0, 1.0)
+    W = int(round(w * f))
+    H = int(round(h * f)) if w >= h else max(int(round(0.75 * W)), h)  # upright photos go into a landscape frame too
     x, y = (W - w) // 2, (H - h) // 2
     out = np.full((H, W, 3), 127, np.uint8)
     out[y:y + h, x:x + w] = img
     K = K.copy()
     K[0, 2] += x
     K[1, 2] += y
-    return out, K, f
+    return out, K, (H / h, W / w)
 
 
 @torch.no_grad()
@@ -173,7 +174,7 @@ def reconstruct(model, norm_type, image_paths, name, device, precision="fp32", m
     use_ar_inputs = ar is not None and name.startswith("mapanything")
     crop = None
     if use_ar_inputs:
-        raw, f = [], 1.0
+        raw, f = [], (1.0, 1.0)
         for p, (K, c2w) in zip(image_paths, ar):
             img = np.array(Image.open(p).convert("RGB"))
             if pad and name == "mapanything_apache":
@@ -181,9 +182,9 @@ def reconstruct(model, norm_type, image_paths, name, device, precision="fp32", m
             raw.append({"img": torch.from_numpy(img), "intrinsics": torch.from_numpy(K.astype(np.float32)),
                         **({"camera_poses": torch.from_numpy(c2w.astype(np.float32)), "is_metric_scale": torch.tensor([True])} if use_poses else {})})
         views = preprocess_inputs(raw, norm_type=norm_type)
-        if f > 1:  # the photo inside the grey border, in model pixels
+        if max(f) > 1:  # the photo inside the grey border, in model pixels
             H, W = views[0]["img"].shape[-2:]
-            y, x = int(np.ceil(H * (1 - 1 / f) / 2)) + 1, int(np.ceil(W * (1 - 1 / f) / 2)) + 1
+            y, x = (int(np.ceil(n * (1 - 1 / k) / 2)) + 1 for n, k in zip((H, W), f))
             crop = (slice(y, H - y), slice(x, W - x))
     else:
         views = load_images(image_paths, norm_type=norm_type)
