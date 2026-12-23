@@ -80,7 +80,7 @@ def draw_home(ax, t, h, truth=True, labels=True):
 
 
 def fig_homes(theme, prev):
-    H = load("test_homes_offline")
+    H = load("final_homes_offline")
     if not H:
         return
     t = THEMES[theme]
@@ -118,14 +118,16 @@ def fig_tiers(theme, prev):
     rows = D["rows"]
     fig, axs = fig_axes(t, 1180, 215 + 38 * len(rows), ncols=4, left_px=270, right_px=40, top_px=165, bottom_px=42, wspace=0.2)
     heading(fig, t, tr("Recognizing doors and windows: Haiku comes within a few points of Sonnet and Opus, at 1/20 to 1/35 of the price", "识别门窗：Haiku 只比 Sonnet、Opus 低几个点，价格是它们的 1/20 到 1/35"),
-            tr(f"{D['n_rooms']} development rooms, one photo per request, low effort. The recognizer changes the outline by about 2 points at most; doors and windows by much more.\n“Offline” models run on the same machine and cost nothing per call.",
-               f"{D['n_rooms']} 个开发房间，每次请求一张照片，low effort。换识别模型，轮廓重合度最多差 2 个点左右，门窗差得多。\n“离线”模型在本机运行，没有调用费。"))
+            tr(f"{D['n_rooms']} development rooms, one photo per request, low effort. The recognizer changes the outline by less than 3 points; doors and windows by much more.\nCost is for a home of 8 rooms. “Offline” models run on the same machine and cost nothing per call.",
+               f"{D['n_rooms']} 个开发房间，每次请求一张照片，low effort。换识别模型，轮廓重合度相差不到 3 个点，门窗差得多。\n费用按 8 间房的房子计算。“离线”模型在本机运行，没有调用费。"))
     spec = [("own_iou", tr("Room outline overlap (IoU)", "房间轮廓重合度（IoU）"), (0.85, 0.95), "{:.3f}"), ("door_f1", tr("Doors (F1)", "门（F1）"), (0.4, 1.0), "{:.2f}"),
-            ("window_f1", tr("Windows (F1)", "窗（F1）"), (0.4, 1.0), "{:.2f}"), ("usd_home", tr("Cost per 8-room home (US$, log)", "每套 8 间房的费用（美元，对数）"), (0.004, 2.0), "${:.2f}")]
+            ("window_f1", tr("Windows (F1)", "窗（F1）"), (0.4, 1.0), "{:.2f}"), ("usd_home", tr("US$ per home (log)", "每套房费用（美元，对数）"), (0.004, 2.0), "${:.2f}")]
     for ax, (k, title, lim, f) in zip(axs, spec):
         ax.set_xlim(*lim), ax.set_ylim(len(rows) - 0.4, -0.6)
         if k == "usd_home":
             ax.set_xscale("log"), ax.set_xticks([0.01, 0.1, 1]), ax.set_xticklabels(["$0.01", "$0.10", "$1"]), ax.minorticks_off()
+        if k == "own_iou":
+            ax.set_xticks([0.85, 0.90, 0.95])
         panel_title(ax, t, title)
         for i, r in enumerate(rows):
             v = r.get(k)

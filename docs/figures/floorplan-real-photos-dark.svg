@@ -1339,8 +1339,8 @@ z
     </g>
    </g>
    <g id="text_16">
-    <!-- 88% -->
-    <g style="fill: #efefef" transform="translate(395.089134 228.669231) scale(0.095 -0.095)">
+    <!-- 86% -->
+    <g style="fill: #efefef" transform="translate(389.226183 228.669231) scale(0.095 -0.095)">
      <defs>
       <path id="PingFangSC-Semibold-1b" d="M 1920 4659 
 C 1427 4659 1037 4531 749 4269 
@@ -1381,6 +1381,36 @@ C 1606 512 1370 582 1203 723
 C 1030 864 947 1050 947 1280 
 C 947 1523 1024 1722 1190 1869 
 C 1357 2022 1600 2099 1920 2099 
+z
+" transform="scale(0.015625)"/>
+      <path id="PingFangSC-Semibold-19" d="M 1984 4659 
+C 1453 4659 1030 4429 723 3968 
+C 410 3507 256 2906 256 2157 
+C 256 1459 397 915 691 518 
+C 986 115 1414 -90 1978 -90 
+C 2432 -90 2816 64 3123 358 
+C 3430 653 3590 1030 3590 1491 
+C 3590 1939 3456 2310 3187 2598 
+C 2918 2886 2560 3027 2112 3027 
+C 1882 3027 1677 2989 1498 2899 
+C 1306 2810 1146 2675 1018 2483 
+L 986 2483 
+L 986 2541 
+C 986 2963 1069 3315 1248 3597 
+C 1427 3898 1670 4045 1978 4045 
+C 2413 4045 2682 3834 2771 3411 
+L 3501 3411 
+C 3386 4243 2880 4659 1984 4659 
+z
+M 1952 2419 
+C 2227 2419 2445 2336 2611 2163 
+C 2765 1997 2848 1773 2848 1491 
+C 2848 1210 2765 979 2598 800 
+C 2432 621 2221 531 1952 531 
+C 1690 531 1478 614 1312 781 
+C 1146 947 1062 1178 1062 1466 
+C 1062 1760 1139 1997 1299 2163 
+C 1453 2336 1670 2419 1952 2419 
 z
 " transform="scale(0.015625)"/>
       <path id="PingFangSC-Semibold-8" d="M 4845 2502 
@@ -1432,7 +1462,7 @@ z
 " transform="scale(0.015625)"/>
      </defs>
      <use xlink:href="#PingFangSC-Semibold-1b"/>
-     <use xlink:href="#PingFangSC-Semibold-1b" transform="translate(60 0)"/>
+     <use xlink:href="#PingFangSC-Semibold-19" transform="translate(60 0)"/>
      <use xlink:href="#PingFangSC-Semibold-8" transform="translate(120 0)"/>
     </g>
    </g>
@@ -1805,7 +1835,7 @@ z
 " style="stroke: #0d1117; stroke-width: 1.8"/>
     </defs>
     <g clip-path="url(#p62fbb5a4ad)">
-     <use xlink:href="#m70032ad159" x="424.95054" y="225.249231" style="fill: #338ced; stroke: #0d1117; stroke-width: 1.8"/>
+     <use xlink:href="#m70032ad159" x="419.08759" y="225.249231" style="fill: #338ced; stroke: #0d1117; stroke-width: 1.8"/>
     </g>
    </g>
   </g>
@@ -1990,8 +2020,8 @@ z
     </g>
    </g>
    <g id="text_28">
-    <!-- 4.4 -->
-    <g style="fill: #efefef" transform="translate(562.049315 228.669231) scale(0.095 -0.095)">
+    <!-- 4.5 -->
+    <g style="fill: #efefef" transform="translate(562.712805 228.669231) scale(0.095 -0.095)">
      <defs>
       <path id="PingFangSC-Semibold-17" d="M 2355 4570 
 L 122 1690 
@@ -2024,10 +2054,37 @@ C 1382 602 1331 723 1235 819
 C 1133 922 1018 966 877 966 
 z
 " transform="scale(0.015625)"/>
+      <path id="PingFangSC-Semibold-18" d="M 589 4570 
+L 339 1997 
+L 1037 1997 
+C 1126 2157 1248 2272 1408 2349 
+C 1549 2419 1722 2451 1920 2451 
+C 2214 2451 2445 2368 2598 2189 
+C 2752 2016 2835 1773 2835 1466 
+C 2835 1184 2739 960 2560 794 
+C 2374 627 2144 544 1875 544 
+C 1626 544 1427 602 1286 704 
+C 1120 826 1024 1011 992 1261 
+L 256 1261 
+C 288 838 467 499 800 250 
+C 1094 26 1453 -90 1869 -90 
+C 2323 -90 2714 45 3046 314 
+C 3405 614 3584 998 3584 1472 
+C 3584 1965 3443 2355 3174 2637 
+C 2906 2918 2554 3059 2125 3059 
+C 1920 3059 1734 3027 1568 2963 
+C 1382 2899 1222 2797 1082 2656 
+L 1062 2656 
+L 1190 3910 
+L 3373 3910 
+L 3373 4570 
+L 589 4570 
+z
+" transform="scale(0.015625)"/>
      </defs>
      <use xlink:href="#PingFangSC-Semibold-17"/>
      <use xlink:href="#PingFangSC-Semibold-11" transform="translate(60 0)"/>
-     <use xlink:href="#PingFangSC-Semibold-17" transform="translate(87.5 0)"/>
+     <use xlink:href="#PingFangSC-Semibold-18" transform="translate(87.5 0)"/>
     </g>
    </g>
    <g id="text_29">
@@ -2204,7 +2261,7 @@ z
    </g>
    <g id="line2d_44">
     <g clip-path="url(#p99fd3b29aa)">
-     <use xlink:href="#m70032ad159" x="553.049315" y="225.249231" style="fill: #338ced; stroke: #0d1117; stroke-width: 1.8"/>
+     <use xlink:href="#m70032ad159" x="553.712805" y="225.249231" style="fill: #338ced; stroke: #0d1117; stroke-width: 1.8"/>
     </g>
    </g>
   </g>
@@ -2397,8 +2454,8 @@ z
     </g>
    </g>
    <g id="text_40">
-    <!-- 3.3% -->
-    <g style="fill: #efefef" transform="translate(720.318112 228.669231) scale(0.095 -0.095)">
+    <!-- 3.5% -->
+    <g style="fill: #efefef" transform="translate(722.795598 228.669231) scale(0.095 -0.095)">
      <defs>
       <path id="PingFangSC-Semibold-16" d="M 1965 4659 
 C 1517 4659 1146 4538 858 4282 
@@ -2434,7 +2491,7 @@ z
      </defs>
      <use xlink:href="#PingFangSC-Semibold-16"/>
      <use xlink:href="#PingFangSC-Semibold-11" transform="translate(60 0)"/>
-     <use xlink:href="#PingFangSC-Semibold-16" transform="translate(87.5 0)"/>
+     <use xlink:href="#PingFangSC-Semibold-18" transform="translate(87.5 0)"/>
      <use xlink:href="#PingFangSC-Semibold-8" transform="translate(147.5 0)"/>
     </g>
    </g>
@@ -2498,12 +2555,12 @@ z
    </g>
    <g id="line2d_66">
     <g clip-path="url(#p6a97029f8e)">
-     <use xlink:href="#m70032ad159" x="711.318112" y="225.249231" style="fill: #338ced; stroke: #0d1117; stroke-width: 1.8"/>
+     <use xlink:href="#m70032ad159" x="713.795598" y="225.249231" style="fill: #338ced; stroke: #0d1117; stroke-width: 1.8"/>
     </g>
    </g>
   </g>
   <g id="text_42">
-   <!-- Real photos, laser-scanned rooms: walls placed within 10 cm go from 62% to 88% -->
+   <!-- Real photos, laser-scanned rooms: walls placed within 10 cm go from 62% to 86% -->
    <g style="fill: #efefef" transform="translate(16.992 24.42) scale(0.15 -0.15)">
     <defs>
      <path id="PingFangSC-Semibold-35" d="M 448 4570 
@@ -2655,36 +2712,6 @@ L 2387 4570
 L 1683 4570 
 z
 " transform="scale(0.015625)"/>
-     <path id="PingFangSC-Semibold-19" d="M 1984 4659 
-C 1453 4659 1030 4429 723 3968 
-C 410 3507 256 2906 256 2157 
-C 256 1459 397 915 691 518 
-C 986 115 1414 -90 1978 -90 
-C 2432 -90 2816 64 3123 358 
-C 3430 653 3590 1030 3590 1491 
-C 3590 1939 3456 2310 3187 2598 
-C 2918 2886 2560 3027 2112 3027 
-C 1882 3027 1677 2989 1498 2899 
-C 1306 2810 1146 2675 1018 2483 
-L 986 2483 
-L 986 2541 
-C 986 2963 1069 3315 1248 3597 
-C 1427 3898 1670 4045 1978 4045 
-C 2413 4045 2682 3834 2771 3411 
-L 3501 3411 
-C 3386 4243 2880 4659 1984 4659 
-z
-M 1952 2419 
-C 2227 2419 2445 2336 2611 2163 
-C 2765 1997 2848 1773 2848 1491 
-C 2848 1210 2765 979 2598 800 
-C 2432 621 2221 531 1952 531 
-C 1690 531 1478 614 1312 781 
-C 1146 947 1062 1178 1062 1466 
-C 1062 1760 1139 1997 1299 2163 
-C 1453 2336 1670 2419 1952 2419 
-z
-" transform="scale(0.015625)"/>
      <path id="PingFangSC-Semibold-15" d="M 1990 4659 
 C 1498 4659 1101 4493 800 4160 
 C 506 3846 358 3437 352 2925 
@@ -2784,7 +2811,7 @@ z
     <use xlink:href="#PingFangSC-Semibold-52" transform="translate(3660.953125 0)"/>
     <use xlink:href="#PingFangSC-Semibold-3" transform="translate(3720.953125 0)"/>
     <use xlink:href="#PingFangSC-Semibold-1b" transform="translate(3754.25 0)"/>
-    <use xlink:href="#PingFangSC-Semibold-1b" transform="translate(3814.25 0)"/>
+    <use xlink:href="#PingFangSC-Semibold-19" transform="translate(3814.25 0)"/>
     <use xlink:href="#PingFangSC-Semibold-8" transform="translate(3874.25 0)"/>
    </g>
   </g>
