@@ -29,7 +29,7 @@ import cv2
 import numpy as np
 from scipy.ndimage import gaussian_filter1d
 from scipy.sparse import coo_matrix
-from scipy.sparse.csgraph import breadth_first_order, maximum_flow
+from scipy.sparse.csgraph import breadth_first_order, connected_components, dijkstra, maximum_flow
 from scipy.spatial import cKDTree
 from shapely import STRtree, contains_xy
 from shapely.geometry import LineString, MultiPolygon, Point, Polygon, box
@@ -402,8 +402,9 @@ def line_support(R, wall, a, b, tol):
     return tuple(out)
 
 
-def label_cells(cells, R, wall, room, P):
-    """Minimum cut: 1 = inside. Costs in m^2 (area terms) and beta * m (boundary terms)."""
+def label_cells(cells, R, wall, room, P, cams=None):
+    """Minimum cut: 1 = inside. Costs in m^2 (area terms) and beta * m (boundary terms). All cameras of a room stand in
+    one connected space: if the cut separates them, the cheapest passage between the parts is fixed as inside."""
     X, Y = R.centres()
     tree = STRtree(cells)
     lab = np.full(R.shape, -1, np.int32)
@@ -421,7 +422,7 @@ def label_cells(cells, R, wall, room, P):
     ev[cnt == 0] = 0.0
     cap_in, cap_out = area * ev * P.alpha, area * (1 - ev)  # paid when outside / when inside
     # shared edges
-    rows, cols, caps, back = [], [], [], []
+    rows, cols, caps, back, cross = [], [], [], [], []
     ctr = np.array([c.representative_point().coords[0] for c in cells])
     a, b = tree.query(cells, predicate="touches")
     for i, j in zip(a, b):
@@ -430,7 +431,7 @@ def label_cells(cells, R, wall, room, P):
         s = cells[i].intersection(cells[j])
         if s.length < 1e-3:
             continue
-        ci = cj = 0.0  # ci: boundary if i is inside and j outside; cj: the other way round
+        ci = cj = solid = 0.0  # ci: boundary if i is inside and j outside; cj: the other way round
         for g in getattr(s, "geoms", [s]):
             if g.length < 1e-3 or g.geom_type != "LineString":
                 continue
@@ -442,24 +443,55 @@ def label_cells(cells, R, wall, room, P):
                 si, sj = (sl, sr) if left_is_i else (sr, sl)  # a wall seen from inside faces the inside
                 ci += L * (P.beta * (1 - si) + P.gamma)
                 cj += L * (P.beta * (1 - sj) + P.gamma)
+                solid += L * max(si, sj)
+        cross.append(0.05 + 4.0 * solid / s.length + max(0.6 - s.length, 0.0))  # walking from one cell to the next
         rows.append(i), cols.append(j), caps.append(ci), back.append(cj)
     # cells on the outer border are outside by construction
     bx = unary_union(cells).bounds
     border = np.array([c.bounds[0] <= bx[0] + 1e-6 or c.bounds[1] <= bx[1] + 1e-6
                        or c.bounds[2] >= bx[2] - 1e-6 or c.bounds[3] >= bx[3] - 1e-6 for c in cells])
     S, T, K = n, n + 1, 1e5
+    rows, cols = np.array(rows, int), np.array(cols, int)
     r = np.r_[rows, cols, np.full(n, S), np.arange(n)].astype(int)
     c = np.r_[cols, rows, np.arange(n), np.full(n, T)].astype(int)
-    v = np.r_[caps, back, cap_in, cap_out + border * 1e3]
-    G = coo_matrix(((v * K).astype(np.int64).clip(0, 2**31 - 2).astype(np.int32), (r, c)), shape=(n + 2, n + 2)).tocsr()
-    f = maximum_flow(G, S, T)
-    res = G - f.flow
-    res.data = np.maximum(res.data, 0)
-    res.eliminate_zeros()
-    reach = breadth_first_order(res, S, return_predecessors=False)
-    inside = np.zeros(n + 2, bool)
-    inside[reach] = True
-    return inside[:n], ev
+
+    def cut(fixed):
+        ci, co = cap_in.copy(), cap_out + border * 1e3
+        ci[fixed], co[fixed] = 1e3, 0.0
+        v = np.r_[caps, back, ci, co]
+        G = coo_matrix(((v * K).astype(np.int64).clip(0, 2**31 - 2).astype(np.int32), (r, c)), shape=(n + 2, n + 2)).tocsr()
+        res = G - maximum_flow(G, S, T).flow
+        res.data = np.maximum(res.data, 0)
+        res.eliminate_zeros()
+        inside = np.zeros(n + 2, bool)
+        inside[breadth_first_order(res, S, return_predecessors=False)] = True
+        return inside[:n]
+
+    inside = cut([])
+    if cams is None or not inside.any():
+        return inside, ev
+    fixed = []
+    home = {int(k) for q in np.asarray(cams)[:, :2] for k in tree.query(Point(*q), predicate="within")}
+    enter = np.maximum(cap_out - cap_in, 0.0) + border * 1e3
+    W = coo_matrix((np.r_[np.array(cross) + enter[cols], np.array(cross) + enter[rows]], (np.r_[rows, cols], np.r_[cols, rows])), shape=(n, n)).tocsr()
+    for _ in range(4):
+        k = inside[rows] & inside[cols]
+        _, part = connected_components(coo_matrix((np.ones(k.sum()), (rows[k], cols[k])), shape=(n, n)), directed=False)
+        groups = sorted({part[h] for h in home if inside[h]}, key=lambda g: -area[(part == g) & inside].sum())
+        if len(groups) < 2:
+            break
+        src = np.flatnonzero((part == groups[0]) & inside)
+        d, pred, _ = dijkstra(W, indices=src, return_predecessors=True, min_only=True)
+        tgt = np.flatnonzero(np.isin(part, groups[1:]) & inside)
+        j = int(tgt[np.argmin(d[tgt])])
+        if not np.isfinite(d[j]):
+            break
+        while j >= 0 and part[j] != groups[0]:
+            fixed.append(j)
+            j = int(pred[j])
+        fixed.append(j)
+        inside = cut(sorted({q for q in fixed if q >= 0}))
+    return inside, ev
 
 
 # ---------------------------------------------------------------- polygon clean-up
@@ -606,7 +638,7 @@ def floor_plan(xyz, normals=None, cams=None, view=None, P=None, debug=False, fla
         lines = lines + closing_lines(lines)
     b = [R.lo[0], R.lo[1], R.lo[0] + R.shape[0] * R.cell, R.lo[1] + R.shape[1] * R.cell]
     cells = arrangement(lines, b)
-    inside, ev = label_cells(cells, R, wall, room, P)
+    inside, ev = label_cells(cells, R, wall, room, P, cams)
     poly = None
     if inside.any():
         u = unary_union([c.buffer(1e-4, join_style="mitre") for c, k in zip(cells, inside) if k])
