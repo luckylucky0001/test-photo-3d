@@ -7,7 +7,7 @@
 
 ## 摘要
 
-* **新增：不用 SpatialLM，从照片直接出整套平面图**，最大测到 5 室，每个环节的许可都允许商用：[FLOORPLAN.zh-CN.md](FLOORPLAN.zh-CN.md)。
+* **新增：不用 SpatialLM，从照片直接出整套平面图**，最后一次测试覆盖 2 到 4 居室的公寓，用到的模型和库都可以商用：[FLOORPLAN.zh-CN.md](FLOORPLAN.zh-CN.md)。
 * **默认重建模型：MapAnything-Apache，把手机 AR 的内参和位姿作为输入，再按 AR 相机位置缩放。** 三个候选里，只有它的商用许可没有歧义，也只有它在整间房上验证过：在 11 个激光扫描房间里，墙长误差中位 4 cm。
 * **DA3-Giant 在 8 张照片的短组上测得最准（2.5%），但不能商用。** 只当作"能做到多好"的参照，不作为候选。
 * **DA3-Large 在这些组上排第二（4.0%），但许可有冲突**：Hugging Face 模型卡写 Apache-2.0，官方 GitHub README 写 CC BY-NC 4.0。它在唯一陌生的整间房上也不如 MapAnything-Apache。在字节书面确认之前，按不可商用处理。

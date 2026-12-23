@@ -169,9 +169,9 @@ def fig_wait(theme, prev):
     fig, axs = fig_axes(t, 1180, 190 + 34 * len(H), ncols=1, left_px=215, right_px=70, top_px=128, bottom_px=48)
     ax = axs[0]
     hi = max(h["live_s"] for h in H)
-    heading(fig, t, tr(f"Waiting after the last photo: at most {np.ceil(hi):.0f} s when photos are processed while shooting", f"拍完最后一张后的等待：边拍边算，最多 {np.ceil(hi):.0f} 秒"),
-            tr(f"Measured on {D['machine']}, offline, with the real program. While shooting: one photo every 2.5 s, 8 s to walk to the next room.\nReconstruction, recognition, outlines and assembly included; loading the models (about 15 s, once) is not.",
-               f"在 {D['machine_zh']} 上用真实程序实测，全程离线。边拍边算：每 2.5 秒一张，换房间 8 秒。\n包含重建、识别、轮廓和拼合，不含加载模型（约 15 秒，只需一次）。"))
+    heading(fig, t, tr(f"Waiting after the last photo: about {hi:.0f} s in {len(H)} test homes when photos are processed while shooting", f"拍完最后一张后的等待：边拍边算，{len(H)} 套测试房子约 {hi:.0f} 秒"),
+            tr(f"Measured on {D['machine']}, offline, with the real program. While shooting: one photo every 2.5 s, 8 s to walk to the next room.\nReconstruction, recognition, outlines and assembly included; uploading and loading the models (about 15 s, once) are not.",
+               f"在 {D['machine_zh']} 上用真实程序实测，全程离线。边拍边算：每 2.5 秒一张，换房间 8 秒。\n包含重建、识别、轮廓和拼合，不含上传和加载模型（约 15 秒，只需一次）。"))
     ax.set_xlim(0, max(h["after_s"] for h in H) * 1.1), ax.set_ylim(len(H) - 0.4, -0.6)
     for i, h in enumerate(H):
         ax.plot([h["live_s"], h["after_s"]], [i, i], color=t["axis"], lw=1.5, zorder=2)
@@ -250,7 +250,7 @@ def fig_pipeline(theme, prev):
     t = THEMES[theme]
     fig, ax = canvas(t, 1180, 470)
     text(ax, t, 24, 18, tr("From phone photos to a floor plan of the whole home", "从手机照片到整套房子的平面图"), 20, weight="bold")
-    text(ax, t, 24, 48, tr("Every part is licensed for commercial use. Steps 2 and 3 run while the user is still shooting.", "每个环节的许可都允许商用。第 2、3 步在用户拍摄时就开始运行。"), 13, color=t["ink2"])
+    text(ax, t, 24, 48, tr("All models and libraries used may be used commercially. Steps 2 and 3 run while the user is still shooting.", "用到的模型和库都可以商用。第 2、3 步在用户拍摄时就开始运行。"), 13, color=t["ink2"])
     cols = [(24, "1", tr("Phone app", "手机 App"), tr("8–20 photos per room,\n“next room” button,\none AR session for\nthe whole home", "每间 8–20 张照片，\n点“下一间”，\n整套房子用同一个\nAR 会话"), 0),
             (256, "2", tr("3D from photos", "照片 → 3D"), tr("MapAnything-Apache\nwith a gray border,\n4 photos at a time\n(GPU)", "MapAnything-Apache\n加灰边输入，\n每 4 张一组\n（GPU）"), 0),
             (488, "4", tr("Align and measure", "对齐并量准"), tr("True camera rays, AR\nposes and floor height;\nphotos corrected\nagainst each other (CPU)", "真实相机光线、AR 位姿\n和地面高度；\n照片之间互相校正\n（CPU）"), 2),

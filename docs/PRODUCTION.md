@@ -7,7 +7,7 @@
 
 ## Summary
 
-* **New: photos → complete floor plan without SpatialLM**, for whole homes up to 5 bedrooms, with every part licensed for commercial use: [FLOORPLAN.md](FLOORPLAN.md).
+* **New: photos → complete floor plan without SpatialLM**, for whole apartments (last test: 2 to 4 bedrooms), with models and libraries that may be used commercially: [FLOORPLAN.md](FLOORPLAN.md).
 * **Default reconstruction model: MapAnything-Apache, with the phone's AR intrinsics and poses as input, then scaled to the AR camera positions.** Of the three candidates, it is the only one with an unambiguous commercial license, and the only one validated on whole rooms: on 11 laser-scanned rooms the median wall-length error is 4 cm.
 * **DA3-Giant measures best on short 8-photo sets (2.5%) but is non-commercial.** Treat it as a reference for what is possible, not as a candidate.
 * **DA3-Large is second-best on those sets (4.0%), but its license is in conflict**: the Hugging Face card says Apache-2.0, the official GitHub README says CC BY-NC 4.0. It also did worse than MapAnything-Apache on the only unseen whole room. Treat it as non-commercial until ByteDance confirms otherwise in writing.

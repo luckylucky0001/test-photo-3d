@@ -5,7 +5,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 export HF_HUB_OFFLINE=1
 
-for e in "plan 3.12" "detect 3.12" "blender 3.13"; do set -- $e; [ -x envs/$1/bin/python ] || { .tools/bin/uv venv --python "$2" "envs/$1" && .tools/bin/uv pip install --python "envs/$1/bin/python" -r "requirements/$1.lock.txt"; }; done
+for e in "plan 3.12" "detect 3.12" "blender 3.13"; do set -- $e; [ -x envs/$1/bin/python ] || .tools/bin/uv venv --python "$2" "envs/$1"; .tools/bin/uv pip install --python "envs/$1/bin/python" -r "requirements/$1.lock.txt"; done
 python3 scripts/sim_assets.py                                                # furniture and textures (CC0, about 100 MB)
 envs/plan/bin/python -I scripts/sim_plans.py                                 # pick layouts: development homes and first held-out set
 envs/plan/bin/python -I scripts/sim_plans.py --final                         # second held-out set
@@ -15,5 +15,6 @@ mkdir -p outputs/plan
 envs/plan/bin/python scripts/sim_jobs.py outputs/plan/jobs_sim.json
 envs/mapa/bin/python scripts/recon_batch.py --chunk 4 --jobs outputs/plan/jobs_sim.json   # reconstruct in groups of four, as the live program does
 envs/detect/bin/python scripts/detect_local.py --split check                 # doors and windows, offline
-envs/plan/bin/python scripts/eval_homeplan.py --split check --detector gdino_s416   # score whole homes
-envs/plan/bin/python scripts/make_floorplan_figures.py                       # figures
+envs/plan/bin/python scripts/eval_homeplan.py --split check --detector gdino_s416 --out results/floorplan/check_homes_offline.json   # score whole homes; replaces the committed result, compare with git diff
+envs/plan/bin/python scripts/eval_rooms.py --split check --detector gdino_s416 --out results/floorplan/check_rooms_offline.json      # score single rooms
+envs/plan/bin/python scripts/make_floorplan_figures.py                       # figures: the eight homes from this run, the others from the committed results/floorplan

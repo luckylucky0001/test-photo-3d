@@ -1,5 +1,5 @@
 #!/bin/bash
-# Only what photos -> floor plan needs (all parts licensed for commercial use), without the benchmark models.
+# Only what photos -> floor plan needs (models and libraries that may be used commercially), without the benchmark models.
 # Everything stays in this folder + ~/.cache/huggingface; no sudo, no Homebrew, nothing that starts at boot.
 set -euo pipefail
 cd "$(dirname "$0")/.."

@@ -2,7 +2,7 @@
 
 # From photos to a floor plan, without SpatialLM
 
-Photograph each room with a phone inside one AR session and get a floor plan of the whole home: room outlines with wall lengths, doors, windows, areas, and which rooms a door connects. Tested on homes from studios to 5B3B, with L-shaped rooms, slanted walls and open-plan living areas. **Every part is licensed for commercial use.**
+Photograph each room with a phone inside one AR session and get a floor plan of the whole home: room outlines with wall lengths, doors, windows, areas, and which rooms a door connects. Tested on homes from studios to 5B3B, with L-shaped rooms, slanted walls and open-plan living areas. **The models and third-party libraries may be used commercially; this repository's own code has no license file yet** (see [Licenses](#licenses)).
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="figures/floorplan-pipeline-dark.svg">
@@ -14,12 +14,12 @@ Photograph each room with a phone inside one AR session and get a floor plan of 
 | Question | Answer |
 |---|---|
 | **How accurate?** | On 8 unseen homes from 2B1B to 4B3B (60 rooms): computed and true rooms overlap by **88%**, walls are off by 5.6 cm (median), total floor area by **2.0%** (average) |
-| **Doors and windows?** | 45 of 54 doors between rooms found, 6 false ones. Doors drawn solid are right 40 times out of 42. Windows are weaker: 28 of 47 found. The app should let the user correct both |
-| **How long does the user wait?** | **about 3 s** after the last photo on one Mac, if photos are processed while the user is shooting; 24–85 s if everything is sent at the end |
+| **Doors and windows?** | 45 of 54 doors between rooms found, 6 false connections. Of all 89 doors drawn, 66 are right: 40 of the 42 solid ones, but only 26 of the 47 dashed ones ("please confirm"). Windows are weaker: 28 of 47 found, and 21 of the 49 drawn are wrong. The app should let the user correct both |
+| **How long does the user wait?** | **about 3 s** after the last photo on one Mac, upload time not included, if photos are processed while the user is shooting (four homes, one run each); 24–85 s if everything is sent at the end |
 | **What does it cost?** | No fee per plan when run offline. With Claude Haiku 5.5 instead of the offline recognizer, about US$0.02 per home; it found more doors and windows on the development rooms and was not run on the unseen homes |
-| **Which homes?** | Any straight-walled layout on one floor: L-shaped rooms, slanted walls, open-plan areas. Tested up to 5 bedrooms |
+| **Which homes?** | Straight-walled apartments on one floor, including L-shaped rooms, slanted walls and open-plan areas. Last test: 2 to 4 bedrooms. Earlier versions were also tested on two studios, one 1-bedroom and one 5-bedroom home (5B3B: 80% overlap) |
 | **What does the phone need?** | AR tracking (ARKit or ARCore). No LiDAR |
-| **Commercial use?** | All licenses allow it. One caveat about the model's training data: see [Licenses](#licenses) |
+| **Commercial use?** | The models and third-party libraries allow it. Three caveats: this repository has no license file yet, one library is GPL, and the model's training data includes research datasets. See [Licenses](#licenses) |
 
 **Not proven yet:** real phones in real homes. The whole-home numbers come from real apartment layouts with *rendered* photos and *simulated* tracking drift. Real photos were tested only room by room. See [Limits](#limits).
 
@@ -88,7 +88,7 @@ These eight homes were drawn at random (fixed seed) from buildings not used befo
 |---|---|---|---|---|
 | 1 | 11 (87 rooms) | 84% | 2.5% | capture rule for small rooms, drift correction, wardrobes, doubtful doors marked |
 | 2 | 9 (72 rooms) | 86% | 3.3% | wide openings, failure handling, scale guard for tiny rooms |
-| **3** | **8 (60 rooms)** | **88%** | **2.0%** | nothing |
+| **3** | **8 (60 rooms)** | **88%** | **2.0%** | two small fixes (door joining, live photo grouping); re-scored, identical |
 
 The sets differ in difficulty, so part of the increase is chance: set 3 happens to contain no closet under 1.3 m², and on such closets the program fails.
 
@@ -132,7 +132,7 @@ The app should upload each photo as it is taken. The server then works while the
 | 3B2B | 9 | 89 | 4:49 | **2.5 s** | 60 s |
 | 4B3B | 13 | 133 | 7:13 | **2.7 s** | 85 s |
 
-* Measured once per home with the final code on one Apple M6 Mac (32 GB), offline, nothing else running. Shooting was simulated at one photo every 2.5 s plus 8 s of walking between rooms. Time for uploading is not included. In the 3B2B and the 4B3B home, one closet each was reported as unmeasurable.
+* Measured once per home on one Apple M6 Mac (32 GB), offline, just before the last small fixes to photo grouping and door joining; the photo groups of these four homes are the same with the fixes. The machine was not completely idle. Shooting was simulated at one photo every 2.5 s plus 8 s of walking between rooms. Time for uploading is not included. The floor height was entered as 0, the true value, in these runs. One closet in the 3B2B home (1.0 m²) and one in the 4B3B home (1.1 m²) were reported as unmeasurable; in the scoring runs, where the floor height has a simulated error, the second one was measured, but 46% too large.
 * **On the CPU alone the server falls behind**: the 2B1B home took 14 s after the last photo instead of 3.0 s. Larger homes were not measured on the CPU. Use a GPU for waits of a few seconds.
 * Loading the models takes about 15 s, once, when the server starts.
 * One Mac serves one user at a time at this speed. Several users at once, NVIDIA GPUs and cloud costs were not measured.
@@ -142,9 +142,9 @@ The app should upload each photo as it is taken. The server then works while the
 The capture matters as much as the model, and the app can guide it:
 
 * **One AR session for the whole home**, with a "next room" button. Do not restart it between rooms.
-* **Normal rooms: hold the phone sideways, 10–20 photos**, walking along the walls with your back to the opposite wall. Capture every corner.
-* **Small bathrooms and storage rooms (under about 6 m²): hold the phone upright and aim at the floor edge and the ceiling edge in turn.** On the 13 rooms that led to this rule (geometry only, groups of four photos) it raised the overlap from 0.67 to 0.87 and cut the median area error from 24% to 9%. New small rooms photographed this way reached 0.81 (second held-out set) and 0.88 (third). In rooms above 6 m² the same style is worse (0.87 against 0.93), because each photo covers less wall.
-* **Closets of 1–1.5 m²: let the user type in the size.** The phone is half a meter from every wall and sees almost nothing but blank surface. The program now reports the three rooms of up to 1.1 m² in our tests as unmeasurable; that check was added because of them and has not met new ones. Of four rooms of 1.1–1.5 m², three came out 29–46% off without a warning, and so did one bathroom of 2.5 m² (30%). Let the user check the size of every very small room.
+* **Normal rooms: hold the phone sideways, 10–20 photos**, walking along the walls with your back to the wall next to you, so that each photo looks across the room. Capture every corner.
+* **Small bathrooms and storage rooms (under about 6 m²): hold the phone upright and aim at the floor edge and the ceiling edge in turn.** On the 13 rooms that led to this rule (geometry only, groups of four photos) it raised the overlap from 0.67 to 0.87 and cut the median area error from 24% to 9%. New small rooms photographed this way reached 0.81 (second held-out set) and 0.88 (third). All overlaps in this paragraph compare each room on its own; with its position in the assembled home included, as in the results above, the last two are 0.76 and 0.83. In rooms above 6 m² the same style is worse (0.87 against 0.93), because each photo covers less wall.
+* **Closets of 1–1.5 m²: let the user type in the size.** The phone is half a meter from every wall and sees almost nothing but blank surface. In the scoring runs the program now reports the three smallest rooms (0.66–1.06 m²) as unmeasurable; that check was added because of them and has not met new ones. The limit is not sharp: depending on a floor height error of 4 cm, a 1.13 m² closet is either reported as unmeasurable or drawn 46% too large without a warning. Of four rooms of 1.1–1.5 m², three came out 29–46% off without a warning, and so did one bathroom of 2.5 m² (30%). Let the user check the size of every very small room.
 * **One straight photo of every door.** Doors seen only at a shallow angle are the ones that get missed.
 * **1× camera only.** Turn off the ultra-wide lens.
 
@@ -171,7 +171,8 @@ On SpatialLM's own test set (bare point clouds from video, 77 rooms), SpatialLM 
 | DINOv2 (backbone code) | Apache-2.0 | |
 | Grounding DINO base | Apache-2.0 | Offline recognition |
 | Claude API | Commercial terms | Optional; photos of customers' homes leave your servers, so say so in the privacy notice |
-| Outline, alignment and assembly (`deploy/`) | This repository | NumPy, SciPy, Shapely, OpenCV |
+| Outline, alignment and assembly (`deploy/`) | No license file yet | Uses NumPy, SciPy, Shapely, OpenCV |
+| plyfile (loaded by MapAnything) | GPL-3.0 | Commercial use on your own server is fine; if you distribute the program, the GPL terms apply |
 
 This is a technical summary, not legal advice.
 
@@ -191,6 +192,6 @@ This is a technical summary, not legal advice.
 
 ## Reproduce
 
-[`scripts/reproduce_floorplan.sh`](../scripts/reproduce_floorplan.sh) contains every step: environments, furniture and textures (CC0), layouts, rendering, reconstruction in groups of four, recognition, scoring and figures. It needs `scripts/setup_floorplan.sh` and the Swiss Dwellings dataset first, and rendering takes hours. The steps were run one by one for this report, not yet as one script.
+[`scripts/reproduce_floorplan.sh`](../scripts/reproduce_floorplan.sh) contains every step for the third held-out set: environments, furniture and textures (CC0), layouts, rendering, reconstruction in groups of four, recognition, scoring and the figure of the eight homes. The other figures are drawn from the results stored in the repository. It needs `scripts/setup_floorplan.sh` and the Swiss Dwellings dataset first, and rendering takes hours. The steps were run one by one for this report, not yet as one script.
 
 Results as JSON: [`results/floorplan/`](../results/floorplan). Claude API spending for the comparison above: US$10.18.
