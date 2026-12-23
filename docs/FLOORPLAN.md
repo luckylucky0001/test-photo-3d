@@ -33,8 +33,9 @@ This writes `plan.json` (rooms, walls, doors, windows, areas in meters) and `pla
 2. **Alignment.** Each depth pixel is put on its true camera ray, using the phone's own lens data and AR pose. Overlapping photos then correct each other's scale and position, and the floor height reported by the AR session fixes the scale.
 3. **Recognition.** A vision model boxes doors, windows and tall furniture in the photos. The boxes are cut with the measured walls, which gives their position and width in meters. Tall furniture is marked so that a wardrobe is not mistaken for a wall.
 4. **Outline.** Looking from above, the program separates "inside" from "outside" with a minimum cut: it follows walls that were seen, closes gaps behind furniture, and prefers few corners. Walls can have any direction. This is plain geometry on the CPU, with no trained model and therefore no extra license.
-5. **Home.** Rooms are joined in the AR frame. Drift between consecutive rooms is corrected with doors seen from both sides and wall thickness. If two rooms claim the same space, it goes to the room whose photos were taken there.
+5. **Home.** Rooms are joined in the AR frame. Drift between consecutive rooms is corrected with doors seen from both sides and wall thickness. If two rooms claim the same space, it goes to the room whose photos were taken there; two rooms joined by a wide opening are split along the wall line between them.
 6. **Doubts are marked.** A door or window with little evidence, such as one seen in only two photos, gets `"confirm": true` in `plan.json` and a dashed outline in the drawing, so the app can ask the user about just those.
+7. **Failures stay small.** A room that cannot be measured is left out and listed under `missing_rooms` with the reason, so the app can ask for its size. The rest of the home is still delivered.
 
 ### The one fix that mattered most
 
@@ -53,7 +54,7 @@ MapAnything-Apache accepts camera intrinsics as input, but on 67° photos (a pho
 
 **Real photos, laser-scanned rooms** (chart above). Ten rooms of ScanNet++, 20 photos each, cropped to a phone's 67° view: room overlap 0.94, walls off by 4.5 cm (median), floor area by 3.5%, ceiling height by 4 cm. Two caveats: the poses are the dataset's own, without phone drift, and MapAnything was trained on other rooms of the same dataset, so unfamiliar homes will be somewhat worse.
 
-**Real apartments with an architect-grade reference.** Two apartments (18 rooms) scanned with a HoloLens 2 and modelled in BIM. These are point clouds, so they test steps 4 and 5 without the photos: @@HL2@@
+**Real apartments with an architect-grade reference.** Two apartments (18 rooms) scanned with a HoloLens 2 and modelled in BIM. These are point clouds, so they test steps 4 and 5 without the photos: room overlap 0.95, walls off by 2.0 cm (median), floor area by 1–2%. With a clean point cloud, the geometry is not the bottleneck; the depth from photos is.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="figures/floorplan-apartments-dark.svg">
@@ -69,7 +70,7 @@ MapAnything-Apache accepts camera intrinsics as input, but on 67° photos (a pho
 
 * **Claude Haiku 5.5 is the best value**: about $0.02 per home, and within 4 points of Sonnet 5.6 and Opus 5.6, which cost 20 to 35 times as much. One photo per request, in parallel, is also the fastest way to ask: about 4 seconds.
 * **Offline, Grounding DINO works and is free**, but it finds fewer doors and reports more false ones. At 416 px it is twice as fast as at its default size, with the same accuracy.
-* **Room outlines hardly depend on this choice.** Without any recognition they lose about 2 points.
+* **Room outlines hardly depend on this choice.** Without any recognition they were 2 points worse on these rooms, and no worse on unseen homes.
 
 These are 33 development rooms. Haiku was not run on the held-out homes, so its advantage there is an expectation, not a measurement.
 
@@ -83,7 +84,8 @@ The capture matters as much as the model, and the app can guide it:
 
 * **One AR session for the whole home**, with a "next room" button. Do not restart it between rooms.
 * **Normal rooms: hold the phone sideways, 10–20 photos**, walking along the walls with your back to the opposite wall. Capture every corner.
-* **Small bathrooms and storage rooms (under about 6 m²): hold the phone upright and aim at the floor edge and the ceiling edge in turn.** @@SMALL@@ In larger rooms the same style is worse (0.87 against 0.92), because each photo covers less wall.
+* **Small bathrooms and storage rooms (under about 6 m²): hold the phone upright and aim at the floor edge and the ceiling edge in turn.** On 13 such rooms this raised the overlap from 0.71 to 0.90 and cut the area error from 44% to 8%. In larger rooms the same style is worse (0.87 against 0.92), because each photo covers less wall.
+* **Closets of 1–1.5 m²: let the user type in the size.** The phone is half a meter from every wall and sees almost nothing but blank surface. In our tests the program recognized rooms up to 1.1 m² as unmeasurable, but those of 1.1–1.5 m² came out 30–45% off without a warning.
 * **One straight photo of every door.** Doors seen only at a shallow angle are the ones that get missed.
 * **1× camera only.** Turn off the ultra-wide lens.
 
@@ -120,7 +122,8 @@ This is a technical summary, not legal advice.
 
 * **No phone was used.** The tracking drift is simulated: about 1% of the distance walked, plus slow turning. In homes of 4 bedrooms that moves rooms by 10–40 cm, and it is the main error there. How far a real iPhone or Android phone drifts has to be measured.
 * **Rendered photos are cleaner than real ones**: no motion blur, no mirrors, no clutter on the floor, plain bathroom walls. Real homes will bring errors that are not visible here.
-* **The floor height is simulated** with 1.5 cm error, as if the AR session had detected the floor plane in every room.
+* **The floor height is simulated** with 1.5 cm error, as if the AR session had detected the floor plane in every room. The simulated scale error of the tracking (about 1%) is not included in it.
+* **Very small rooms fail.** See the capture guide.
 * **Swiss apartments only.** Houses with several floors, sloped ceilings, curved walls and split levels were not tested. Each floor would need its own session.
 * **Doors are the weakest part offline.** Let the user confirm the dashed ones, and add or delete a door.
 * **Offline, partition walls that end inside a room are unreliable.** On 16 seen homes, 14 of the 24 drawn were real; the rest were sides of furniture.
@@ -130,11 +133,12 @@ This is a technical summary, not legal advice.
 ## Reproduce
 
 ```bash
-envs/plan/bin/python -I scripts/sim_plans.py && envs/plan/bin/python -I scripts/sim_plans.py --final   # pick layouts (needs Swiss Dwellings in data/)
+envs/plan/bin/python -I scripts/sim_plans.py                                                            # pick layouts (needs Swiss Dwellings in data/)
+envs/plan/bin/python -I scripts/sim_plans.py --final && envs/plan/bin/python -I scripts/sim_plans.py --check   # second and third held-out set
 envs/blender/bin/python scripts/sim_render.py --small-upright 6                                         # render the photos
 envs/mapa/bin/python scripts/recon_batch.py --jobs <jobs.json>                                          # reconstruct (scripts/sim_jobs.py writes the job list)
-envs/detect/bin/python scripts/detect_local.py --split final                                            # doors and windows, offline
-envs/plan/bin/python scripts/eval_homeplan.py --split final --detector gdino_s416                       # score whole homes
+envs/detect/bin/python scripts/detect_local.py --split check                                            # doors and windows, offline
+envs/plan/bin/python scripts/eval_homeplan.py --split check --detector gdino_s416                       # score whole homes
 envs/plan/bin/python scripts/make_floorplan_figures.py                                                  # figures
 ```
 
