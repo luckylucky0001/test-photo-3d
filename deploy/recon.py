@@ -95,11 +95,28 @@ def load_ar_cameras(path, image_paths):
     return out
 
 
-def align_to_ar(out, ar):
-    """Rescale / move the reconstruction so its camera centres match the AR camera centres (metres)."""
+def photo_groups(n, size):
+    """Capture order -> [(start, stop, first new photo)], as they are reconstructed while the user is still shooting. A short
+    last group is filled up with photos that were already reconstructed: a photo on its own has nothing to be compared with."""
+    out = [(i, i + size, i) for i in range(0, n - size + 1, size)]
+    if n % size:
+        out.append((max(n - size, 0), n, n - n % size))
+    return out
+
+
+def align_to_ar(out, ar, metric=False):
+    """Rescale / move the reconstruction so its camera centres match the AR camera centres (metres).
+    metric: the model already knows the scale from the AR poses, so only a small correction is believable; without this limit
+    photos taken from nearly one spot give a scale made of centimetre noise."""
     src = np.stack([v["c2w"][:3, 3] for v in out])
     dst = np.stack([c2w[:3, 3] for _, c2w in ar])
-    s, R, t = umeyama(src, dst)
+    spread = min(np.sqrt(((x - x.mean(0)) ** 2).sum(1).mean()) for x in (src, dst))
+    if spread < 0.02:  # one photo, or all from one spot: orientation of the first photo, scale as it is
+        s, R = 1.0, ar[0][1][:3, :3] @ out[0]["c2w"][:3, :3].T
+    else:
+        s, R, _ = umeyama(src, dst)
+        s = float(np.clip(s, 0.9, 1.12)) if metric else s
+    t = dst.mean(0) - s * R @ src.mean(0)
     rms = float(np.sqrt(((dst - (s * src @ R.T + t)) ** 2).sum(1).mean()))
     for v in out:
         v["pts"] = v["pts"] @ (s * R).T + t
@@ -174,13 +191,17 @@ def reconstruct(model, norm_type, image_paths, name, device, precision="fp32", m
     use_ar_inputs = ar is not None and name.startswith("mapanything")
     crop = None
     if use_ar_inputs:
-        raw, f = [], (1.0, 1.0)
+        raw, f, sizes = [], (1.0, 1.0), []
         for p, (K, c2w) in zip(image_paths, ar):
             img = np.array(Image.open(p).convert("RGB"))
+            h0, w0 = img.shape[:2]
             if pad and name == "mapanything_apache":
                 img, K, f = pad_to_native(img, K)
+            sizes.append((h0 / w0, *f))
             raw.append({"img": torch.from_numpy(img), "intrinsics": torch.from_numpy(K.astype(np.float32)),
                         **({"camera_poses": torch.from_numpy(c2w.astype(np.float32)), "is_metric_scale": torch.tensor([True])} if use_poses else {})})
+        if (np.max(sizes, 0) / np.min(sizes, 0)).max() > 1.05:  # autofocus changes the focal length a little, that is fine
+            raise ValueError("the photos of one reconstruction must have the same size, orientation and lens; split them into groups")
         views = preprocess_inputs(raw, norm_type=norm_type)
         if max(f) > 1:  # the photo inside the grey border, in model pixels
             H, W = views[0]["img"].shape[-2:]
@@ -233,7 +254,7 @@ def reconstruct(model, norm_type, image_paths, name, device, precision="fp32", m
                 k[0, 2] -= crop[1].start
                 k[1, 2] -= crop[0].start
         out.append(dict(pts=pts, conf=conf, mask=mask, rgb=img, c2w=c2w, K=K, K_true=kpx))
-    align = align_to_ar(out, ar) if ar is not None and use_poses else None
+    align = align_to_ar(out, ar, metric=use_ar_inputs) if ar is not None and use_poses else None
     return out, infer_s, align
 
 

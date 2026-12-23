@@ -104,13 +104,29 @@ def match(pred, gt, tol=0.30):
 
 
 def key_of(a):
+    other = "" if HOMES.name == "homes" else f"@{HOMES.name}"  # other photos of the same homes must not reuse their boxes
+    return other_key(a) + other
+
+
+def other_key(a):
     return a.detector if not a.detector.startswith("claude") else f"{a.detector}_{a.effort}_{a.size}" + (f"_g{a.group}" if a.group else "")
 
 
 def rooms_of(a):
+    """Rooms of the split that were reconstructed; stops when some were not, because leaving them out would flatter the result."""
+    every, have = rooms_in(a, False), rooms_in(a, True)
+    gone = [f"{h}/{r}" for h, r in every if (h, r) not in set(have)]
+    if gone:
+        print(f"{len(gone)} of {len(every)} rooms have no reconstruction: {', '.join(gone[:8])}")
+        if not a.allow_missing:
+            raise SystemExit("run scripts/recon_batch.py first, or --allow-missing to score only the rest")
+    return have
+
+
+def rooms_in(a, done):
     return [(h.name, r.name) for h in sorted(HOMES.iterdir()) if (h / "scene.json").exists() and (a.split == "all" or f"_{a.split}_" in h.name)
             and (not a.only or any(h.name.startswith(x) for x in a.only.split(","))) for r in sorted(h.iterdir())
-            if r.is_dir() and (ROOT / a.runs / h.name / r.name / a.tag / "views.npz").exists()]
+            if r.is_dir() and (not done or (ROOT / a.runs / h.name / r.name / a.tag / "views.npz").exists())]
 
 
 def options(ap):
@@ -127,6 +143,7 @@ def options(ap):
     ap.add_argument("--no-floor", action="store_true", help="do not use the floor plane of the AR session")
     ap.add_argument("--name", default="", help="suffix of the result folder")
     ap.add_argument("--set", nargs="*", default=[], help="floor plan parameters, e.g. alpha=2")
+    ap.add_argument("--allow-missing", action="store_true", help="score although some rooms were not reconstructed")
     ap.add_argument("--out")
 
 
@@ -140,11 +157,18 @@ def recognise(a, rooms):
             return {"boxes": [], "info": {}}
         c = BOXES / key / f"{hr[0]}_{hr[1]}.json"
         if c.exists():
-            return json.loads(c.read_text())
+            d = json.loads(c.read_text())
+            n = len(np.load(ROOT / a.runs / hr[0] / hr[1] / a.tag / "views.npz")["names"])
+            if d["info"].get("photos", n) != n:
+                raise SystemExit(f"{c} was made from {d['info']['photos']} photos, this run has {n}")
+            return d
         if not a.detector.startswith("claude"):
             raise SystemExit(f"no boxes for {hr}: run scripts/detect_local.py first")
         names = [str(n) for n in np.load(ROOT / a.runs / hr[0] / hr[1] / a.tag / "views.npz")["names"]]
         b, info = detect_claude(photos(*hr, names, a.size), a.detector, a.effort, group=a.group)
+        if info.get("failed"):
+            print(f"{hr}: {info['failed']} calls failed, result not cached")
+            return {"boxes": b, "info": info}
         c.write_text(json.dumps({"boxes": b, "info": info}))
         return {"boxes": b, "info": info}
 

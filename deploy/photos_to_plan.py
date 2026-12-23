@@ -5,6 +5,7 @@
 Input folder
     ar.json        {"photo.jpg": {"K": 3x3 in pixels of that photo, "cam2world": 4x4 in meters, OpenCV camera axes}, ...}
                    one AR session for the whole home; --up y when the session's world has y up (ARKit and ARCore do)
+                   the key may also be "room folder/photo.jpg", which is needed when two rooms use the same photo names
     floors.json    optional: {"room folder": floor height in the same world}, from the AR session's floor plane
     <room>/*.jpg   8-12 photos per room, more in large rooms; one folder per room, in the order they were taken
 
@@ -13,8 +14,10 @@ Input folder
             offline   Grounding DINO on this machine (Apache-2.0), nothing leaves the computer
             none      outline only
 
-As a library: HomeScan.add() for every photo as it arrives, close() when the user taps "next room", plan() at the end. Photos are
-reconstructed in groups while the user is still shooting, so little is left to wait for after the last one.
+As a library: HomeScan.add() for every photo as it arrives, close() when the user taps "next room", plan() at the end (it closes
+what is still open; close the last room yourself when its floor height is known). Photos are reconstructed in groups while the
+user is still shooting, so little is left to wait for after the last one. A room that fails does not stop the others: plan()
+lists it under "missing_rooms" with the reason under "problems".
 """
 
 import argparse
@@ -31,6 +34,7 @@ from concurrent.futures import Future, ProcessPoolExecutor, ThreadPoolExecutor
 from pathlib import Path
 
 os.environ.setdefault("PYTORCH_ENABLE_MPS_FALLBACK", "1")
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")  # the outline step works on small matrices; more threads only get in each other's way
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
@@ -41,6 +45,7 @@ from deploy.homeplan import home_plan  # noqa: E402
 from deploy.plan_svg import plan_svg  # noqa: E402
 from deploy.roomplan import room_plan  # noqa: E402
 
+IMAGES = {".jpg", ".jpeg", ".png", ".webp", ".heic"}
 DETECT_W = 768  # long side of the photos for recognition
 
 
@@ -58,12 +63,23 @@ def upright(img, K, c2w):
     return img, K, M
 
 
+def alike(a, b):
+    """Photos that can be reconstructed together: same orientation, same lens (autofocus changes the focal length a little)."""
+    (fa, wa, ha), (fb, wb, hb) = ((p["K"][0, 0], p["K"][0, 2], p["K"][1, 2]) for p in (a, b))
+    return (wa > ha) == (wb > hb) and abs(np.log(fa / wa * wb / fb)) < 0.03
+
+
 class HomeScan:
     def __init__(self, recognize="claude", group=4, model="claude-haiku-5-5", detector="IDEA-Research/grounding-dino-base", log=lambda *_: None, device=None):
         import torch
 
         from deploy.recon import load_model
 
+        if recognize == "claude":
+            from deploy.claude_vision import CAP_USD, spent
+
+            if spent() > CAP_USD:
+                raise SystemExit(f"--recognize claude: the spending cap of US${CAP_USD:g} (CLAUDE_CAP_USD) is used up")
         self.dev = torch.device(device or ("mps" if torch.backends.mps.is_available() else "cuda" if torch.cuda.is_available() else "cpu"))
         self.recognize, self.group, self.claude, self.log = recognize, group, model, log
         self.precision = "fp32" if self.dev.type == "cpu" else "bf16"
@@ -73,7 +89,7 @@ class HomeScan:
             from deploy.detector import Detector
 
             self.det = Detector(detector, self.dev, short=416)
-        self.rooms, self.open, self.tmp = {}, {}, tempfile.TemporaryDirectory()
+        self.rooms, self.problems, self.unread, self.tmp = {}, {}, 0, tempfile.TemporaryDirectory()
         self.jobs = queue.Queue()
         self.net = ThreadPoolExecutor(16)
         self.cpu = ProcessPoolExecutor(2, mp_context=mp.get_context("spawn"))
@@ -107,48 +123,64 @@ class HomeScan:
             r["boxes"].append(self.net.submit(self._ask, small, i, img.width / small.width))
         elif self.recognize == "offline":
             r["boxes"].append(self._on_gpu(self._detect, small, i, img.width / small.width))
-        same = [k for k in r["wait"] if (r["photos"][k]["K"][0, 2] > r["photos"][k]["K"][1, 2]) == (K[0, 2] > K[1, 2])]
+        same = [k for k in r["wait"] if alike(r["photos"][k], r["photos"][i])]
         r["wait"].append(i)
-        if len(same) + 1 >= self.group:  # photos of one group share one orientation
+        if len(same) + 1 >= self.group:
             r["wait"] = [k for k in r["wait"] if k not in same and k != i]
             r["groups"].append(self._on_gpu(self._recon, [r["photos"][k] for k in same + [i]], same + [i]))
 
     def close(self, room, floor_z=None):
         """The user has left the room: the rest of its photos and then its outline."""
         r = self.rooms[room]
-        for flat in (True, False):
-            k = [i for i in r["wait"] if (r["photos"][i]["K"][0, 2] > r["photos"][i]["K"][1, 2]) == flat]
-            if k:
-                r["groups"].append(self._on_gpu(self._recon, [r["photos"][i] for i in k], k))
-        r["wait"], r["floor"] = [], floor_z
-        r["done"] = self.net.submit(self._outline, room)
+        while r["wait"]:  # a short group is filled up with photos that were already reconstructed (recon.photo_groups)
+            k = [i for i in r["wait"] if alike(r["photos"][i], r["photos"][r["wait"][0]])]
+            r["wait"] = [i for i in r["wait"] if i not in k]
+            old = [i for i, p in enumerate(r["photos"]) if i not in k and alike(p, r["photos"][k[0]])]
+            g = old[len(old) - max(self.group - len(k), 0):] + k
+            r["groups"].append(self._on_gpu(self._recon, [r["photos"][i] for i in g], g, set(k)))
+        r["floor"], r["closed"] = floor_z, len(r["photos"])
+        r["done"] = self.net.submit(self._outline, room, list(r["photos"]), list(r["groups"]), list(r["boxes"]), floor_z)
 
     def plan(self):
         """Waits for everything -> the whole home."""
         out = []
         for name, r in self.rooms.items():
-            o = r["done"].result()
+            if r.get("closed") != len(r["photos"]):  # the last room, or photos added to a room later on
+                self.close(name, r.get("floor"))
+        for name, r in self.rooms.items():
+            try:
+                o = r["done"].result()
+            except Exception as e:  # noqa: BLE001
+                self.problems[name] = f"failed: {e!r}"[:300]
+                self.log(f"{name}: {self.problems[name]}, room left out")
+                continue
             if len(o["polygon"]) >= 3:
                 out.append(dict(name=name, polygon=o["polygon"], openings=o["openings"], partitions=o["partitions"], ceiling_height_m=o["ceiling_height_m"], cameras=np.array(o["cams"])[:, :2, 3].tolist()))
             else:
-                self.log(f"{name}: no closed outline found, room left out")
+                self.problems[name] = o["problem"]
+                self.log(f"{name}: {o['problem']}, room left out")
         if not out:
-            raise RuntimeError("no room could be measured")
+            raise RuntimeError(f"no room could be measured: {self.problems}")
         H = home_plan(out)
-        H["missing_rooms"] = [n for n in self.rooms if n not in {o["name"] for o in out}]
+        H["missing_rooms"], H["problems"], H["photos_not_recognized"] = [n for n in self.rooms if n not in {o["name"] for o in out}], dict(self.problems), self.unread
         return H
 
     def shutdown(self):
+        while not self.jobs.empty():  # after an error: nobody waits for these any more
+            try:
+                self.jobs.get_nowait()[0].cancel()
+            except (queue.Empty, TypeError):
+                break
         self.jobs.put(None), self.net.shutdown(), self.cpu.shutdown(), self.tmp.cleanup()
 
     # ---- steps
-    def _recon(self, photos, index):
+    def _recon(self, photos, index, new=None):
         from deploy.recon import reconstruct
 
         t = time.time()
         views, *_ = reconstruct(self.model, self.norm, [p["path"] for p in photos], "mapanything_apache", self.dev, self.precision, True, [(p["K"], p["M"]) for p in photos])
         self.log(f"reconstructed {len(photos)} photos in {time.time() - t:.1f} s")
-        return list(zip(index, views))
+        return [(i, v) for i, v in zip(index, views) if new is None or i in new]
 
     def _detect(self, small, i, k):
         from deploy.detector import clean
@@ -159,24 +191,40 @@ class HomeScan:
     def _ask(self, small, i, k):
         from deploy.openings import detect_claude
 
-        b, _ = detect_claude([small], self.claude, "low", purpose="photos_to_plan")
+        try:
+            b, info = detect_claude([small], self.claude, "low", purpose="photos_to_plan")
+        except Exception as e:  # noqa: BLE001
+            b, info = [], {"failed": 1}
+            self.log(f"photo {i}: not recognized ({e!r})")
+        self.unread += info["failed"]
         return [dict(x, photo=i, box=[v * k for v in x["box"]]) for x in b]
 
-    def _outline(self, room):
+    def _outline(self, room, photos, groups, boxes, floor_z):
         from deploy.recon import save_views
 
-        r = self.rooms[room]
-        views = [v for _, v in sorted((x for g in r["groups"] for x in g.result()), key=lambda x: x[0])]
+        got, error = {}, None
+        for g in groups:
+            try:
+                got.update(g.result())
+            except Exception as e:  # noqa: BLE001
+                error = e
+                self.log(f"{room}: some photos could not be reconstructed ({e!r})")
+        if not got:
+            raise error or RuntimeError("no photos")
+        order = sorted(got)
+        views, photos = [got[i] for i in order], [photos[i] for i in order]
         H, W = (max(v["pts"].shape[a] for v in views) for a in (0, 1))
         for v in views:  # landscape and upright photos in one array
             p = ((0, H - v["pts"].shape[0]), (0, W - v["pts"].shape[1]))
             v["pts"], v["rgb"] = np.pad(v["pts"], (*p, (0, 0))), np.pad(v["rgb"], (*p, (0, 0)))
             v["conf"], v["mask"] = np.pad(v["conf"], p), np.pad(v["mask"], p)
-        npz = Path(self.tmp.name) / f"{abs(hash(room))}.npz"
-        save_views(npz, [p["path"] for p in r["photos"]], views, 20)
-        ar = {p["name"]: {"K": p["K"].tolist(), "cam2world": p["M"].tolist()} for p in r["photos"]}
-        boxes = [b for f in r["boxes"] for b in f.result()]
-        o = self.cpu.submit(room_plan, npz, ar, boxes, 2 * r["photos"][0]["K"][0, 2], None, True, True, r["floor"]).result()
+        with tempfile.NamedTemporaryFile(dir=self.tmp.name, suffix=".npz", delete=False) as f:
+            npz = Path(f.name)
+        save_views(npz, [p["path"] for p in photos], views, 20)
+        ar = {p["name"]: {"K": p["K"].tolist(), "cam2world": p["M"].tolist()} for p in photos}
+        boxes = [{**b, "photo": order.index(b["photo"])} for f in boxes for b in f.result() if b["photo"] in got]
+        o = self.cpu.submit(room_plan, npz, ar, boxes, 2 * photos[0]["K"][0, 2], None, True, True, floor_z).result()
+        npz.unlink()
         self.log(f"{room}: {o['area_m2']:.1f} m2, {len(o['polygon'])} walls, {len(o['openings'])} openings, {o['total_s']:.1f} s")
         return o
 
@@ -197,27 +245,46 @@ def main():
     cams = json.loads((a.home / "ar.json").read_text())
     floors = json.loads((a.home / "floors.json").read_text()) if (a.home / "floors.json").exists() else {}
     Z = np.eye(4) if a.up == "z" else np.array([[1, 0, 0, 0], [0, 0, -1, 0], [0, 1, 0, 0], [0, 0, 0, 1.0]])
-    S = HomeScan(a.recognize, a.group, log=log, device=a.device)
-    log("models loaded")
-    t1 = time.time()
+    todo, unknown = {}, []  # everything is checked before the models are loaded
     for d in sorted(p for p in a.home.iterdir() if p.is_dir()):
-        n = [f for f in sorted(d.iterdir()) if f.name in cams]
-        if not n:
-            continue
-        time.sleep(a.walk if S.rooms else 0)
-        for f in n:
-            time.sleep(a.pace)
-            S.add(d.name, f.name, f, cams[f.name]["K"], Z @ np.array(cams[f.name]["cam2world"], float))
-        S.close(d.name, floors.get(d.name))
-    t2 = time.time()
-    H = S.plan()
-    a.out.mkdir(parents=True, exist_ok=True)
-    H["timing"] = dict(device=S.dev.type, photos=sum(len(r["photos"]) for r in S.rooms.values()), capture_s=round(t2 - t1, 1), wait_after_last_photo_s=round(time.time() - t2, 1))
-    (a.out / "plan.json").write_text(json.dumps(H, indent=1, default=float))
-    labels = {n: re.sub(r"^\d+_", "", n).replace("_", " ").capitalize() for n in S.rooms}
-    (a.out / "plan.svg").write_text(plan_svg(H, names=labels))
-    log(f"{len(H['rooms'])} rooms, {H['net_area_m2']:.1f} m2; {time.time() - t1:.1f} s in all, {time.time() - t2:.1f} s after the last photo -> {a.out}")
-    S.shutdown()
+        todo[d.name] = []
+        for f in sorted(x for x in d.iterdir() if x.suffix.lower() in IMAGES):
+            c = cams.get(f"{d.name}/{f.name}", cams.get(f.name))
+            unknown.append(f"{d.name}/{f.name}") if c is None else todo[d.name].append((f, c))
+    if unknown:
+        log(f"{len(unknown)} photos have no entry in ar.json and are ignored: {', '.join(unknown[:5])}{' ...' if len(unknown) > 5 else ''}")
+    names = [f.name for v in todo.values() for f, _ in v if f"{f.parent.name}/{f.name}" not in cams]
+    if len(set(names)) < len(names):
+        raise SystemExit('the same photo name is used in two rooms: use "room folder/photo.jpg" as key in ar.json')
+    if not names and not any(todo.values()):
+        raise SystemExit("no photo in the room folders matches an entry of ar.json")
+    empty = [n for n, v in todo.items() if not v and any(u.startswith(n + "/") for u in unknown)]
+    S = HomeScan(a.recognize, a.group, log=log, device=a.device)
+    try:
+        log("models loaded")
+        t1 = time.time()
+        for room, photos in todo.items():
+            if not photos:
+                continue
+            time.sleep(a.walk if S.rooms else 0)
+            for f, c in photos:
+                time.sleep(a.pace)
+                S.add(room, f.name, f, c["K"], Z @ np.array(c["cam2world"], float))
+            S.close(room, floors.get(room))
+        t2 = time.time()
+        H = S.plan()
+        H["missing_rooms"] += empty
+        H["problems"].update({n: "none of its photos is in ar.json" for n in empty})
+        a.out.mkdir(parents=True, exist_ok=True)
+        H["timing"] = dict(device=S.dev.type, photos=sum(len(r["photos"]) for r in S.rooms.values()), capture_s=round(t2 - t1, 1), wait_after_last_photo_s=round(time.time() - t2, 1))
+        (a.out / "plan.json").write_text(json.dumps(H, indent=1, default=float))
+        labels = {n: re.sub(r"^\d+_", "", n).replace("_", " ").capitalize() for n in S.rooms}
+        (a.out / "plan.svg").write_text(plan_svg(H, names=labels))
+        log(f"{len(H['rooms'])} rooms, {H['net_area_m2']:.1f} m2; {time.time() - t1:.1f} s in all, {time.time() - t2:.1f} s after the last photo -> {a.out}")
+        if H["missing_rooms"]:
+            log("not in the plan, enter their size by hand: " + "; ".join(f"{n} ({H['problems'].get(n, 'unknown')})" for n in H["missing_rooms"]))
+    finally:
+        S.shutdown()
 
 
 if __name__ == "__main__":

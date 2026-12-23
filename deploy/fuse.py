@@ -133,17 +133,22 @@ def global_scale(npz, ar, G, lo=None, hi=None, n=500, seed=0, floor_z=None):
         near = np.abs(np.log(grid) - np.log(grid[int(np.argmax(f))])) < 0.12
         if g[near].max() > 0.4:
             f = np.where(near, g, -1.0)
+    if f.max() < 1e-6:  # all photos from one spot and no floor in sight: nothing to compare, keep the model's own scale
+        return 1.0, grid, f
     return float(grid[int(np.argmax(f))]), grid, f
 
 
 def fuse(npz, ar, step=2, rounds=8, sig_s=0.08, sig_t=0.01, sig_r=0.004, seed=0, info=False, floor_z=None):
     """floor_z: height of the floor in the AR frame (ARKit and ARCore detect the floor plane), fixes the scale of every
     photo that shows some floor.
-    -> points, normals (towards the camera), camera centres, photo index, colours, per-photo scales."""
+    -> points, normals (towards the camera), camera centres, photo index, colours, poses; with info also the per-photo depth scales
+    and {"error": median distance between photos per round, "drop": how far the common scale moved from its start}. Photos taken
+    from nearly one spot without floor in view hold no scale: they shrink together and "drop" falls below about 0.6."""
     G = _grid(npz, ar, step)
     V = len(G)
     A = [g[3].copy() for g in G]
-    s = np.full(V, global_scale(npz, ar, G, floor_z=floor_z)[0])
+    g0 = global_scale(npz, ar, G, floor_z=floor_z)[0]
+    s = np.full(V, g0)
     rng = np.random.default_rng(seed)
     sub = [rng.permutation(len(g[1]))[:1500] for g in G]
     dt = np.zeros((V, 3))
@@ -182,6 +187,7 @@ def fuse(npz, ar, step=2, rounds=8, sig_s=0.08, sig_t=0.01, sig_r=0.004, seed=0,
                 q = slice(7 * v, 7 * v + 7)
                 H[q, q] += (J * w[:, None]).T @ J
                 g[q] -= J.T @ (w * r0)
+        # shifts are held near the AR pose in total, turns only per round (holding them in total changed nothing on 25 homes)
         g -= pr * np.concatenate([np.r_[0, dt[v], 0, 0, 0] for v in range(V)])
         x = np.linalg.solve(H, g).reshape(V, 7)
         s *= np.exp(np.clip(x[:, 0], -0.3, 0.3))
@@ -200,4 +206,4 @@ def fuse(npz, ar, step=2, rounds=8, sig_s=0.08, sig_t=0.01, sig_r=0.004, seed=0,
         I.append(np.full(len(z), v))
         col.append(rgb)
     res = (np.concatenate(X), np.concatenate(N), np.stack([a[:3, 3] for a in A]), np.concatenate(I), np.concatenate(col), np.stack(A))
-    return (*res, s, log) if info else res
+    return (*res, s, {"error": log, "drop": float(np.exp(np.log(s).mean()) / g0)}) if info else res

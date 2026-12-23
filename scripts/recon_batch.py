@@ -20,7 +20,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import numpy as np  # noqa: E402
 import torch  # noqa: E402
 
-from deploy.recon import IMG_EXT, load_ar_cameras, load_model, reconstruct, save_views  # noqa: E402
+from deploy.recon import IMG_EXT, load_ar_cameras, load_model, photo_groups, reconstruct, save_views  # noqa: E402
 
 
 def main():
@@ -43,11 +43,11 @@ def main():
         t = time.time()
         try:
             n = j.get("chunk", a.chunk) or len(paths)
-            cut = [round(i * len(paths) / max(1, round(len(paths) / n))) for i in range(max(1, round(len(paths) / n)) + 1)]
             views, secs, align = [], [], []
-            for lo, hi in zip(cut[:-1], cut[1:]):
+            parts = photo_groups(len(paths), n)
+            for lo, hi, new in parts:
                 v, sec, al = reconstruct(model, norm, paths[lo:hi], "mapanything_apache", dev, a.precision, True, ar[lo:hi] if ar else None, j.get("pad", True), j.get("poses", True))
-                views += v
+                views += v[new - lo:]
                 secs.append(round(sec, 2)), align.append(al)
             sec, align = sum(secs), align[0] if len(align) == 1 else align
         except Exception as e:  # noqa: BLE001
@@ -56,7 +56,7 @@ def main():
         out = Path(j["out"])
         out.mkdir(parents=True, exist_ok=True)
         save_views(out / "views.npz", paths, views, a.conf_percentile)
-        (out / "meta.json").write_text(json.dumps({"photos": len(paths), "inference_s": round(sec, 2), "chunks": [[hi - lo, x] for lo, hi, x in zip(cut[:-1], cut[1:], secs)], "ar_alignment": align,
+        (out / "meta.json").write_text(json.dumps({"photos": len(paths), "inference_s": round(sec, 2), "chunks": [[hi - new, x] for (_, hi, new), x in zip(parts, secs)], "ar_alignment": align,
                                                    "precision": a.precision}))
         torch.mps.empty_cache()
         print(f"{out} {len(paths)} photos {sec:.1f}s (total {time.time() - t:.1f}s) {align}", flush=True)

@@ -74,17 +74,17 @@ def run(home, a, res, det):
     rooms, idx, cp, ct, times, lost = [], [], [], [], [], []
     for r in names:
         if (home, r) not in res:
-            return None  # not reconstructed yet
+            return None  # not reconstructed, see --allow-missing
         o = res[home, r]
+        m = json.loads((ROOT / a.runs / home / r / a.tag / "meta.json").read_text())
+        times.append(dict(chunks=m.get("chunks") or [[m["photos"], m["inference_s"]]], cpu=o["total_s"], det=det[home, r]["info"].get("sec", 0), det_on_gpu=not a.detector.startswith("claude")))
         if len(o["polygon"]) < 3:
             lost.append(int(r[4:]))  # photographed, but no outline: counts as a room with overlap 0 and as missing area
             continue
         cp.append(np.array(o["cams"])[:, :2, 3]), ct.append(np.array([true[n]["cam2world"] for n in o["names"]])[:, :2, 3])
-        m = json.loads((ROOT / a.runs / home / r / a.tag / "meta.json").read_text())
         rooms.append(dict(name=r, polygon=o["polygon"], openings=o["openings"], partitions=o.get("partitions", []), ceiling_height_m=o["ceiling_height_m"], cameras=np.array(o["cams"])[:, :2, 3].tolist())), idx.append(int(r[4:]))
-        times.append(dict(chunks=m.get("chunks") or [[m["photos"], m["inference_s"]]], cpu=o["total_s"], det=det[home, r]["info"].get("sec", 0), det_on_gpu=not a.detector.startswith("claude")))
     if not rooms:
-        return None
+        raise SystemExit(f"{home}: no room has an outline, count this home as failed (overlap 0)")
     H = home_plan(rooms, align=not a.no_align)
     R, t = rigid2(np.concatenate(cp), np.concatenate(ct))
     G = lambda p: np.asarray(p, float) @ R.T + t  # noqa: E731
@@ -108,7 +108,7 @@ def run(home, a, res, det):
     return dict(home=home, bedrooms=plan["bedrooms"], bathrooms=plan["bathrooms"], n_rooms=len(every), lost=len(lost), photos=sum(c[0] for x in times for c in x["chunks"]), area_true=ta, area_err=H["net_area_m2"] / ta - 1,
                 iou_mean=float(np.mean([p["iou"] for p in per])), iou_min=min(p["iou"] for p in per), b_f1_10=float(np.mean([p["b_f1_10"] for p in per])), b_med=float(np.median([p["b_med"] for p in per])),
                 conn_tp=len(te & pe), conn_pred=len(pe), conn_true=len(te), wait_s=w, shoot_s=shoot, gpu_s=sum(c[1] for x in times for c in x["chunks"]), cpu_s=sum(x["cpu"] for x in times), api_s=max(x["det"] for x in times),
-                openings=cnt, sure=sure, usd=sum(det[home, x["name"]]["info"].get("usd", 0) for x in rooms), rooms=per, plan=H, R=R.tolist(), t=t.tolist(), idx=idx, true=[plan["rooms"][i]["polygon"] for i in every])
+                openings=cnt, sure=sure, usd=sum(det[home, x]["info"].get("usd", 0) for x in names), rooms=per, plan=H, R=R.tolist(), t=t.tolist(), idx=idx, true=[plan["rooms"][i]["polygon"] for i in every])
 
 
 def draw(ax, r):

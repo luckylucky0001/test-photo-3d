@@ -633,7 +633,7 @@ def floor_plan(xyz, normals=None, cams=None, view=None, P=None, debug=False, fla
             m = max(int(np.linalg.norm(q["p1"] - q["p0"]) / P.voxel), 2)
             wxy = np.r_[wxy, q["p0"] + (q["p1"] - q["p0"]) * ((np.arange(m) + 0.5) / m)[:, None]]
             n2, w = np.r_[n2, np.repeat(q["n"][None], m, 0)], np.r_[w, np.full(m, P.w_seg * P.voxel)]
-    dirs = wall_directions(n2, w)
+    dirs = wall_directions(n2, w) if len(wxy) else []
     lines = merge_lines(extract_lines(wxy, n2, w, dirs, P))
     if P.closing:
         lines = lines + closing_lines(lines)

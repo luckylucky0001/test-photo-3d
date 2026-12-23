@@ -16,6 +16,7 @@ def plan_svg(H, px=70, margin=50, names=None, title=None):
     P = np.concatenate([w["outer"] for w in H["walls"]]) @ U.T
     lo, hi = P.min(0), P.max(0)
     W, h = (hi - lo) * px + 2 * margin
+    W = max(W, margin + 2 * px + 190 + 115 * any(o.get("confirm") for o in H["openings"]) + 115 * bool(H.get("unseen")))  # room for the legend
     top = 34 if title else 0
     T = lambda p: np.c_[(np.asarray(p, float) @ U.T - lo)[:, 0] * px + margin, (hi - np.asarray(p, float) @ U.T)[:, 1] * px + margin + top]  # noqa: E731
     path = lambda p: "M" + " L".join(f"{x:.1f} {y:.1f}" for x, y in T(p)) + " Z"  # noqa: E731

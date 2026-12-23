@@ -202,6 +202,17 @@ def trim_overlaps(rooms, min_wall=0.08):
     return rooms
 
 
+def stay_in_place(old, new, ops):
+    """Openings after corners moved along the walls: same place in the home, measured from the new corner."""
+    E, F, keep = _edges(old), _edges(new), []
+    for o in ops:
+        w = o["wall"]
+        u, v = (float(np.clip((E[0][w] + E[3][w] * o[k] - F[0][w]) @ F[3][w], 0, F[2][w])) for k in ("start", "end"))
+        if v - u > 0.05:
+            keep.append({**o, "start": u, "end": v})
+    return keep
+
+
 def join_leftover_doors(rooms, doors, reach=0.6, turn=35.0, min_outside=0.55, max_unseen=1.2, min_window=0.7):
     """Doors the wall pairing left with nobody on the other side. Two of them close together are one door seen from two rooms
     whose walls came out slightly turned or shifted; one that opens into a photographed room leads there. What is left leads
@@ -233,7 +244,7 @@ def join_leftover_doors(rooms, doors, reach=0.6, turn=35.0, min_outside=0.55, ma
             gone.add(i)
     out = [d for i, d in enumerate(doors) if i not in gone and (d["kind"] != "window" or d["width"] >= min_window)]
     for d in out:  # right less than half the time, so ask the user: seen in two photos only, or wide while the next room does not show it
-        d["confirm"] = d["sides"] == 1 and (d["votes"] < 3 or d["kind"] != "window" and d["rooms"][1] is not None and d["width"] > max_unseen)
+        d["confirm"] = d.pop("unsure", False) or d["sides"] == 1 and (d["votes"] < 3 or d["kind"] != "window" and d["rooms"][1] is not None and d["width"] > max_unseen)
         q0, q1 = np.array(d["p0"]), np.array(d["p1"])
         t = (q1 - q0) / max(np.linalg.norm(q1 - q0), 1e-6)
         n = np.array([t[1], -t[0]]) * d["thickness"]
@@ -241,19 +252,17 @@ def join_leftover_doors(rooms, doors, reach=0.6, turn=35.0, min_outside=0.55, ma
     return out
 
 
-def join_openings(rooms, openings, drop_below=2):
-    """Doors and windows of the home. Doors know the rooms on both sides (None = outside or a space nobody photographed)."""
+def join_openings(rooms, openings):
+    """Doors and windows of the home. Doors know the rooms on both sides (None = outside or a space nobody photographed).
+    A wide opening with two rooms behind it becomes one entry per room."""
     E = [_edges(p) for p in rooms]
     pairs = wall_pairs(rooms, min_overlap=0.2)
     used, out = set(), []
     for a, ops in enumerate(openings):
         for x, o in enumerate(ops):
-            if (a, x) in used:
-                continue
             A, _, _, t, n = (e[o["wall"]] for e in E[a])
-            p0, p1 = A + t * o["start"], A + t * o["end"]
-            seen = [(o["end"] - o["start"], o["votes"], p0, p1)]
-            other, thick = None, None
+            glass = o["kind"] == "window"
+            faces = []  # (room, wall, thickness, from, to) of what lies behind, measured along this wall
             for q in pairs:
                 if (q["a"], q["i"]) == (a, o["wall"]):
                     b, j = q["b"], q["j"]
@@ -261,30 +270,57 @@ def join_openings(rooms, openings, drop_below=2):
                     b, j = q["a"], q["i"]
                 else:
                     continue
-                Ab, _, Lb, tb, _ = (e[j] for e in E[b])
-                s = sorted(((p0 - Ab) @ tb, (p1 - Ab) @ tb))
-                cover = (min(s[1], Lb) - max(s[0], 0)) / max(s[1] - s[0], 1e-6)
-                if cover < 0.5:
-                    continue
-                if other is None or cover > other[1]:
-                    other, thick = (b, cover), max(q["gap"], 0.05)
-                for y, u in enumerate(openings[b]):
-                    if u["wall"] == j and (b, y) not in used and (u["kind"] == "window") == (o["kind"] == "window"):
-                        if min(u["end"], s[1]) - max(u["start"], s[0]) > 0.5 * min(u["end"] - u["start"], s[1] - s[0]):
-                            used.add((b, y))
-                            seen.append((u["end"] - u["start"], u["votes"], Ab + tb * u["end"], Ab + tb * u["start"]))
-                            other, thick = (b, 2.0), max(q["gap"], 0.05)
-            if o["kind"] == "window" and other is not None:
+                r = sorted(((E[b][0][j] - A) @ t, (E[b][1][j] - A) @ t))
+                u, v = max(o["start"], r[0]), min(o["end"], r[1])
+                if v - u > 0.5 * (o["end"] - o["start"]) or not glass and v - u > 0.6:
+                    faces.append((b, j, max(q["gap"], 0.05), u, v))
+            if glass and faces:
                 continue  # glass towards a photographed room: mirror, picture or glazed door seen as a window
-            w = np.array([s[1] for s in seen], float)
-            c0 = sum(k * ((s[2] - A) @ t) for k, s in zip(w, seen)) / w.sum()
-            c1 = sum(k * ((s[3] - A) @ t) for k, s in zip(w, seen)) / w.sum()
-            th = thick if thick is not None else EXTERIOR
-            q0, q1 = A + t * c0, A + t * c1
-            out.append(dict(kind=o["kind"], rooms=[a, other[0] if other else None], p0=q0.tolist(), p1=q1.tolist(), width=float(c1 - c0), thickness=float(th),
-                            polygon=[q0.tolist(), q1.tolist(), (q1 + n * th).tolist(), (q0 + n * th).tolist()], votes=int(w.sum()), sides=len(seen),
-                            top=o.get("top"), bottom=o.get("bottom")))
-    return out
+            whole = len(faces) < 2
+            for b, j, th, u, v in faces or [(None, None, EXTERIOR, o["start"], o["end"])]:
+                if (a, x, b) in used:
+                    continue
+                if whole:
+                    u, v = o["start"], o["end"]
+                seen = [(u, v, o["votes"])]
+                if b is not None:
+                    B, tb = E[b][0][j], E[b][3][j]
+                    for y, k in enumerate(openings[b]):
+                        if k["wall"] != j or k["kind"] == "window" or (b, y, a) in used:
+                            continue
+                        k0, k1 = (B + tb * k["end"] - A) @ t, (B + tb * k["start"] - A) @ t
+                        if min(v, k1) - max(u, k0) > 0.5 * min(v - u, k1 - k0):
+                            used.add((b, y, a))
+                            seen.append((k0, k1, k["votes"]))
+                w = np.array([q[2] for q in seen], float)
+                wide = [q[1] - q[0] for q in seen]
+                if max(wide) > 1.6 * min(wide):  # one side saw more than this door: what both saw
+                    c0, c1 = max(q[0] for q in seen), min(q[1] for q in seen)
+                else:
+                    c0, c1 = (float(np.average([q[e] for q in seen], weights=w)) for e in (0, 1))
+                q0, q1 = A + t * c0, A + t * c1
+                out.append(dict(kind=o["kind"], rooms=[a, b], p0=q0.tolist(), p1=q1.tolist(), width=float(c1 - c0), thickness=float(th),
+                                polygon=[q0.tolist(), q1.tolist(), (q1 + n * th).tolist(), (q0 + n * th).tolist()], votes=int(w.sum()), sides=len(seen),
+                                top=o.get("top"), bottom=o.get("bottom")))
+    return drop_doubles(out)
+
+
+def drop_doubles(doors):
+    """A door seen from both rooms but placed with an offset is still one door: two doors of one wall cannot overlap."""
+    gone = set()
+    for i, d in enumerate(doors):
+        for j in range(i + 1, len(doors)):
+            e = doors[j]
+            if i in gone or j in gone or "window" in (d["kind"], e["kind"]) or None in d["rooms"] or d["rooms"] != e["rooms"][::-1]:
+                continue
+            t = (np.array(d["p1"]) - d["p0"]) / max(d["width"], 1e-6)
+            r = np.array([e["p0"], e["p1"]]) - d["p0"]
+            u = r @ t
+            if abs(r @ [t[1], -t[0]]).max() < MAX_WALL and min(u.max(), d["width"]) - max(u.min(), 0) > 0.05:
+                a, b = (i, j) if (d["sides"], d["votes"]) >= (e["sides"], e["votes"]) else (j, i)
+                gone.add(b)
+                doors[a]["unsure"] = True  # the two sides disagree about the place
+    return [d for i, d in enumerate(doors) if i not in gone]
 
 
 def wall_bodies(rooms, exterior=EXTERIOR):
@@ -294,7 +330,8 @@ def wall_bodies(rooms, exterior=EXTERIOR):
     shell = R.buffer(h, join_style=2).buffer(-h, join_style=2)
     parts = list(getattr(shell, "geoms", [shell]))
     full = unary_union([Polygon(p.exterior) for p in parts])
-    unseen = [g for g in getattr(full.difference(shell), "geoms", [full.difference(shell)]) if g.area > 0.15]
+    gaps = full.difference(shell)
+    unseen = [i for g in getattr(gaps, "geoms", [gaps]) for e in [g.buffer(-0.10, join_style=2)] for i in getattr(e, "geoms", [e]) if i.area > 0.15]  # leaves its walls standing
     W = set_precision(full.buffer(exterior, join_style=2).difference(R).difference(unary_union(unseen)) if unseen else full.buffer(exterior, join_style=2).difference(R), 1e-3)
     return [w for w in getattr(W, "geoms", [W]) if w.area > 0.01], unseen
 
@@ -410,6 +447,8 @@ def give_back(rooms, min_depth=0.35):
             if I.area < 0.3 or I.buffer(-min_depth / 2).is_empty:
                 continue
             na, nb = (sum(I.contains(c) for c in q) for q in (C[a], C[b]))
+            if not na and not nb and C[a] and C[b]:  # nobody stood there: the room with the nearest photo
+                nb = min(I.distance(c) for c in C[b]) < min(I.distance(c) for c in C[a])
             if not nb or na:
                 continue
             q = P[a].difference(P[b].buffer(0.10, join_style="mitre")).buffer(-0.15, join_style="mitre").buffer(0.15, join_style="mitre")
@@ -442,9 +481,16 @@ def give_back(rooms, min_depth=0.35):
 
 
 def home_plan(rooms, align=True):
-    """rooms: [{"polygon", "openings": [{wall, start, end, kind, votes, ...}], "name", "ceiling_height_m", "cameras"}] in one frame,
-    in the order they were photographed."""
+    """rooms: [{"polygon", "openings": [{wall, start, end, kind, votes, ...}], "name", "ceiling_height_m", "cameras" or "cams"}] in one
+    frame, in the order they were photographed. cameras: [x, y] of every photo, cams: their 4x4 poses; without them, space
+    that two rooms claim is not resolved. Rooms without an outline are left out and listed under "missing_rooms"; room numbers in
+    the result count the rooms in its "rooms" list."""
     t0 = time.time()
+    missing = [r.get("name", f"room {k + 1}") for k, r in enumerate(rooms) if len(r["polygon"]) < 3]
+    rooms = [{**r, "name": r.get("name", f"room {k + 1}"), "cameras": r.get("cameras") if r.get("cameras") is not None else [[c[0][3], c[1][3]] for c in r.get("cams", [])]}
+             for k, r in enumerate(rooms) if len(r["polygon"]) >= 3]
+    if not rooms:
+        raise ValueError("no room has a closed outline")
     P, ops = zip(*(oriented(r["polygon"], r.get("openings", [])) for r in rooms))
     P = list(P)
     Q = [np.array(r.get("partitions", []), float).reshape(-1, 2) for r in rooms]  # walls that end inside a room move with it
@@ -468,7 +514,9 @@ def home_plan(rooms, align=True):
         P, ops = fill_wardrobes(P, ops)
         X = align_rooms(P, ops)
         G = give_back([dict(polygon=p + x, openings=o, cameras=np.reshape(r.get("cameras", []), (-1, 2)) + x) for p, x, o, r in zip(P, X, ops, rooms)])
-        P, ops = trim_overlaps([np.asarray(g["polygon"], float) for g in G]), [g["openings"] for g in G]
+        full = [np.asarray(g["polygon"], float) for g in G]
+        P = trim_overlaps(full)
+        ops = [stay_in_place(p, q, g["openings"]) for p, q, g in zip(full, P, G)]
     else:
         X = np.zeros((len(P), 2))
     joined = join_leftover_doors(P, join_openings(P, ops))
@@ -479,16 +527,20 @@ def home_plan(rooms, align=True):
     return dict(rooms=[dict(name=r.get("name", f"room {k + 1}"), polygon=p.tolist(), partitions=Q[k].reshape(-1, 2, 2).tolist(), area_m2=a, ceiling_height_m=r.get("ceiling_height_m"),
                             shift_cm=[float(100 * v) for v in x], turn_deg=float(d)) for k, (r, p, a, x, d) in enumerate(zip(rooms, P, area, X, turn))],
                 openings=joined, walls=[dict(outer=np.array(w.exterior.coords).tolist(), holes=[np.array(h.coords).tolist() for h in w.interiors]) for w in walls],
-                unseen=[np.array(u.exterior.coords).tolist() for u in unseen if u.geom_type == "Polygon"], net_area_m2=float(sum(area)),
+                unseen=[np.array(u.exterior.coords).tolist() for u in unseen if u.geom_type == "Polygon"], net_area_m2=float(sum(area)), missing_rooms=missing,
                 connections=sorted({tuple(sorted(o["rooms"])) for o in joined if o["kind"] != "window" and o["rooms"][1] is not None}), seconds=time.time() - t0)
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("rooms", nargs="+", type=Path, help="room JSON files (polygon + openings) in one AR frame")
+    ap.add_argument("rooms", nargs="+", type=Path, help="room JSON files (polygon, openings, cams or cameras) in one AR frame")
     ap.add_argument("--out", type=Path, required=True)
     a = ap.parse_args()
-    H = home_plan([json.loads(f.read_text()) for f in a.rooms])
+    R = [{"name": f.stem, **json.loads(f.read_text())} for f in a.rooms]
+    for r in R:
+        if not (r.get("cameras") or r.get("cams")):
+            print(f"{r['name']}: no camera positions, floor space it shares with another room is counted twice")
+    H = home_plan(R)
     a.out.write_text(json.dumps(H, indent=1, default=float))
     print(f"{len(H['rooms'])} rooms, {H['net_area_m2']:.1f} m2 net, {len(H['openings'])} openings, {H['seconds'] * 1000:.0f} ms -> {a.out}")
 

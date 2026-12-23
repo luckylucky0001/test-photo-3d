@@ -80,7 +80,7 @@ def draw_home(ax, t, h, truth=True, labels=True):
 
 
 def fig_homes(theme, prev):
-    H = load("final_homes_offline")
+    H = load("check_homes_offline")
     if not H:
         return
     t = THEMES[theme]
@@ -155,20 +155,20 @@ def fig_wait(theme, prev):
     H = D["homes"]
     fig, axs = fig_axes(t, 1180, 190 + 34 * len(H), ncols=1, left_px=215, right_px=70, top_px=128, bottom_px=48)
     ax = axs[0]
-    a, b = np.mean([h["whole_s"] for h in H]), np.mean([h["stream_s"] for h in H])
-    heading(fig, t, tr(f"Waiting after the last photo: {b:.0f} s when photos are processed while shooting, whatever the size of the home", f"拍完最后一张后的等待：边拍边算约 {b:.0f} 秒，和房子大小基本无关"),
-            tr(f"{D['machine']}; one GPU; 2.5 s per photo and 8 s to walk between rooms assumed. Reconstruction, recognition, outline and home assembly included.",
-               f"{D['machine_zh']}；一块 GPU；假设每张照片 2.5 秒、换房间 8 秒。包含重建、识别、轮廓和整套拼合。"))
-    ax.set_xlim(0, max(h["whole_s"] for h in H) * 1.08), ax.set_ylim(len(H) - 0.4, -0.6)
+    hi = max(h["live_s"] for h in H)
+    heading(fig, t, tr(f"Waiting after the last photo: at most {np.ceil(hi):.0f} s when photos are processed while shooting", f"拍完最后一张后的等待：边拍边算，最多 {np.ceil(hi):.0f} 秒"),
+            tr(f"Measured on {D['machine']}, offline, with the real program. While shooting: one photo every 2.5 s, 8 s to walk to the next room.\nReconstruction, recognition, outlines and assembly included; loading the models (about 15 s, once) is not.",
+               f"在 {D['machine_zh']} 上用真实程序实测，全程离线。边拍边算：每 2.5 秒一张，换房间 8 秒。\n包含重建、识别、轮廓和拼合，不含加载模型（约 15 秒，只需一次）。"))
+    ax.set_xlim(0, max(h["after_s"] for h in H) * 1.1), ax.set_ylim(len(H) - 0.4, -0.6)
     for i, h in enumerate(H):
-        ax.plot([h["stream_s"], h["whole_s"]], [i, i], color=t["axis"], lw=1.5, zorder=2)
-        dot(ax, t, h["whole_s"], i, t["s"][1]), dot(ax, t, h["stream_s"], i, t["s"][0])
-        ax.annotate(f"{h['stream_s']:.1f} s", (h["stream_s"], i), xytext=(-9, 0), textcoords="offset points", ha="right", va="center", fontsize=9.5, color=t["ink"])
-        ax.annotate(f"{h['whole_s']:.1f} s", (h["whole_s"], i), xytext=(9, 0), textcoords="offset points", va="center", fontsize=9.5, color=t["ink"])
+        ax.plot([h["live_s"], h["after_s"]], [i, i], color=t["axis"], lw=1.5, zorder=2)
+        dot(ax, t, h["after_s"], i, t["s"][1]), dot(ax, t, h["live_s"], i, t["s"][0])
+        ax.annotate(f"{h['live_s']:.1f} s", (h["live_s"], i), xytext=(0, 9), textcoords="offset points", ha="center", va="bottom", fontsize=9.5, color=t["ink"])
+        ax.annotate(f"{h['after_s']:.0f} s", (h["after_s"], i), xytext=(9, 0), textcoords="offset points", va="center", fontsize=9.5, color=t["ink"])
     ax.set_yticks(range(len(H)))
     ax.set_yticklabels([tr(f"{h['bedrooms']}B{h['bathrooms']}B · {h['n_rooms']} rooms · {h['photos']} photos", f"{h['bedrooms']}B{h['bathrooms']}B · {h['n_rooms']} 间 · {h['photos']} 张") for h in H], fontsize=10, color=t["ink"])
     ax.set_xlabel(tr("seconds", "秒"), fontsize=10, color=t["ink2"])
-    legend_keys(fig, t, [(tr("Groups of 4 photos while shooting", "边拍边算，每 4 张一组"), t["s"][0], {}), (tr("Each room when it is complete", "拍完一间算一间"), t["s"][1], {})])
+    legend_keys(fig, t, [(tr("Processed while shooting", "边拍边算"), t["s"][0], {}), (tr("Everything processed after shooting", "全部拍完再算"), t["s"][1], {})], y_px=94)
     save(fig, out("floorplan-wait"), theme, prev)
 
 

@@ -40,7 +40,8 @@ def main():
     ap.add_argument("--window", type=float, default=0.35)
     ap.add_argument("--tall", type=float, default=0.35)
     a = ap.parse_args()
-    raw_dir, dst = BOXES / f"{a.name}_raw", BOXES / a.name
+    key = a.name + ("" if HOMES.name == "homes" else f"@{HOMES.name}")
+    raw_dir, dst = BOXES / f"{key}_raw", BOXES / key
     raw_dir.mkdir(parents=True, exist_ok=True), dst.mkdir(parents=True, exist_ok=True)
     D, n, tt = None, 0, 0.0
     thr = {"door": a.door, "window": a.window, "tall_furniture": a.tall}
