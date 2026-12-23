@@ -59,12 +59,12 @@ def upright(img, K, c2w):
 
 
 class HomeScan:
-    def __init__(self, recognize="claude", group=4, model="claude-haiku-5-5", detector="IDEA-Research/grounding-dino-base", log=lambda *_: None):
+    def __init__(self, recognize="claude", group=4, model="claude-haiku-5-5", detector="IDEA-Research/grounding-dino-base", log=lambda *_: None, device=None):
         import torch
 
         from deploy.recon import load_model
 
-        self.dev = torch.device("mps" if torch.backends.mps.is_available() else "cuda" if torch.cuda.is_available() else "cpu")
+        self.dev = torch.device(device or ("mps" if torch.backends.mps.is_available() else "cuda" if torch.cuda.is_available() else "cpu"))
         self.recognize, self.group, self.claude, self.log = recognize, group, model, log
         self.precision = "fp32" if self.dev.type == "cpu" else "bf16"
         self.model, self.norm = load_model("mapanything_apache", self.dev)
@@ -188,6 +188,7 @@ def main():
     ap.add_argument("--recognize", choices=("claude", "offline", "none"), default="offline")
     ap.add_argument("--up", choices=("z", "y"), default="z")
     ap.add_argument("--group", type=int, default=4)
+    ap.add_argument("--device", choices=("mps", "cuda", "cpu"), help="default: the best one this machine has")
     ap.add_argument("--pace", type=float, default=0, help="seconds between photos, to rehearse a live capture")
     ap.add_argument("--walk", type=float, default=0, help="seconds between rooms, same purpose")
     a = ap.parse_args()
@@ -196,7 +197,7 @@ def main():
     cams = json.loads((a.home / "ar.json").read_text())
     floors = json.loads((a.home / "floors.json").read_text()) if (a.home / "floors.json").exists() else {}
     Z = np.eye(4) if a.up == "z" else np.array([[1, 0, 0, 0], [0, 0, -1, 0], [0, 1, 0, 0], [0, 0, 0, 1.0]])
-    S = HomeScan(a.recognize, a.group, log=log)
+    S = HomeScan(a.recognize, a.group, log=log, device=a.device)
     log("models loaded")
     t1 = time.time()
     for d in sorted(p for p in a.home.iterdir() if p.is_dir()):

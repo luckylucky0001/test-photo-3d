@@ -27,6 +27,25 @@ together with ready-to-use deployment code: photos → metric-scale point cloud 
 * **Don't trust SpatialLM alone for "does it fit"**: furniture it fails to detect is treated as empty floor, so "says it fits when it actually does not" happens 31% of the time. Adding the point cloud as a second opinion, and answering only when the two agree, gives a direct answer in 76% of cases, with 90% accuracy.
 * **SpatialLM is CC-BY-NC**: room dimensions and obstacles can both be taken straight from the point cloud; doors and windows now come from the photos instead ([docs/FLOORPLAN.md](docs/FLOORPLAN.md)).
 
+## Floor plan of a whole home
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/figures/floorplan-homes-dark.svg">
+  <img src="docs/figures/floorplan-homes.svg" alt="Floor plans computed from photos for homes the method had never seen, with the true outlines" width="100%">
+</picture>
+
+@@README@@
+
+```bash
+scripts/setup_floorplan.sh
+```
+
+```bash
+envs/mapa/bin/python deploy/photos_to_plan.py --home examples/home_3b2b --out outputs/example
+```
+
+How it works, results, speed, capture guide and limits: **[docs/FLOORPLAN.md](docs/FLOORPLAN.md)**.
+
 ## What the customer sees
 
 The same measured placement, shown two ways: an interactive 3D view that runs in any browser (`viewer/`), and the sofa rendered into one of the customer's own photos. No generative model decides where the sofa goes or how big it is. Details and the comparison with 3DGS and world models: [docs/VISUALIZATION.md](docs/VISUALIZATION.md).
@@ -63,6 +82,7 @@ On top of the official metrics, this repo adds a **direct measuring error**: wit
 
 ```
 docs/ARTICLE.md               The write-up
+docs/FLOORPLAN.md             Photos → floor plan of a whole home without SpatialLM: method, results, speed, capture guide
 docs/PRODUCTION.md            From benchmark to product: model choice, licenses, phone AR, app/server integration, serve.py gaps
 docs/VISUALIZATION.md         Showing the result to the customer: 3D view, photo composites, 3DGS, world models, CPU-only
 docs/visuals/                 Screenshots and composites used by VISUALIZATION.md
@@ -70,6 +90,14 @@ docs/figures/                 Figures for the write-up (SVG, one light and one d
 deploy/recon.py               Photo folder (+ optional AR cameras) → points.ply + cameras.json + meta.json (--device mps|cpu|cuda)
 deploy/layout.py              Point cloud → gravity/Manhattan alignment → SpatialLM → room dimensions + furniture fit check
 deploy/fitcheck.py            Fit check: looks for a continuous free stretch along each wall on a 2D floor plan; answers only when furniture boxes and point cloud agree
+deploy/photos_to_plan.py      Photos of a home, room by room → plan.json + plan.svg (one command, or a library for live capture)
+deploy/fuse.py                Puts the depth on the phone's true camera rays and makes overlapping photos agree
+deploy/openings.py            Doors, windows and tall furniture: boxes in photos → positions on the walls (Claude or offline)
+deploy/detector.py            The offline recognizer (Grounding DINO)
+deploy/floorplan.py           Point cloud → room outline with walls in any direction (geometry only)
+deploy/roomplan.py            One room: fuse + openings + outline
+deploy/homeplan.py            Rooms → home: drift correction, doors joined between rooms, wall bodies
+deploy/plan_svg.py            Drawing of the plan
 deploy/serve.py               Optional: local HTTP API (binds to 127.0.0.1 only, runs in the foreground, Ctrl-C to quit)
 bench/dense_n_view_mps.py     MPS port of the official dense multi-view benchmark (same data, same sampling, same metrics) + new metrics and timing
 bench/adapters/               Connects WorldMirror and AnySplat to the same evaluation interface
@@ -87,6 +115,11 @@ scripts/make_ar_cameras.py    Builds the AR camera file for recon.py --cameras f
 scripts/eval_fit_scale.py     Whether fit verdicts flip when there is only scale error (simulation)
 scripts/make_*.py             The write-up's figures, architecture diagram and full data tables
 viewer/                       Interactive 3D view (index.html), photo compositing page, sample sofa model, local helper server
+examples/home_3b2b/           A 3B2B home with rendered photos, to try photos_to_plan.py
+scripts/setup_floorplan.sh    Smallest install for the floor plan (one environment, two models)
+scripts/sim_*.py              Test homes: picks real layouts (Swiss Dwellings), renders photos in Blender, lists the jobs
+scripts/eval_rooms.py         Floor-plan accuracy per room; eval_homeplan.py: whole homes; eval_laser_phone.py: real photos
+scripts/detect_local.py       Runs the offline recognizers over the test homes
 scripts/make_visuals.py       Scene data for viewer/ (point cloud, layout, fit verdict, placement) and cameras for compositing
 scripts/finish_composites.py  Blur and grain inside the sofa's mask for the photo composites
 patches/                      Three minimal changes to upstream repositories

@@ -27,6 +27,25 @@
 * **"放得下吗"不能只信 SpatialLM**：它漏认的家具被当成空地，"其实放不下却说放得下"占 31%。加上点云做第二意见、两者一致才回答，能直接回答 76% 的情况，正确率 90%。
 * **SpatialLM 是 CC-BY-NC**：房间尺寸和障碍物都能直接从点云得到，门窗现在改从照片里识别（[docs/FLOORPLAN.zh-CN.md](docs/FLOORPLAN.zh-CN.md)）。
 
+## 整套房子的平面图
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/figures/zh/floorplan-homes-dark.svg">
+  <img src="docs/figures/zh/floorplan-homes.svg" alt="从没见过的房子，由照片算出的平面图，叠加真实轮廓" width="100%">
+</picture>
+
+@@README@@
+
+```bash
+scripts/setup_floorplan.sh
+```
+
+```bash
+envs/mapa/bin/python deploy/photos_to_plan.py --home examples/home_3b2b --out outputs/example
+```
+
+工作原理、结果、速度、拍摄指南和局限：**[docs/FLOORPLAN.zh-CN.md](docs/FLOORPLAN.zh-CN.md)**。
+
 ## 用户看到的效果
 
 同一个测量出来的摆放结果，用两种方式展示：在任何浏览器里都能转动的 3D 视图（`viewer/`），以及渲染进用户自己照片里的沙发。沙发放在哪、有多大，都不由生成模型决定。细节以及和 3DGS、世界模型的对比见 [docs/VISUALIZATION.zh-CN.md](docs/VISUALIZATION.zh-CN.md)。
@@ -63,6 +82,7 @@
 
 ```
 docs/ARTICLE.zh-CN.md         评测文章（英文版 docs/ARTICLE.md）
+docs/FLOORPLAN.zh-CN.md       不用 SpatialLM，从照片到整套房子的平面图：方法、结果、速度、拍摄指南
 docs/PRODUCTION.zh-CN.md      从评测到产品：选型、许可、手机 AR、App 与服务器集成、serve.py 缺口（英文版 PRODUCTION.md）
 docs/VISUALIZATION.zh-CN.md   给用户看结果：3D 视图、照片效果图、3DGS、世界模型、纯 CPU（英文版 VISUALIZATION.md）
 docs/visuals/                 VISUALIZATION 用到的截图和效果图
@@ -70,6 +90,14 @@ docs/figures/                 文章用图（SVG，浅色 / 深色各一份，�
 deploy/recon.py               照片文件夹（+ 可选 AR 相机）→ points.ply + cameras.json + meta.json（--device mps|cpu|cuda）
 deploy/layout.py              点云 → 重力/曼哈顿对齐 → SpatialLM → 房间尺寸 + 家具摆放检查
 deploy/fitcheck.py            摆放检查：二维平面图上逐面墙找连续空位；家具框和点云两个意见一致才回答
+deploy/photos_to_plan.py      一套房子的照片（按房间分文件夹）→ plan.json + plan.svg（一条命令，也可以当库边拍边算）
+deploy/fuse.py                把深度放回手机真实的相机光线上，并让重叠的照片互相一致
+deploy/openings.py            门、窗、高家具：照片里的框 → 墙上的位置（Claude 或离线）
+deploy/detector.py            离线识别模型（Grounding DINO）
+deploy/floorplan.py           点云 → 房间轮廓，墙可以是任意方向（纯几何）
+deploy/roomplan.py            单个房间：对齐 + 门窗 + 轮廓
+deploy/homeplan.py            房间 → 整套房子：修正漂移、对上两侧的门、生成墙体
+deploy/plan_svg.py            画出平面图
 deploy/serve.py               可选：本机 HTTP 接口（只绑 127.0.0.1，前台运行，Ctrl-C 退出）
 bench/dense_n_view_mps.py     官方稠密多视角基准的 MPS 移植（同数据、同采样、同指标）+ 新增指标与计时
 bench/adapters/               WorldMirror、AnySplat 接到同一评测接口
@@ -87,6 +115,11 @@ scripts/make_ar_cameras.py    从基准真值生成 recon.py --cameras 用的 AR
 scripts/eval_fit_scale.py     只有尺度误差时摆放判断会不会翻转（模拟）
 scripts/make_*.py             文章的图、架构图、完整数据表
 viewer/                       可交互 3D 视图（index.html）、照片合成页、示例沙发模型、本地小服务
+examples/home_3b2b/           一套 3B2B 的示例，照片是渲染的，用来试 photos_to_plan.py
+scripts/setup_floorplan.sh    平面图功能的最小安装（一个环境、两个模型）
+scripts/sim_*.py              测试用的房子：挑真实户型（Swiss Dwellings）、用 Blender 渲染照片、生成任务列表
+scripts/eval_rooms.py         平面图精度（按房间）；eval_homeplan.py：整套房子；eval_laser_phone.py：真实照片
+scripts/detect_local.py       在测试房子上跑离线识别模型
 scripts/make_visuals.py       生成 viewer/ 的场景数据（点云、布局、摆放结论和位置）以及合成用的相机
 scripts/finish_composites.py  在沙发蒙版内给效果图加模糊和颗粒
 patches/                      对上游仓库的三处最小改动

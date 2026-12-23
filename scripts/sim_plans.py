@@ -2,6 +2,7 @@
 
     envs/plan/bin/python -I scripts/sim_plans.py            # development + first held-out set
     envs/plan/bin/python -I scripts/sim_plans.py --final    # second held-out set: whole homes from buildings not used before
+    envs/plan/bin/python -I scripts/sim_plans.py --check    # third held-out set, same rule, after the last change to the method
 
 Selection is random (fixed seed) within shape classes, one plan per site, development and test on different sites:
   R* one complex space per plan is photographed (8+ corners; "s" = with walls that are not at right angles)
@@ -85,15 +86,15 @@ def main():
     for a, s, fl in rows:
         floors[(a, s)].add(fl)
     keys = sorted(k for k in rows if len(floors[k[:2]]) == 1)
-    final = "--final" in sys.argv
-    rng = random.Random(2026 if final else 7)
+    final = "check" if "--check" in sys.argv else "final" if "--final" in sys.argv else ""
+    rng = random.Random({"check": 2027, "final": 2026, "": 7}[final])
     rng.shuffle(keys)
     print("single-floor apartments", len(keys))
     want = {"Rd": 4, "Rsd": 4, "H1d": 1, "H2d": 1, "H3d": 2, "H4d": 1, "Rt": 6, "Rst": 6, "H1t": 2, "H2t": 2, "H3t": 4, "H4t": 3}
     site_split, used_sites, stat, seen = {}, set(), [], 0
     if final:
-        want = {k: 0 for k in want} | {"H1t": 1, "H2t": 2, "H3t": 3, "H4t": 3}
-        used_sites = {json.loads(f.read_text())["source"]["site_id"] for f in OUT.glob("*.json") if "_final_" not in f.name}
+        want = {k: 0 for k in want} | ({"H1t": 1, "H2t": 2, "H3t": 3, "H4t": 3} if final == "final" else {"H2t": 2, "H3t": 3, "H4t": 3})
+        used_sites = {json.loads(f.read_text())["source"]["site_id"] for f in OUT.glob("*.json") if f"_{final}_" not in f.name and not (final == "final" and "_check_" in f.name)}
     got = {k: [] for k in want}
     for k in keys:
         if all(len(got[q]) >= n for q, n in want.items()) and seen > 1500 or seen > 20000:
@@ -140,7 +141,7 @@ def main():
         used_sites.add(site)
         c0 = np.array(unary_union([s["poly"] for s in sp]).centroid.coords[0])
         co = lambda p: (np.array(p.exterior.coords)[:-1] - c0).round(4).tolist()
-        pid = f"{pick[:-1]}_{'dev' if split == 'd' else 'final' if final else 'test'}_{len(got[pick]):02d}"
+        pid = f"{pick[:-1]}_{'dev' if split == 'd' else final or 'test'}_{len(got[pick]):02d}"
         wu = unary_union(walls)
         wl = list(getattr(wu, "geoms", [wu]))
         plan = {"id": pid, "source": {"dataset": "Swiss Dwellings v3.0.0 (CC BY 4.0)", "apartment_id": k[0], "site_id": k[1], "floor_id": k[2]},
