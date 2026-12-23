@@ -79,6 +79,7 @@ def one(job):
         true = json.loads((HOMES / home / ("ar_true.json" if tag == "ar" else f"{tag}.json")).read_text())
         drift = np.median([ar[n]["cam2world"][2][3] - true[n]["cam2world"][2][3] for n in ar if n.startswith("r" + room[4:] + "_")])
         kw["floor_z"] = float(drift + np.random.default_rng(zlib.crc32(f"{home}/{room}".encode())).normal(0, 0.015))
+    size = size or 2 * next(ar[n]["K"][0][2] for n in ar if n.startswith("r" + room[4:] + "_"))  # boxes in pixels of the photo itself
     r = room_plan(ROOT / runs / home / room / tag / "views.npz", ar, boxes, size, Params(**params), **kw)
     dst.parent.mkdir(parents=True, exist_ok=True)
     dst.write_text(json.dumps(r, default=float))
@@ -154,7 +155,7 @@ def recognise(a, rooms):
 def process(a, rooms, det):
     key = key_of(a) + a.name
     params = {k: float(v) for k, v in (x.split("=") for x in a.set)}
-    jobs = [(h, r, a.tag, a.runs, det[h, r]["boxes"], a.size, dict(use_segs=not a.no_segs, use_flags=not a.no_flags, floor=not a.no_floor), params, ROOMS / key / f"{h}_{r}.json") for h, r in rooms]
+    jobs = [(h, r, a.tag, a.runs, det[h, r]["boxes"], a.size if a.detector.startswith("claude") else None, dict(use_segs=not a.no_segs, use_flags=not a.no_flags, floor=not a.no_floor), params, ROOMS / key / f"{h}_{r}.json") for h, r in rooms]
     with ProcessPoolExecutor(5) as ex:
         return dict(zip(rooms, ex.map(one, jobs)))
 

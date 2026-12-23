@@ -2,6 +2,8 @@
 cameras into a gravity-aligned frame, like an AR session delivers them. Local evaluation only (dataset terms).
 
     envs/mapa/bin/python scripts/laser_phone_crops.py --n 20     -> data/laser_phone/<scene>/{photos/, ar.json}, jobs file
+    ... --upright --tilt 16     phone held upright, aimed 16 deg down and up in turn (the lens is turned virtually: these photos
+                                are wide enough for that) -> data/laser_phone_upright, outputs/plan/laser_phone_upright
 """
 import argparse
 import json
@@ -15,7 +17,11 @@ ap = argparse.ArgumentParser()
 ap.add_argument("--n", type=int, default=20)
 ap.add_argument("--fov", type=float, default=67.0)
 ap.add_argument("--jobs", type=Path, default=ROOT / "outputs/plan/jobs_laser_phone.json")
+ap.add_argument("--upright", action="store_true")
+ap.add_argument("--tilt", type=float, default=0.0)
 a = ap.parse_args()
+kind = "laser_phone_upright" if a.upright else "laser_phone"
+a.jobs = a.jobs if not a.upright else a.jobs.with_name("jobs_laser_phone_upright.json")
 jobs = []
 for f in sorted((ROOT / "data/laser_plans").glob("*.json")):
     s = f.stem
@@ -34,12 +40,29 @@ for f in sorted((ROOT / "data/laser_plans").glob("*.json")):
             break
         pick.append(i)
         d = np.minimum(d, np.linalg.norm(feat - feat[i], axis=1))
-    out = ROOT / "data/laser_phone" / s
+    out = ROOT / "data" / kind / s
     (out / "photos").mkdir(parents=True, exist_ok=True)
     ar = {}
     for i in sorted(pick):
         n, K = names[i], np.array(cams[names[i]]["K"])
         im = Image.open(ROOT / f"data/mapa_bench/scannetppv2/{s}/images/{n}").convert("RGB")
+        if a.upright:
+            import cv2
+
+            f, W, H = 384 / np.tan(np.radians(a.fov / 2)), 576, 768
+            t = np.radians(a.tilt * (1 if len(ar) % 2 else -1))  # turn about the camera's x axis; positive looks up
+            Rx = np.array([[1, 0, 0], [0, np.cos(t), -np.sin(t)], [0, np.sin(t), np.cos(t)]])
+            Kn = np.array([[f, 0, W / 2], [0, f, H / 2], [0, 0, 1]])
+            Hm = K @ Rx @ np.linalg.inv(Kn)  # pixel of the new photo -> pixel of the wide photo
+            c = Hm @ np.array([[0, W, 0, W], [0, 0, H, H], [1, 1, 1, 1.0]])
+            c = c[:2] / c[2]
+            assert c.min() > -2 and c[0].max() < im.width + 2 and c[1].max() < im.height + 2, (s, c)
+            I = cv2.GaussianBlur(np.array(im), (0, 0), 0.8) if K[0, 0] > 1.5 * f else np.array(im)
+            Image.fromarray(cv2.warpPerspective(I, Hm, (W, H), flags=cv2.INTER_LINEAR | cv2.WARP_INVERSE_MAP)).save(out / "photos" / n, quality=95)
+            N = M[i].copy()
+            N[:3, :3] = M[i][:3, :3] @ Rx
+            ar[n] = dict(K=Kn.tolist(), cam2world=N.tolist(), width=W, height=H)
+            continue
         w = 2 * K[0, 0] * np.tan(np.radians(a.fov / 2))
         h = 0.75 * w
         x, y = int(round(K[0, 2] - w / 2)), int(round(K[1, 2] - h / 2))
@@ -49,5 +72,5 @@ for f in sorted((ROOT / "data/laser_plans").glob("*.json")):
         ar[n] = dict(K=[[K[0, 0] * k, 0, (K[0, 2] - x) * k], [0, K[1, 1] * 576 / h, (K[1, 2] - y) * 576 / h], [0, 0, 1]], cam2world=M[i].tolist(), width=768, height=576)
     (out / "ar.json").write_text(json.dumps(ar))
     print(s, len(names), "photos ->", len(ar), "camera height", np.round(np.median(M[pick, 2, 3]), 2))
-    jobs.append(dict(images=str(out / "photos"), out=str(ROOT / f"outputs/plan/laser_phone/{s}/ar"), views=32, cameras=str(out / "ar.json")))
+    jobs.append(dict(images=str(out / "photos"), out=str(ROOT / f"outputs/plan/{kind}/{s}/ar"), views=32, cameras=str(out / "ar.json")))
 a.jobs.write_text(json.dumps(jobs))

@@ -25,15 +25,15 @@ def one(job):
     f = ROOT / a.runs / scene / "ar/views.npz"
     if not f.exists():
         return None
-    ref, ar = json.loads((ROOT / f"data/laser_plans/{scene}.json").read_text()), json.loads((ROOT / f"data/laser_phone/{scene}/ar.json").read_text())
+    ref, ar = json.loads((ROOT / f"data/laser_plans/{scene}.json").read_text()), json.loads((ROOT / a.data / scene / "ar.json").read_text())
     P = Params(**{k: float(v) for k, v in (x.split("=") for x in a.set)})
     if a.no_fuse:  # the model's own rays, only re-posed: what we had before
         X, N, C, V, T = load_views(f, ar=ar)
         r = floor_plan(X, N, C, V, P=P)
         r["polygon"] = (np.array(r["polygon"]) + 0).tolist()
     else:
-        b = json.loads((ROOT / f"outputs/plan/boxes/laser_{a.boxes}/{scene}.json").read_text())["boxes"] if a.boxes else ()
-        r = room_plan(f, ar, b, 768, P, floor_z=None if a.no_floor else 0.015 * np.random.default_rng(int(scene, 16) % 2**31).normal())
+        b = json.loads((ROOT / f"outputs/plan/boxes/{a.prefix}_{a.boxes}/{scene}.json").read_text())["boxes"] if a.boxes else ()
+        r = room_plan(f, ar, b, next(iter(ar.values()))["width"], P, floor_z=None if a.no_floor else 0.015 * np.random.default_rng(int(scene, 16) % 2**31).normal())
     s = score(np.array(r["polygon"]).reshape(-1, 2), np.array(ref["polygon"]))
     s["ceil"] = r["ceiling_height_m"] - ref["ceiling_height_m"]
     return scene, {k: float(v) for k, v in s.items() if np.isscalar(v)}, r["polygon"], ref["polygon"], r.get("openings", [])
@@ -42,7 +42,9 @@ def one(job):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--runs", default="outputs/plan/laser_phone")
+    ap.add_argument("--data", default="data/laser_phone")
     ap.add_argument("--boxes")
+    ap.add_argument("--prefix", default="laser")
     ap.add_argument("--no-fuse", action="store_true")
     ap.add_argument("--no-floor", action="store_true")
     ap.add_argument("--set", nargs="*", default=[])
