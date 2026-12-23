@@ -169,7 +169,8 @@ def evidence(xyz, floor, ceil, R, P, vert, nrm, oriented, cams=None, view=None, 
     q = max(int(round(0.20 / R.cell)) | 1, 3)
     pts = cv2.morphologyEx(any_pt, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (q, q)))
     pts = cv2.morphologyEx(pts, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5))).astype(np.float32)
-    e = np.clip((enclosure(wall.max(0), R.cell) - P.enc_lo) / (P.enc_hi - P.enc_lo), 0, 1)
+    lo, hi = (P.enc_lo, P.enc_hi) if cams is not None else (P.enc_lo - 0.25, P.enc_hi - 0.20)  # no cameras: enclosure is all there is
+    e = np.clip((enclosure(wall.max(0), R.cell) - lo) / (hi - lo), 0, 1)
     room = np.clip(P.w_enc * e + (1 - P.w_enc) * pts, 0, 1).astype(np.float32)
     if cams is not None and view is not None:
         seen = np.clip(free_space(xyz, cams, view, R, wall) / P.free_views, 0, 1)
