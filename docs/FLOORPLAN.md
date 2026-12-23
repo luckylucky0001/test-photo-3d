@@ -122,6 +122,7 @@ This is a technical summary, not legal advice.
 * **The floor height is simulated** with 1.5 cm error, as if the AR session had detected the floor plane in every room.
 * **Swiss apartments only.** Houses with several floors, sloped ceilings, curved walls and split levels were not tested. Each floor would need its own session.
 * **Doors are the weakest part offline.** Expect to let the user add or delete a door in the app.
+* **Offline, partition walls that end inside a room are unreliable.** On 16 seen homes, 14 of the 24 drawn were real; the rest were sides of furniture.
 * **Outside walls are drawn 30 cm thick.** Photos from inside cannot measure that.
 * **All parameters were tuned on homes from the same dataset** as the held-out ones (other buildings).
 
