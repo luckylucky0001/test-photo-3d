@@ -7,11 +7,12 @@
 
 ## Summary
 
+* **New: photos → complete floor plan without SpatialLM**, for whole homes up to 5 bedrooms, with every part licensed for commercial use: [FLOORPLAN.md](FLOORPLAN.md).
 * **Default reconstruction model: MapAnything-Apache, with the phone's AR intrinsics and poses as input, then scaled to the AR camera positions.** Of the three candidates, it is the only one with an unambiguous commercial license, and the only one validated on whole rooms: on 11 laser-scanned rooms the median wall-length error is 4 cm.
 * **DA3-Giant measures best on short 8-photo sets (2.5%) but is non-commercial.** Treat it as a reference for what is possible, not as a candidate.
 * **DA3-Large is second-best on those sets (4.0%), but its license is in conflict**: the Hugging Face card says Apache-2.0, the official GitHub README says CC BY-NC 4.0. It also did worse than MapAnything-Apache on the only unseen whole room. Treat it as non-commercial until ByteDance confirms otherwise in writing.
 * **SpatialLM (both versions) is non-commercial.** Room size and obstacles can come straight from the point cloud; doors and windows need another source.
-* **Without AR, no model measures an unseen room well** (11–16% error). A user-entered wall height has **not been tested** and carries the risks in section 5.
+* **Without AR, no model measures an unseen room well** (11–16% error). A user-entered wall height helps but is not good enough: 14 of 33 rooms within 5% of the true area (section 5).
 * **`deploy/serve.py` is a local demo, not a product server.** It ignores AR input, has no layout or fit-check endpoint, no authentication and no job queue (section 7).
 
 ## 1. MapAnything-Apache vs DA3-Giant vs DA3-Large
@@ -37,7 +38,7 @@ DA3 was not run on the 11 rooms because 10 of them are ScanNet++ rooms shot at 1
 
 1. **License.** It is the only one of the three whose official sources agree on a commercial license.
 2. **Validated on whole rooms.** It has been checked against laser scans in 11 rooms, not only on short 8-photo sets. On the one unseen whole room it beats DA3-Large on length and on ceiling height.
-3. **It uses what the phone knows.** Because it takes the AR intrinsics and poses as input, it no longer has to guess the focal length, which is its main weakness (AUC 21 → 96 on ETH3D indoor with intrinsics and poses). Its camera positions end up within 0.5 cm of the AR ones; DA3-Large's own estimates are 5.2 cm off.
+3. **It uses what the phone knows.** It takes the AR intrinsics and poses as input, which fixes its camera positions (AUC 21 → 96 on ETH3D indoor). **Correction (2026-12-24): the intrinsics alone do not stop it from guessing the field of view.** On 67° phone-like photos it still predicts about 87° and depths 20–30% too short. A gray border that widens the photo to the view it is used to fixes this; `recon.py --cameras` now adds it by default ([FLOORPLAN.md](FLOORPLAN.md#the-one-fix-that-mattered-most)). Its camera positions end up within 0.5 cm of the AR ones; DA3-Large's own estimates are 5.2 cm off.
 4. **Speed.** bf16 makes it 2.7× faster on the Mac GPU with the same accuracy; DA3 gains nothing from bf16.
 
 **What argues against it:** on the 8-photo sets, both DA3 models measure better, and that is not chance. DA3-Large beats MapAnything-Apache + AR in 5 of 7 scenes (difference −2.7 points, 95% CI −5.3 to −0.5); DA3-Giant beats it in 7 of 7. So if DA3-Large's license turns out to be Apache-2.0, test it on real phone captures with `scripts/field_test.py --model da3_large`, and also try DA3's own pose conditioning, which may combine both advantages.
@@ -57,8 +58,8 @@ DA3 was not run on the 11 rooms because 10 of them are ScanNet++ rooms shot at 1
 * **But ETH3D is one of DA3's own benchmarks.** Its authors made design and checkpoint choices while watching ETH3D numbers. A model can look best on the benchmarks its authors report without having trained on them. That is why tests on other captures matter.
 * **The lead is consistent, but the sample is small.** DA3-Giant beats MapAnything-Apache + AR in all 7 indoor scenes (difference −4.3 points, 95% CI −6.0 to −2.8). That is 7 scenes × 5 sets, and the per-scene error ranges from 1.2% to 7.5%; one scene (relief_2) is the hardest for all three models.
 * **The protocol is not a real capture.** Each set has 8 photos taken close together in one corner, so scale is estimated over a short camera baseline. In the one whole-room test (office, 16 photos), the ranking of DA3-Large and MapAnything-Apache flips. DA3-Giant has not been tested on a whole room.
-* **It is sensitive to the camera, not to the scene.** On ScanNet++'s 124° ultra-wide photos DA3-Giant collapses (AUC@5 18.8), even though 230 ScanNet++ scenes are in its training data. Cropping the same photos to 85° brings it back to 74.8. So it has not memorised ScanNet++; it struggles outside the field of view it was trained on. A phone's 1× camera (about 70°) is narrower than ETH3D's 85° and has not been tested.
-* **The clearer case of overfitting is MapAnything-Apache.** ScanNet++ v2 is one of only six datasets in its training set. It scores 78.7 on ScanNet++'s 124° camera, but 6.9 when the same photos are cropped to 85° and 21.2 on ETH3D: it has learned that camera. Giving it the real intrinsics removes most of the problem, which is one more reason to pass the AR intrinsics.
+* **It is sensitive to the camera, not to the scene.** On ScanNet++'s 124° ultra-wide photos DA3-Giant collapses (AUC@5 18.8), even though 230 ScanNet++ scenes are in its training data. Cropping the same photos to 85° brings it back to 74.8. So it has not memorised ScanNet++; it struggles outside the field of view it was trained on. A phone's 1× camera (about 70°) is narrower than ETH3D's 85° and has not been tested with DA3.
+* **The clearer case of overfitting is MapAnything-Apache.** ScanNet++ v2 is one of only six datasets in its training set. It scores 78.7 on ScanNet++'s 124° camera, but 6.9 when the same photos are cropped to 85° and 21.2 on ETH3D: it has learned that camera. Giving it the real intrinsics and poses repairs the camera positions but not the depth: on 67° photos it keeps predicting its familiar wide view. Pad the photos as well (section 1, reason 3).
 
 **Conclusion:** DA3-Giant's lead on short sets is real, but it was measured on a protocol unlike a real capture, and the model is non-commercial anyway. Rankings should be settled with whole rooms shot on real phones (section 8).
 
@@ -69,7 +70,7 @@ DA3 was not run on the 11 rooms because 10 of them are ScanNet++ rooms shot at 1
 | | **AR as model input** (MapAnything only) | **Scaling afterwards** (any model) |
 |---|---|---|
 | What the model sees | Photos + intrinsics K + metric camera poses | Photos only |
-| What the AR data corrects | Focal length (no more guessing the field of view), relative camera poses, and most of the scale | One global scale, rotation and translation, nothing else |
+| What the AR data corrects | Relative camera poses and most of the scale. Not reliably the field of view: at 67° the Apache checkpoint ignores K unless the photo is padded | One global scale, rotation and translation, nothing else |
 | Errors from the model's own pose mistakes | Removed: the poses come from AR | Kept: they distort the shape |
 | Needs model support | Yes. MapAnything supports it; DA3 lists pose conditioning (not tested here) | No |
 | What it is sensitive to | AR pose errors: the model trusts the poses it is given | Camera spread: photos taken close together give a noisy scale; it needs at least 3 photos, not all on one line |
@@ -119,9 +120,11 @@ Nothing in this section has been run on a phone yet. The facts come from the pla
 * The CPU image is small by default; pick a `CameraConfig` with a larger CPU image size via `Session.setCameraConfig`.
 * ARCore only runs on certified devices with Google Play Services for AR: the device must have shipped with the Play Store and run Android 7.0 or newer (or the version on Google's device list). Phones without Google Play need another solution, for example Huawei AR Engine (not covered here).
 
-## 5. Without AR: a user-entered wall height (not tested)
+## 5. Without AR: a user-entered wall height (tested: not good enough)
 
-The idea: the user types the ceiling height, and the reconstruction is scaled so its floor-to-ceiling distance matches. It would work on any phone and with photos uploaded from anywhere. **It has not been tested.** The risks:
+The idea: the user types the ceiling height, and the reconstruction is scaled so its floor-to-ceiling distance matches. It would work on any phone and with photos uploaded from anywhere.
+
+**Tested on 2026-12-24** with rendered photos of 33 rooms, the EXIF focal length and the exact ceiling height: only 14 of 33 rooms came within 5% of the true floor area, and 10 were off by more than 15%, mostly small bathrooms and halls. Without the typed height it was 3 of 33. Rooms also cannot be joined into a home, because each one floats in its own coordinate frame. So AR stays a requirement ([FLOORPLAN.md](FLOORPLAN.md#without-ar)). The reasons, as listed before the test:
 
 1. **The height error becomes the scale error.** A 10 cm mistake on a 2.6 m ceiling is 3.8%, which is 15 cm on a 4 m wall, three times the 5 cm clearance the fit check leaves at each end. Many people know their ceiling height only roughly.
 2. **The ceiling has to be in the photos and reconstructed.** People photograph furniture and floors; ceilings are plain and often only partly captured. This repo's own ground truth hit this: on incompletely scanned ceilings, the estimated vertical tilted by up to 16° (write-up, 4.6).
@@ -135,7 +138,7 @@ If it is needed anyway:
 * Ask for a **horizontal** length instead: one wall measured with a tape, or a door width.
 * Pass the EXIF focal length as intrinsics, so the model does not have to guess it.
 * Show the user the reconstructed dimensions to confirm, and answer "please check" when the free space is within 5% of what is needed.
-* Before relying on it, simulate it on the 11 laser-scanned rooms (rescale the photos-only reconstructions by the true ceiling height ± 5 / 10 cm), then test with real phones. The [write-up's 6.1 table](ARTICLE.md#61-recommended-pipeline) also lists "measure one known length" as the fallback without AR; that has not been tested either.
+* The test above used the exact height; a typed height that is a few percent off adds that error on top. The [write-up's 6.1 table](ARTICLE.md#61-recommended-pipeline) also lists "measure one known length" as the fallback without AR; that has not been tested either.
 
 ## 6. Licenses: what can be used commercially, and the risks
 

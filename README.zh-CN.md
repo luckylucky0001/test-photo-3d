@@ -22,10 +22,10 @@
 
 * **只给照片时，没有模型能在没见过的房间里量准**：ETH3D 室内 8 张照片，三个米制模型直接测距误差 11–16%（DA3-Nested 11%，MapAnything 14%，MapAnything-Apache 16%），量 2 米差 20–30 cm。
 * **尺度要从手机来**：`deploy/recon.py --cameras` 接收 ARKit / ARCore 记下的内参和米制相机位姿，并把结果按 AR 相机位置缩放到米。用真值模拟 AR 时，11 个有激光扫描的真实房间（16 张照片）边长误差中位从 14 cm 降到 4 cm、最大从 65 cm 降到 25 cm，层高误差 2 cm。只给 EXIF 焦距不改善量尺寸。DA3-Large 缩放到 AR 相机位置后，在 ETH3D 8 张照片上测得更准（4.0%，MapAnything-Apache 6.8%），但在唯一陌生的整间房上更差，而且**许可有冲突**（Hugging Face 模型卡写 Apache-2.0，官方 GitHub README 写 CC BY-NC 4.0），确认前按不可商用处理（[docs/PRODUCTION.zh-CN.md](docs/PRODUCTION.zh-CN.md)）。
-* **固定用 1× 主摄**：DA3 在 124° 超广角上位姿会崩，MapAnything-Apache 反过来在窄视场上估错焦距；固定相机并把内参传给模型。
+* **固定用 1× 主摄**：DA3 在 124° 超广角上位姿会崩，MapAnything-Apache 反过来在窄视场上估错焦距；固定相机，并让 `recon.py --cameras` 把照片补到模型熟悉的视场角（只传内参不够）。
 * **整条链路在 Mac 上离线跑**：8 张照片 Mac GPU 约 7 s（bf16），纯 CPU 约 23 s。只有 3DGS 渲染需要 NVIDIA GPU，判断放不放得下用不到。
 * **"放得下吗"不能只信 SpatialLM**：它漏认的家具被当成空地，"其实放不下却说放得下"占 31%。加上点云做第二意见、两者一致才回答，能直接回答 76% 的情况，正确率 90%。
-* **SpatialLM 是 CC-BY-NC**：房间尺寸和障碍物都能直接从点云得到，只有门窗识别还离不开它。
+* **SpatialLM 是 CC-BY-NC**：房间尺寸和障碍物都能直接从点云得到，门窗现在改从照片里识别（[docs/FLOORPLAN.zh-CN.md](docs/FLOORPLAN.zh-CN.md)）。
 
 ## 用户看到的效果
 

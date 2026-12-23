@@ -25,6 +25,7 @@ WEIGHTS = {
     "yyfz233/Pi3": None,
     "manycore-research/SpatialLM1.1-Qwen-0.5B": None,
     "manycore-research/SpatialLM-Llama-1B": None,
+    "IDEA-Research/grounding-dino-base": None,  # offline doors / windows of deploy/photos_to_plan.py (Apache-2.0)
 }
 
 def fetch(rid, pats, tries=20):

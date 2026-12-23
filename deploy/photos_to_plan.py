@@ -22,6 +22,7 @@ import json
 import multiprocessing as mp
 import os
 import queue
+import re
 import sys
 import tempfile
 import threading
@@ -212,7 +213,8 @@ def main():
     a.out.mkdir(parents=True, exist_ok=True)
     H["timing"] = dict(device=S.dev.type, photos=sum(len(r["photos"]) for r in S.rooms.values()), capture_s=round(t2 - t1, 1), wait_after_last_photo_s=round(time.time() - t2, 1))
     (a.out / "plan.json").write_text(json.dumps(H, indent=1, default=float))
-    (a.out / "plan.svg").write_text(plan_svg(H))
+    labels = {n: re.sub(r"^\d+_", "", n).replace("_", " ").capitalize() for n in S.rooms}
+    (a.out / "plan.svg").write_text(plan_svg(H, names=labels))
     log(f"{len(H['rooms'])} rooms, {H['net_area_m2']:.1f} m2; {time.time() - t1:.1f} s in all, {time.time() - t2:.1f} s after the last photo -> {a.out}")
     S.shutdown()
 
