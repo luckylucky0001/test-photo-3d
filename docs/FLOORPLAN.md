@@ -34,6 +34,7 @@ This writes `plan.json` (rooms, walls, doors, windows, areas in meters) and `pla
 3. **Recognition.** A vision model boxes doors, windows and tall furniture in the photos. The boxes are cut with the measured walls, which gives their position and width in meters. Tall furniture is marked so that a wardrobe is not mistaken for a wall.
 4. **Outline.** Looking from above, the program separates "inside" from "outside" with a minimum cut: it follows walls that were seen, closes gaps behind furniture, and prefers few corners. Walls can have any direction. This is plain geometry on the CPU, with no trained model and therefore no extra license.
 5. **Home.** Rooms are joined in the AR frame. Drift between consecutive rooms is corrected with doors seen from both sides and wall thickness. If two rooms claim the same space, it goes to the room whose photos were taken there.
+6. **Doubts are marked.** A door or window with little evidence, such as one seen in only two photos, gets `"confirm": true` in `plan.json` and a dashed outline in the drawing, so the app can ask the user about just those.
 
 ### The one fix that mattered most
 
@@ -121,7 +122,7 @@ This is a technical summary, not legal advice.
 * **Rendered photos are cleaner than real ones**: no motion blur, no mirrors, no clutter on the floor, plain bathroom walls. Real homes will bring errors that are not visible here.
 * **The floor height is simulated** with 1.5 cm error, as if the AR session had detected the floor plane in every room.
 * **Swiss apartments only.** Houses with several floors, sloped ceilings, curved walls and split levels were not tested. Each floor would need its own session.
-* **Doors are the weakest part offline.** Expect to let the user add or delete a door in the app.
+* **Doors are the weakest part offline.** Let the user confirm the dashed ones, and add or delete a door.
 * **Offline, partition walls that end inside a room are unreliable.** On 16 seen homes, 14 of the 24 drawn were real; the rest were sides of furniture.
 * **Outside walls are drawn 30 cm thick.** Photos from inside cannot measure that.
 * **All parameters were tuned on homes from the same dataset** as the held-out ones (other buildings).
