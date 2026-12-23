@@ -55,6 +55,7 @@ class Params:
     enc_hi: float = 0.85         # ... and as inside
     w_enc: float = 0.6           # weight of enclosure against "there are points here"
     free_views: float = 2.0      # photos that must have looked across a spot before it surely belongs to the room
+    w_seg: float = 1.5           # weight of a recognised door or window per metre, relative to a full-height wall
     w_unseen: float = 0.35       # room evidence of an enclosed spot that no photo looked across
 
 
@@ -133,7 +134,7 @@ class Raster:
 N_DIR = 8  # wall evidence is kept per facing direction (45 deg bins) when normals are oriented
 
 
-def evidence(xyz, floor, ceil, R, P, vert, nrm, oriented, cams=None, view=None):
+def evidence(xyz, floor, ceil, R, P, vert, nrm, oriented, cams=None, view=None, segs=()):
     """wall (N_DIR or 1, x, y) support 0-1 of vertical structure, and room (x, y) 0-1."""
     ij = R.ij(xyz[:, :2])
     z = xyz[:, 2]
@@ -153,6 +154,12 @@ def evidence(xyz, floor, ceil, R, P, vert, nrm, oriented, cams=None, view=None):
         occ[ij[m, 0], ij[m, 1], b[m]] = True
         occ |= np.roll(occ, 1, 0) | np.roll(occ, 1, 1)  # tolerate half-cell jitter
         wall[d] = np.clip(np.maximum(occ[..., 1:nb - 1].mean(-1) * P.sat_all, occ[..., hi0:nb - 1].mean(-1) * P.sat_hi), 0, 1)
+    for q in segs:
+        L = np.linalg.norm(q["p1"] - q["p0"])
+        c = R.ij(q["p0"] + (q["p1"] - q["p0"]) * np.linspace(0, 1, int(L / R.cell * 2) + 2)[:, None])
+        k0 = int(np.round(np.arctan2(q["n"][1], q["n"][0]) / (2 * np.pi / N_DIR))) % N_DIR if oriented else 0
+        for a, b2 in ((0, 0), (1, 0), (0, 1)):
+            wall[k0, np.minimum(c[:, 0] + a, R.shape[0] - 1), np.minimum(c[:, 1] + b2, R.shape[1] - 1)] = 1.0
     any_pt = np.zeros(R.shape, np.uint8)
     inz = (z > floor - 0.25) & (z < ceil + 0.25)
     any_pt[ij[inz, 0], ij[inz, 1]] = 1
@@ -219,7 +226,7 @@ def free_space(xyz, cams, view, R, wall=None, per_view=6000, shrink=0.10, stop=0
             else:  # wall directions that face back to the camera
                 a = np.arctan2(-d[:, 1], -d[:, 0]) / (2 * np.pi / N_DIR)
                 k0 = np.round(a).astype(int)
-                w = np.max([wall[(k0 + o) % N_DIR][:, None] if False else wall[np.repeat((k0 + o) % N_DIR, n), ij[:, 0], ij[:, 1]].reshape(m.shape)
+                w = np.max([wall[np.repeat((k0 + o) % N_DIR, n), ij[:, 0], ij[:, 1]].reshape(m.shape)
                             for o in (-1, 0, 1)], 0)
             m &= np.cumsum((w > stop) & (t[None] > 0.25), 1) < 1
         hit = np.zeros(R.shape, bool)
@@ -535,9 +542,10 @@ def refit(q, xy, n2, w, tol=0.10):
 
 # ---------------------------------------------------------------- main entry
 
-def floor_plan(xyz, normals=None, cams=None, view=None, P=None, debug=False):
+def floor_plan(xyz, normals=None, cams=None, view=None, P=None, debug=False, flags=None, segs=()):
     """xyz (N,3) metres, z up. Optional: normals (N,3) pointing towards the camera that saw the point, cams (V,3)
-    camera centres and view (N,) camera index per point."""
+    camera centres and view (N,) camera index per point. From the photo recognition (deploy/openings.py): flags (N,)
+    1 = tall furniture, 2 = seen through an opening; segs = door and window segments, which lie in walls by definition."""
     P = P or Params()
     t0 = time.time()
     idx = voxel_down(xyz, P.voxel)
@@ -555,12 +563,19 @@ def floor_plan(xyz, normals=None, cams=None, view=None, P=None, debug=False):
         nrm, flat = normals_pca(xyz, P.normal_k)
     z = xyz[:, 2]
     vert = (np.abs(nrm[:, 2]) < 0.25) & (flat > 0.6) & (z > floor + 0.15) & (z < ceil - 0.08)
+    if flags is not None:
+        vert &= np.asarray(flags)[idx] == 0
     R = Raster(np.percentile(xyz[:, :2], 0.05, 0), np.percentile(xyz[:, :2], 99.95, 0), P.cell)
-    wall, room = evidence(xyz, floor, ceil, R, P, vert, nrm, oriented, cams, view)
+    wall, room = evidence(xyz, floor, ceil, R, P, vert, nrm, oriented, cams, view, segs)
     wxy = xyz[vert, :2]
     n2 = nrm[vert, :2] / np.linalg.norm(nrm[vert, :2], axis=1, keepdims=True)
     H = max(ceil - floor, 1.5)
     w = np.where(z[vert] > floor + 1.9, 2.0, 1.0) * P.voxel / H * 1.5  # a full-height wall column sums to ~1.5+
+    if len(segs):  # a door or window counts like a full-height piece of wall
+        for q in segs:
+            m = max(int(np.linalg.norm(q["p1"] - q["p0"]) / P.voxel), 2)
+            wxy = np.r_[wxy, q["p0"] + (q["p1"] - q["p0"]) * ((np.arange(m) + 0.5) / m)[:, None]]
+            n2, w = np.r_[n2, np.repeat(q["n"][None], m, 0)], np.r_[w, np.full(m, P.w_seg * P.voxel)]
     dirs = wall_directions(n2, w)
     lines = merge_lines(extract_lines(wxy, n2, w, dirs, P))
     if P.closing:
