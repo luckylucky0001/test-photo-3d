@@ -80,7 +80,7 @@ def run(home, a, res, det):
             continue
         cp.append(np.array(o["cams"])[:, :2, 3]), ct.append(np.array([true[n]["cam2world"] for n in o["names"]])[:, :2, 3])
         m = json.loads((ROOT / a.runs / home / r / a.tag / "meta.json").read_text())
-        rooms.append(dict(name=r, polygon=o["polygon"], openings=o["openings"], partitions=o.get("partitions", []), ceiling_height_m=o["ceiling_height_m"])), idx.append(int(r[4:]))
+        rooms.append(dict(name=r, polygon=o["polygon"], openings=o["openings"], partitions=o.get("partitions", []), ceiling_height_m=o["ceiling_height_m"], cameras=np.array(o["cams"])[:, :2, 3].tolist())), idx.append(int(r[4:]))
         times.append(dict(chunks=m.get("chunks") or [[m["photos"], m["inference_s"]]], cpu=o["total_s"], det=det[home, r]["info"].get("sec", 0), det_on_gpu=not a.detector.startswith("claude")))
     if not rooms:
         return None

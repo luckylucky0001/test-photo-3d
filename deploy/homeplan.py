@@ -4,7 +4,8 @@ Every room is photographed on its own (the app has a "next room" button) inside 
 outlines already live in one coordinate system up to the drift of the phone's tracking. This module
 
   1. turns each room by its small heading drift and snaps walls to the directions the home really uses (slanted walls stay)
-  2. shifts rooms by a few centimetres so that a door seen from both sides is one door and rooms do not overlap
+  2. shifts rooms against tracking drift so that a door seen from both sides is one door and rooms do not overlap; space that
+     two rooms claim goes to the room whose photos were taken there
   3. joins doors and windows of both sides, says which rooms a door connects, builds wall bodies between the rooms
 
 Works for any number of rooms and any outline with straight walls. CPU, a few milliseconds.
@@ -17,7 +18,7 @@ from pathlib import Path
 
 import numpy as np
 from shapely import set_precision
-from shapely.geometry import LineString, Polygon
+from shapely.geometry import LineString, Point, Polygon
 from shapely.ops import unary_union
 
 EXTERIOR = 0.30  # drawn thickness of outside walls; photos taken inside cannot measure it (m)
@@ -258,8 +259,53 @@ def wall_bodies(rooms, exterior=EXTERIOR):
     return [w for w in getattr(W, "geoms", [W]) if w.area > 0.01], unseen
 
 
+def give_back(rooms, min_depth=0.35):
+    """An outline that runs through an open door into the next room: the space belongs to the room whose photos were taken
+    there. Needs "cameras" [[x, y], ...] per room; overlaps thinner than min_depth are tracking drift and are left alone."""
+    P = [Polygon(ccw(r["polygon"])).buffer(0) for r in rooms]
+    C = [[Point(c) for c in r.get("cameras", [])] for r in rooms]
+    cut = set()
+    for a in range(len(rooms)):
+        for b in range(len(rooms)):
+            if a == b or P[a].geom_type != "Polygon" or P[b].geom_type != "Polygon":
+                continue
+            I = P[a].intersection(P[b])
+            if I.area < 0.3 or I.buffer(-min_depth / 2).is_empty:
+                continue
+            na, nb = (sum(I.contains(c) for c in q) for q in (C[a], C[b]))
+            if not nb or na:
+                continue
+            q = P[a].difference(P[b].buffer(0.10, join_style="mitre")).buffer(-0.15, join_style="mitre").buffer(0.15, join_style="mitre")
+            q = max(getattr(q, "geoms", [q]), key=lambda g: (sum(g.contains(c) for c in C[a]), g.area))
+            q = q.simplify(0.03)
+            if q.area > 0.8 and not q.interiors and sum(q.contains(c) for c in C[a]) >= 0.6 * len(C[a]):
+                P[a] = q
+                cut.add(a)
+    out = []
+    for k, r in enumerate(rooms):
+        if k not in cut:
+            out.append(r)
+            continue
+        old, new = ccw(r["polygon"]), ccw(np.array(P[k].exterior.coords)[:-1])
+        _, ops = oriented(r["polygon"], r.get("openings", []))
+        E, F, keep = _edges(old), _edges(new), []
+        for o in ops:  # openings move to the wall they lie on, if it still exists
+            A, t = E[0][o["wall"]], E[3][o["wall"]]
+            p0, p1 = A + t * o["start"], A + t * o["end"]
+            for j in range(len(new)):
+                if F[3][j] @ t > 0.99 and abs((p0 - F[0][j]) @ F[4][j]) < 0.12:
+                    u, v = max((p0 - F[0][j]) @ F[3][j], 0), min((p1 - F[0][j]) @ F[3][j], F[2][j])
+                    if v - u > 0.6 * (o["end"] - o["start"]):
+                        keep.append({**o, "wall": j, "start": float(u), "end": float(v)})
+                        break
+        parts = [q for q in r.get("partitions", []) if P[k].buffer(0.05).contains(LineString(np.reshape(q, (2, 2))))]
+        out.append({**r, "polygon": new.tolist(), "openings": keep, "partitions": parts})
+    return out
+
+
 def home_plan(rooms, align=True):
-    """rooms: [{"polygon", "openings": [{wall, start, end, kind, votes, ...}], "name", "ceiling_height_m"}] in one frame."""
+    """rooms: [{"polygon", "openings": [{wall, start, end, kind, votes, ...}], "name", "ceiling_height_m", "cameras"}] in one frame,
+    in the order they were photographed."""
     t0 = time.time()
     P, ops = zip(*(oriented(r["polygon"], r.get("openings", [])) for r in rooms))
     P = list(P)
@@ -282,13 +328,15 @@ def home_plan(rooms, align=True):
         dirs = home_directions(P)
         P = [snap(p, dirs) for p in P]
         X = align_rooms(P, ops)
-        P = trim_overlaps([p + x for p, x in zip(P, X)])
+        G = give_back([dict(polygon=p + x, openings=o, cameras=np.reshape(r.get("cameras", []), (-1, 2)) + x) for p, x, o, r in zip(P, X, ops, rooms)])
+        P, ops = trim_overlaps([np.asarray(g["polygon"], float) for g in G]), [g["openings"] for g in G]
     else:
         X = np.zeros((len(P), 2))
     joined = join_openings(P, ops)
     walls, unseen = wall_bodies(P)
     area = [Polygon(p).area for p in P]
     Q = [q + x for q, x in zip(Q, X)]
+    Q = [np.array([s for s in q.reshape(-1, 2, 2) if Polygon(p).buffer(0.1).contains(LineString(s))]).reshape(-1, 2) for q, p in zip(Q, P)]
     return dict(rooms=[dict(name=r.get("name", f"room {k + 1}"), polygon=p.tolist(), partitions=Q[k].reshape(-1, 2, 2).tolist(), area_m2=a, ceiling_height_m=r.get("ceiling_height_m"),
                             shift_cm=[float(100 * v) for v in x], turn_deg=float(d)) for k, (r, p, a, x, d) in enumerate(zip(rooms, P, area, X, turn))],
                 openings=joined, walls=[dict(outer=np.array(w.exterior.coords).tolist(), holes=[np.array(h.coords).tolist() for h in w.interiors]) for w in walls],

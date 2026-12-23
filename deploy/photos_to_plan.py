@@ -129,7 +129,7 @@ class HomeScan:
         for name, r in self.rooms.items():
             o = r["done"].result()
             if len(o["polygon"]) >= 3:
-                out.append(dict(name=name, polygon=o["polygon"], openings=o["openings"], partitions=o["partitions"], ceiling_height_m=o["ceiling_height_m"]))
+                out.append(dict(name=name, polygon=o["polygon"], openings=o["openings"], partitions=o["partitions"], ceiling_height_m=o["ceiling_height_m"], cameras=np.array(o["cams"])[:, :2, 3].tolist()))
             else:
                 self.log(f"{name}: no closed outline found, room left out")
         if not out:
