@@ -242,9 +242,10 @@ def join_leftover_doors(rooms, doors, reach=0.6, turn=35.0, min_outside=0.55, ma
             d.update(rooms=[d["rooms"][0], k], thickness=float(np.clip(LineString([q0, q1]).distance(P[k]), 0.05, MAX_WALL)))
         elif d["width"] < min_outside:
             gone.add(i)
-    out = [d for i, d in enumerate(doors) if i not in gone and (d["kind"] != "window" or d["width"] >= min_window)]
+    out = [d for i, d in enumerate(doors) if i not in gone and (d["kind"] != "window" or d["width"] >= min_window) and not (d.pop("flat", False) and d["sides"] == 1)]
     for d in out:  # right less than half the time, so ask the user: seen in two photos only, or wide while the next room does not show it
-        d["confirm"] = d.pop("unsure", False) or d["sides"] == 1 and (d["votes"] < 3 or d["kind"] != "window" and d["rooms"][1] is not None and d["width"] > max_unseen)
+        guess = d.pop("guess", False)
+        d["confirm"] = d.pop("unsure", False) or d["sides"] == 1 and (guess or d["votes"] < 3 or d["kind"] != "window" and d["rooms"][1] is not None and d["width"] > max_unseen)
         q0, q1 = np.array(d["p0"]), np.array(d["p1"])
         t = (q1 - q0) / max(np.linalg.norm(q1 - q0), 1e-6)
         n = np.array([t[1], -t[0]]) * d["thickness"]
@@ -312,7 +313,7 @@ def join_openings(rooms, openings):
                     q0, q1 = A + t * c0, A + t * c1
                     out.append(dict(kind=o["kind"], rooms=[a, b], p0=q0.tolist(), p1=q1.tolist(), width=float(c1 - c0), thickness=float(th),
                                     polygon=[q0.tolist(), q1.tolist(), (q1 + n * th).tolist(), (q0 + n * th).tolist()], votes=int(w.sum()), sides=len(seen),
-                                    top=o.get("top"), bottom=o.get("bottom")))
+                                    top=o.get("top"), bottom=o.get("bottom"), flat=bool(o.get("flat")), guess=bool(o.get("guess"))))
     return drop_doubles(out)
 
 

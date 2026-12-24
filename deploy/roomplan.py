@@ -38,8 +38,9 @@ def room_plan(npz, ar, boxes=(), box_width=768, P=None, use_segs=True, use_flags
         ops = on_outline(segs, poly, r["floor_z"])
         have = lambda o: any(o["wall"] == k["wall"] and min(o["end"], k["end"]) - max(o["start"], k["start"]) > 0 for k in ops)  # noqa: E731
         for o in merge(lift(boxes, K, A, poly, r["floor_z"], r["ceiling_z"], scale=sc), poly):  # boxes without usable depth at the frame
-            if not have(o):
-                ops.append(o)
+            if o["kind"] != "window" and not have(o):  # a window without depth is nearly always wrong, a door is a guess
+                ops.append({**o, "guess": True})
+        ops = [o for o in ops if not (o["kind"] == "window" and o.get("flat"))]  # pictures and mirrors
     if len(poly) < 3:
         r["problem"] = "no closed outline found"
     r.update(openings=ops, cams=A.tolist(), names=names, K=[k.tolist() for k in K], total_s=time.time() - t0)

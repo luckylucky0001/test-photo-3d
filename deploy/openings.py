@@ -9,6 +9,8 @@ merged with a median, and an opening needs support from two photos (or one with 
 import numpy as np
 
 KINDS = ("door", "passage", "window", "tall_furniture")
+SET_BACK = 0.04  # m. The glass of a window lies behind the wall surface; what is flush or stands out is a picture, a mirror or a cupboard
+PROUD = -0.40  # m. A "door" that stands out this far is a wardrobe front, or a real door behind its open leaf: the next room has to confirm it
 SCHEMA = {
     "type": "object", "additionalProperties": False, "required": ["openings"],
     "properties": {"openings": {"type": "array", "items": {
@@ -155,8 +157,13 @@ def frames(boxes, views, scale=1.0, tol=0.04):
         top, bot = views.A[v][2, 3] + rt[:, 2] * s
         sup = {k2: float(m[tag == k2].mean()) for k2 in set(tag)}
         q = min(cosi) * min(1.0, 2.0 / max(dist, 0.5)) * min(sum(sup.values()), 2.0) / 2
+        # how far the inside of the box lies behind (+) or in front of (-) the wall
+        g = np.meshgrid(np.linspace(x0 + 0.15 * (x1 - x0), x1 - 0.15 * (x1 - x0), 24), np.linspace(y0 + 0.15 * (min(y1, H) - y0), min(y1, H) - 0.15 * (min(y1, H) - y0), 24))
+        r = (ctr - views.points(v, g[0].ravel(), g[1].ravel())[:, :2]) @ nn
+        r = r[np.isfinite(r)]
+        depth = [float(np.median(r)), float(np.percentile(r, 75))] if len(r) else [np.inf, np.inf]
         if 0.35 < w < 6 and dist > 0.2:
-            out.append(dict(kind=b["kind"], photo=v, p0=ends[0], p1=ends[1], n=nn, lo_ok=b["left"], hi_ok=b["right"], q=float(q), top=float(top), bottom=float(bot)))
+            out.append(dict(depth=depth, kind=b["kind"], photo=v, p0=ends[0], p1=ends[1], n=nn, lo_ok=b["left"], hi_ok=b["right"], q=float(q), top=float(top), bottom=float(bot)))
     return out
 
 
@@ -191,7 +198,9 @@ def merge_frames(obs, ang=12.0, off=0.18):
         kinds = {}
         for o in g:
             kinds[o["kind"]] = kinds.get(o["kind"], 0) + o["q"]
-        out.append(dict(kind=max(kinds, key=kinds.get), p0=s["n"] * o0 + t * lo, p1=s["n"] * o0 + t * hi, n=s["n"], votes=len({o["photo"] for o in g}), q=float(max(w)), full=full,
+        kind = max(kinds, key=kinds.get)
+        d50, d75 = (_wmedian([o["depth"][i] for o in g], w) for i in (0, 1))
+        out.append(dict(flat=bool(d50 < SET_BACK if kind == "window" else d75 < PROUD), kind=kind, p0=s["n"] * o0 + t * lo, p1=s["n"] * o0 + t * hi, n=s["n"], votes=len({o["photo"] for o in g}), q=float(max(w)), full=full,
                         top=float(np.median([o["top"] for o in g])), bottom=float(np.median([o["bottom"] for o in g]))))
     return out
 
@@ -218,7 +227,7 @@ def on_outline(segs, poly, floor_z=0.0, off=0.25, min_votes=2, q1=0.35):
             if d < off and c > 0.5 * (hi - lo) and c > 0.35 and (best is None or c - d > best[0]):
                 best = (c - d, w, max(lo, 0.0), min(hi, float(L[w])))
         if best:
-            out.append(dict(wall=int(best[1]), start=float(best[2]), end=float(best[3]), kind=s["kind"], votes=s["votes"], top=s["top"] - floor_z, bottom=s["bottom"] - floor_z))
+            out.append(dict(wall=int(best[1]), start=float(best[2]), end=float(best[3]), kind=s["kind"], votes=s["votes"], flat=s["flat"], top=s["top"] - floor_z, bottom=s["bottom"] - floor_z))
     out.sort(key=lambda o: -o["votes"])
     keep = []
     for o in out:  # the same opening twice (two parallel lines)

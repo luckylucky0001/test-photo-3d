@@ -3,6 +3,7 @@
     envs/plan/bin/python -I scripts/sim_plans.py            # development + first held-out set
     envs/plan/bin/python -I scripts/sim_plans.py --final    # second held-out set: whole homes from buildings not used before
     envs/plan/bin/python -I scripts/sim_plans.py --check    # third held-out set, same rule; not used while the method was still being changed
+    envs/plan/bin/python -I scripts/sim_plans.py --fresh    # fourth held-out set, same rule, for the door and window changes of the last iteration
 
 Selection is random (fixed seed) within shape classes, one plan per site, development and test on different sites:
   R* one complex space per plan is photographed (8+ corners; "s" = with walls that are not at right angles)
@@ -86,15 +87,15 @@ def main():
     for a, s, fl in rows:
         floors[(a, s)].add(fl)
     keys = sorted(k for k in rows if len(floors[k[:2]]) == 1)
-    final = "check" if "--check" in sys.argv else "final" if "--final" in sys.argv else ""
-    rng = random.Random({"check": 2027, "final": 2026, "": 7}[final])
+    final = "fresh" if "--fresh" in sys.argv else "check" if "--check" in sys.argv else "final" if "--final" in sys.argv else ""
+    rng = random.Random({"fresh": 2028, "check": 2027, "final": 2026, "": 7}[final])
     rng.shuffle(keys)
     print("single-floor apartments", len(keys))
     want = {"Rd": 4, "Rsd": 4, "H1d": 1, "H2d": 1, "H3d": 2, "H4d": 1, "Rt": 6, "Rst": 6, "H1t": 2, "H2t": 2, "H3t": 4, "H4t": 3}
     site_split, used_sites, stat, seen = {}, set(), [], 0
     if final:
-        want = {k: 0 for k in want} | ({"H1t": 1, "H2t": 2, "H3t": 3, "H4t": 3} if final == "final" else {"H2t": 2, "H3t": 3, "H4t": 3})
-        used_sites = {json.loads(f.read_text())["source"]["site_id"] for f in OUT.glob("*.json") if f"_{final}_" not in f.name and not (final == "final" and "_check_" in f.name)}
+        want = {k: 0 for k in want} | ({"H1t": 1, "H2t": 2, "H3t": 3, "H4t": 3} if final == "final" else {"H2t": 2, "H3t": 3, "H4t": 3} if final == "check" else {"H2t": 1, "H3t": 2, "H4t": 2})
+        used_sites = {json.loads(f.read_text())["source"]["site_id"] for f in OUT.glob("*.json") if not any(f"_{x}_" in f.name for x in {"final": ("final", "check", "fresh"), "check": ("check", "fresh"), "fresh": ("fresh",)}[final])}
     got = {k: [] for k in want}
     for k in keys:
         if all(len(got[q]) >= n for q, n in want.items()) and seen > 1500 or seen > 20000:
