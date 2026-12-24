@@ -34,7 +34,7 @@ together with ready-to-use deployment code: photos → metric-scale point cloud 
   <img src="docs/figures/floorplan-homes.svg" alt="Floor plans computed from photos for homes the method had never seen, with the true outlines" width="100%">
 </picture>
 
-**Photos → floor plan with walls, doors, windows and areas, without SpatialLM, using only models and libraries that may be used commercially** (this repo's own code has no license file yet). On 8 homes the method had never seen (2B1B to 4B3B, 60 rooms), computed and true rooms overlap by **88%** and the total floor area is off by **2.0%** on average. When photos are processed while shooting, the user waits **about 3 s** after the last photo (four other homes, one run each, on one Apple M6 Mac, offline; upload time not included).
+**Photos → floor plan with walls, doors, windows and areas, without SpatialLM, using only models and libraries that may be used commercially** (this repo's own code has no license file yet). On 13 homes the method had never seen (2B1B to 4B3B, 104 rooms), computed and true rooms overlap by **87%** and the total floor area is off by **2.4%** on average. Doors and windows are less reliable (offline, half of the windows are missed), so the app should let the user correct them. When photos are processed while shooting, the user waits **about 3 s** after the last photo (four other homes, one run each, on one Apple M6 Mac, offline; upload time not included).
 
 The layouts are real apartments, but the photos are rendered and the phone's tracking drift is simulated: a test with real phones in real homes is still to be done.
 

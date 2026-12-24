@@ -1,0 +1,170 @@
+{
+ "note": "Openings of the fourth held-out set with the program before the depth check (commit f9145d0). Outlines are identical.",
+ "homes": [
+  {
+   "home": "H2_fresh_00",
+   "bedrooms": 2,
+   "bathrooms": 1,
+   "n_rooms": 5,
+   "iou_mean": 0.9043969345199612,
+   "area_err": -0.000543119138835757,
+   "conn_tp": 3,
+   "conn_pred": 3,
+   "conn_true": 4,
+   "openings": {
+    "door": [
+     4,
+     7,
+     7
+    ],
+    "window": [
+     3,
+     4,
+     4
+    ]
+   },
+   "sure": {
+    "door": [
+     3,
+     3
+    ],
+    "window": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "home": "H3_fresh_00",
+   "bedrooms": 3,
+   "bathrooms": 2,
+   "n_rooms": 9,
+   "iou_mean": 0.8636553429743633,
+   "area_err": 0.07545637613072165,
+   "conn_tp": 6,
+   "conn_pred": 7,
+   "conn_true": 8,
+   "openings": {
+    "door": [
+     7,
+     14,
+     11
+    ],
+    "window": [
+     3,
+     7,
+     7
+    ]
+   },
+   "sure": {
+    "door": [
+     5,
+     8
+    ],
+    "window": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "home": "H3_fresh_01",
+   "bedrooms": 3,
+   "bathrooms": 2,
+   "n_rooms": 9,
+   "iou_mean": 0.8085172021386406,
+   "area_err": -0.029007416882829484,
+   "conn_tp": 7,
+   "conn_pred": 9,
+   "conn_true": 8,
+   "openings": {
+    "door": [
+     9,
+     14,
+     10
+    ],
+    "window": [
+     5,
+     7,
+     6
+    ]
+   },
+   "sure": {
+    "door": [
+     6,
+     7
+    ],
+    "window": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "home": "H4_fresh_00",
+   "bedrooms": 4,
+   "bathrooms": 3,
+   "n_rooms": 8,
+   "iou_mean": 0.8862712735575649,
+   "area_err": 0.037743352561901755,
+   "conn_tp": 3,
+   "conn_pred": 6,
+   "conn_true": 7,
+   "openings": {
+    "door": [
+     7,
+     13,
+     10
+    ],
+    "window": [
+     4,
+     6,
+     8
+    ]
+   },
+   "sure": {
+    "door": [
+     3,
+     4
+    ],
+    "window": [
+     4,
+     4
+    ]
+   }
+  },
+  {
+   "home": "H4_fresh_01",
+   "bedrooms": 4,
+   "bathrooms": 3,
+   "n_rooms": 13,
+   "iou_mean": 0.8729102852807802,
+   "area_err": 0.0012816229638310528,
+   "conn_tp": 13,
+   "conn_pred": 15,
+   "conn_true": 13,
+   "openings": {
+    "door": [
+     14,
+     18,
+     15
+    ],
+    "window": [
+     4,
+     7,
+     7
+    ]
+   },
+   "sure": {
+    "door": [
+     7,
+     8
+    ],
+    "window": [
+     4,
+     4
+    ]
+   }
+  }
+ ]
+}

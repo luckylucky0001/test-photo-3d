@@ -1063,7 +1063,7 @@ z
    </g>
    <g id="text_12">
     <!-- 0.921 -->
-    <g style="fill: #191919" transform="translate(258.942786 166.06) scale(0.095 -0.095)">
+    <g style="fill: #191919" transform="translate(258.976559 166.06) scale(0.095 -0.095)">
      <use xlink:href="#PingFangSC-Regular-13"/>
      <use xlink:href="#PingFangSC-Regular-11" transform="translate(60 0)"/>
      <use xlink:href="#PingFangSC-Regular-1c" transform="translate(86.40625 0)"/>
@@ -1083,7 +1083,7 @@ z
    </g>
    <g id="text_14">
     <!-- 0.918 -->
-    <g style="fill: #191919" transform="translate(255.113287 220.86) scale(0.095 -0.095)">
+    <g style="fill: #191919" transform="translate(255.113462 220.86) scale(0.095 -0.095)">
      <use xlink:href="#PingFangSC-Regular-13"/>
      <use xlink:href="#PingFangSC-Regular-11" transform="translate(60 0)"/>
      <use xlink:href="#PingFangSC-Regular-1c" transform="translate(86.40625 0)"/>
@@ -1511,7 +1511,7 @@ z
 " style="stroke: #ffffff; stroke-width: 1.8"/>
     </defs>
     <g clip-path="url(#peb5eda43f5)">
-     <use xlink:href="#m278e40d06f" x="291.360286" y="162.64" style="fill: #00b894; stroke: #ffffff; stroke-width: 1.8"/>
+     <use xlink:href="#m278e40d06f" x="291.394059" y="162.64" style="fill: #00b894; stroke: #ffffff; stroke-width: 1.8"/>
     </g>
    </g>
    <g id="line2d_16">
@@ -1521,7 +1521,7 @@ z
    </g>
    <g id="line2d_17">
     <g clip-path="url(#peb5eda43f5)">
-     <use xlink:href="#m278e40d06f" x="287.530787" y="217.44" style="fill: #00b894; stroke: #ffffff; stroke-width: 1.8"/>
+     <use xlink:href="#m278e40d06f" x="287.530962" y="217.44" style="fill: #00b894; stroke: #ffffff; stroke-width: 1.8"/>
     </g>
    </g>
    <g id="line2d_18">
@@ -1565,14 +1565,14 @@ z
    <g id="matplotlib.axis_3">
     <g id="xtick_4">
      <g id="line2d_21">
-      <path d="M 357.808696 316.08 
-L 357.808696 118.8 
+      <path d="M 377.262112 316.08 
+L 377.262112 118.8 
 " clip-path="url(#pf42d103238)" style="fill: none; stroke: #e7e7e7; stroke-width: 0.8; stroke-linecap: square"/>
      </g>
      <g id="line2d_22"/>
      <g id="text_19">
       <!-- 0.4 -->
-      <g style="fill: #666666" transform="translate(350.854399 330.25) scale(0.095 -0.095)">
+      <g style="fill: #666666" transform="translate(370.307815 330.25) scale(0.095 -0.095)">
        <use xlink:href="#PingFangSC-Regular-13"/>
        <use xlink:href="#PingFangSC-Regular-11" transform="translate(60 0)"/>
        <use xlink:href="#PingFangSC-Regular-17" transform="translate(86.40625 0)"/>
@@ -1581,14 +1581,14 @@ L 357.808696 118.8
     </g>
     <g id="xtick_5">
      <g id="line2d_23">
-      <path d="M 403.2 316.08 
-L 403.2 118.8 
+      <path d="M 416.168944 316.08 
+L 416.168944 118.8 
 " clip-path="url(#pf42d103238)" style="fill: none; stroke: #e7e7e7; stroke-width: 0.8; stroke-linecap: square"/>
      </g>
      <g id="line2d_24"/>
      <g id="text_20">
       <!-- 0.6 -->
-      <g style="fill: #666666" transform="translate(396.245703 330.25) scale(0.095 -0.095)">
+      <g style="fill: #666666" transform="translate(409.214647 330.25) scale(0.095 -0.095)">
        <use xlink:href="#PingFangSC-Regular-13"/>
        <use xlink:href="#PingFangSC-Regular-11" transform="translate(60 0)"/>
        <use xlink:href="#PingFangSC-Regular-19" transform="translate(86.40625 0)"/>
@@ -1597,14 +1597,14 @@ L 403.2 118.8
     </g>
     <g id="xtick_6">
      <g id="line2d_25">
-      <path d="M 448.591304 316.08 
-L 448.591304 118.8 
+      <path d="M 455.075776 316.08 
+L 455.075776 118.8 
 " clip-path="url(#pf42d103238)" style="fill: none; stroke: #e7e7e7; stroke-width: 0.8; stroke-linecap: square"/>
      </g>
      <g id="line2d_26"/>
      <g id="text_21">
       <!-- 0.8 -->
-      <g style="fill: #666666" transform="translate(441.637007 330.25) scale(0.095 -0.095)">
+      <g style="fill: #666666" transform="translate(448.12148 330.25) scale(0.095 -0.095)">
        <use xlink:href="#PingFangSC-Regular-13"/>
        <use xlink:href="#PingFangSC-Regular-11" transform="translate(60 0)"/>
        <use xlink:href="#PingFangSC-Regular-1b" transform="translate(86.40625 0)"/>
@@ -1668,7 +1668,7 @@ z
    </g>
    <g id="text_24">
     <!-- 0.61 -->
-    <g style="fill: #191919" transform="translate(414.384608 166.06) scale(0.095 -0.095)">
+    <g style="fill: #191919" transform="translate(427.041465 166.06) scale(0.095 -0.095)">
      <use xlink:href="#PingFangSC-Regular-13"/>
      <use xlink:href="#PingFangSC-Regular-11" transform="translate(60 0)"/>
      <use xlink:href="#PingFangSC-Regular-19" transform="translate(86.40625 0)"/>
@@ -1677,7 +1677,7 @@ z
    </g>
    <g id="text_25">
     <!-- 0.44 -->
-    <g style="fill: #191919" transform="translate(376.895652 193.46) scale(0.095 -0.095)">
+    <g style="fill: #191919" transform="translate(394.908075 193.46) scale(0.095 -0.095)">
      <use xlink:href="#PingFangSC-Regular-13"/>
      <use xlink:href="#PingFangSC-Regular-11" transform="translate(60 0)"/>
      <use xlink:href="#PingFangSC-Regular-17" transform="translate(86.40625 0)"/>
@@ -1686,7 +1686,7 @@ z
    </g>
    <g id="text_26">
     <!-- 0.62 -->
-    <g style="fill: #191919" transform="translate(417.181972 220.86) scale(0.095 -0.095)">
+    <g style="fill: #191919" transform="translate(429.439206 220.86) scale(0.095 -0.095)">
      <use xlink:href="#PingFangSC-Regular-13"/>
      <use xlink:href="#PingFangSC-Regular-11" transform="translate(60 0)"/>
      <use xlink:href="#PingFangSC-Regular-19" transform="translate(86.40625 0)"/>
@@ -1695,7 +1695,7 @@ z
    </g>
    <g id="text_27">
     <!-- 0.77 -->
-    <g style="fill: #191919" transform="translate(414.862683 248.26) scale(0.095 -0.095)">
+    <g style="fill: #191919" transform="translate(422.22236 248.26) scale(0.095 -0.095)">
      <use xlink:href="#PingFangSC-Regular-13"/>
      <use xlink:href="#PingFangSC-Regular-11" transform="translate(60 0)"/>
      <use xlink:href="#PingFangSC-Regular-1a" transform="translate(86.40625 0)"/>
@@ -1704,7 +1704,7 @@ z
    </g>
    <g id="text_28">
     <!-- 0.81 -->
-    <g style="fill: #191919" transform="translate(424.543881 275.66) scale(0.095 -0.095)">
+    <g style="fill: #191919" transform="translate(430.646914 275.66) scale(0.095 -0.095)">
      <use xlink:href="#PingFangSC-Regular-13"/>
      <use xlink:href="#PingFangSC-Regular-11" transform="translate(60 0)"/>
      <use xlink:href="#PingFangSC-Regular-1b" transform="translate(86.40625 0)"/>
@@ -1713,7 +1713,7 @@ z
    </g>
    <g id="text_29">
     <!-- 0.80 -->
-    <g style="fill: #191919" transform="translate(420.510516 303.06) scale(0.095 -0.095)">
+    <g style="fill: #191919" transform="translate(426.919588 303.06) scale(0.095 -0.095)">
      <use xlink:href="#PingFangSC-Regular-13"/>
      <use xlink:href="#PingFangSC-Regular-11" transform="translate(60 0)"/>
      <use xlink:href="#PingFangSC-Regular-1b" transform="translate(86.40625 0)"/>
@@ -1807,32 +1807,32 @@ z
    </g>
    <g id="line2d_36">
     <g clip-path="url(#pf42d103238)">
-     <use xlink:href="#m278e40d06f" x="405.384608" y="162.64" style="fill: #00b894; stroke: #ffffff; stroke-width: 1.8"/>
+     <use xlink:href="#m278e40d06f" x="418.041465" y="162.64" style="fill: #00b894; stroke: #ffffff; stroke-width: 1.8"/>
     </g>
    </g>
    <g id="line2d_37">
     <g clip-path="url(#pf42d103238)">
-     <use xlink:href="#m278e40d06f" x="367.895652" y="190.04" style="fill: #00b894; stroke: #ffffff; stroke-width: 1.8"/>
+     <use xlink:href="#m278e40d06f" x="385.908075" y="190.04" style="fill: #00b894; stroke: #ffffff; stroke-width: 1.8"/>
     </g>
    </g>
    <g id="line2d_38">
     <g clip-path="url(#pf42d103238)">
-     <use xlink:href="#m278e40d06f" x="408.181972" y="217.44" style="fill: #00b894; stroke: #ffffff; stroke-width: 1.8"/>
+     <use xlink:href="#m278e40d06f" x="420.439206" y="217.44" style="fill: #00b894; stroke: #ffffff; stroke-width: 1.8"/>
     </g>
    </g>
    <g id="line2d_39">
     <g clip-path="url(#pf42d103238)">
-     <use xlink:href="#m6598f4f4b7" x="442.464871" y="244.84" style="fill: #257de0; stroke: #ffffff; stroke-width: 1.8"/>
+     <use xlink:href="#m6598f4f4b7" x="449.824547" y="244.84" style="fill: #257de0; stroke: #ffffff; stroke-width: 1.8"/>
     </g>
    </g>
    <g id="line2d_40">
     <g clip-path="url(#pf42d103238)">
-     <use xlink:href="#m6598f4f4b7" x="451.261381" y="272.24" style="fill: #257de0; stroke: #ffffff; stroke-width: 1.8"/>
+     <use xlink:href="#m6598f4f4b7" x="457.364414" y="272.24" style="fill: #257de0; stroke: #ffffff; stroke-width: 1.8"/>
     </g>
    </g>
    <g id="line2d_41">
     <g clip-path="url(#pf42d103238)">
-     <use xlink:href="#m6598f4f4b7" x="449.11911" y="299.64" style="fill: #257de0; stroke: #ffffff; stroke-width: 1.8"/>
+     <use xlink:href="#m6598f4f4b7" x="455.528181" y="299.64" style="fill: #257de0; stroke: #ffffff; stroke-width: 1.8"/>
     </g>
    </g>
   </g>
@@ -1848,14 +1848,14 @@ z
    <g id="matplotlib.axis_5">
     <g id="xtick_8">
      <g id="line2d_42">
-      <path d="M 521.217391 316.08 
-L 521.217391 118.8 
+      <path d="M 540.670807 316.08 
+L 540.670807 118.8 
 " clip-path="url(#p69c6091764)" style="fill: none; stroke: #e7e7e7; stroke-width: 0.8; stroke-linecap: square"/>
      </g>
      <g id="line2d_43"/>
      <g id="text_31">
       <!-- 0.4 -->
-      <g style="fill: #666666" transform="translate(514.263094 330.25) scale(0.095 -0.095)">
+      <g style="fill: #666666" transform="translate(533.716511 330.25) scale(0.095 -0.095)">
        <use xlink:href="#PingFangSC-Regular-13"/>
        <use xlink:href="#PingFangSC-Regular-11" transform="translate(60 0)"/>
        <use xlink:href="#PingFangSC-Regular-17" transform="translate(86.40625 0)"/>
@@ -1864,14 +1864,14 @@ L 521.217391 118.8
     </g>
     <g id="xtick_9">
      <g id="line2d_44">
-      <path d="M 566.608696 316.08 
-L 566.608696 118.8 
+      <path d="M 579.57764 316.08 
+L 579.57764 118.8 
 " clip-path="url(#p69c6091764)" style="fill: none; stroke: #e7e7e7; stroke-width: 0.8; stroke-linecap: square"/>
      </g>
      <g id="line2d_45"/>
      <g id="text_32">
       <!-- 0.6 -->
-      <g style="fill: #666666" transform="translate(559.654399 330.25) scale(0.095 -0.095)">
+      <g style="fill: #666666" transform="translate(572.623343 330.25) scale(0.095 -0.095)">
        <use xlink:href="#PingFangSC-Regular-13"/>
        <use xlink:href="#PingFangSC-Regular-11" transform="translate(60 0)"/>
        <use xlink:href="#PingFangSC-Regular-19" transform="translate(86.40625 0)"/>
@@ -1880,14 +1880,14 @@ L 566.608696 118.8
     </g>
     <g id="xtick_10">
      <g id="line2d_46">
-      <path d="M 612 316.08 
-L 612 118.8 
+      <path d="M 618.484472 316.08 
+L 618.484472 118.8 
 " clip-path="url(#p69c6091764)" style="fill: none; stroke: #e7e7e7; stroke-width: 0.8; stroke-linecap: square"/>
      </g>
      <g id="line2d_47"/>
      <g id="text_33">
       <!-- 0.8 -->
-      <g style="fill: #666666" transform="translate(605.045703 330.25) scale(0.095 -0.095)">
+      <g style="fill: #666666" transform="translate(611.530175 330.25) scale(0.095 -0.095)">
        <use xlink:href="#PingFangSC-Regular-13"/>
        <use xlink:href="#PingFangSC-Regular-11" transform="translate(60 0)"/>
        <use xlink:href="#PingFangSC-Regular-1b" transform="translate(86.40625 0)"/>
@@ -1941,35 +1941,68 @@ L 657.391304 118.8
     </g>
    </g>
    <g id="text_36">
-    <!-- 0.47 -->
-    <g style="fill: #191919" transform="translate(546.237852 166.06) scale(0.095 -0.095)">
+    <!-- 0.52 -->
+    <g style="fill: #191919" transform="translate(572.726708 166.06) scale(0.095 -0.095)">
      <use xlink:href="#PingFangSC-Regular-13"/>
      <use xlink:href="#PingFangSC-Regular-11" transform="translate(60 0)"/>
-     <use xlink:href="#PingFangSC-Regular-17" transform="translate(86.40625 0)"/>
-     <use xlink:href="#PingFangSC-Regular-1a" transform="translate(146.40625 0)"/>
+     <use xlink:href="#PingFangSC-Regular-18" transform="translate(86.40625 0)"/>
+     <use xlink:href="#PingFangSC-Regular-15" transform="translate(146.40625 0)"/>
     </g>
    </g>
    <g id="text_37">
-    <!-- 0.67 -->
-    <g style="fill: #191919" transform="translate(590.73913 220.86) scale(0.095 -0.095)">
+    <!-- 0.39 -->
+    <g style="fill: #191919" transform="translate(548.145049 193.46) scale(0.095 -0.095)">
+     <defs>
+      <path id="PingFangSC-Regular-16" d="M 1965 4659 
+C 1530 4659 1178 4538 909 4288 
+C 627 4038 461 3693 422 3251 
+L 941 3251 
+C 973 3558 1075 3795 1254 3962 
+C 1427 4128 1664 4205 1971 4205 
+C 2266 4205 2502 4134 2669 3981 
+C 2822 3840 2906 3642 2906 3386 
+C 2906 3130 2822 2931 2662 2790 
+C 2502 2656 2272 2586 1965 2586 
+L 1613 2586 
+L 1613 2176 
+L 1984 2176 
+C 2304 2176 2547 2106 2726 1952 
+C 2906 1798 2995 1587 2995 1312 
+C 2995 1043 2899 819 2720 640 
+C 2522 454 2259 358 1933 358 
+C 1645 358 1408 442 1216 595 
+C 992 781 870 1056 858 1414 
+L 326 1414 
+C 365 902 544 512 870 243 
+C 1146 26 1498 -90 1933 -90 
+C 2406 -90 2790 45 3085 314 
+C 3373 576 3520 915 3520 1331 
+C 3520 1600 3443 1824 3290 2003 
+C 3149 2182 2944 2310 2675 2394 
+C 3174 2560 3424 2906 3424 3418 
+C 3424 3802 3290 4102 3027 4326 
+C 2758 4550 2400 4659 1965 4659 
+z
+" transform="scale(0.015625)"/>
+     </defs>
      <use xlink:href="#PingFangSC-Regular-13"/>
      <use xlink:href="#PingFangSC-Regular-11" transform="translate(60 0)"/>
-     <use xlink:href="#PingFangSC-Regular-19" transform="translate(86.40625 0)"/>
-     <use xlink:href="#PingFangSC-Regular-1a" transform="translate(146.40625 0)"/>
+     <use xlink:href="#PingFangSC-Regular-16" transform="translate(86.40625 0)"/>
+     <use xlink:href="#PingFangSC-Regular-1c" transform="translate(146.40625 0)"/>
     </g>
    </g>
    <g id="text_38">
-    <!-- 0.82 -->
-    <g style="fill: #191919" transform="translate(586.97493 248.26) scale(0.095 -0.095)">
+    <!-- 0.75 -->
+    <g style="fill: #191919" transform="translate(581.357207 220.86) scale(0.095 -0.095)">
      <use xlink:href="#PingFangSC-Regular-13"/>
      <use xlink:href="#PingFangSC-Regular-11" transform="translate(60 0)"/>
-     <use xlink:href="#PingFangSC-Regular-1b" transform="translate(86.40625 0)"/>
-     <use xlink:href="#PingFangSC-Regular-15" transform="translate(146.40625 0)"/>
+     <use xlink:href="#PingFangSC-Regular-1a" transform="translate(86.40625 0)"/>
+     <use xlink:href="#PingFangSC-Regular-18" transform="translate(141.109375 0)"/>
     </g>
    </g>
    <g id="text_39">
     <!-- 0.85 -->
-    <g style="fill: #191919" transform="translate(595.495754 275.66) scale(0.095 -0.095)">
+    <g style="fill: #191919" transform="translate(598.643615 248.26) scale(0.095 -0.095)">
      <use xlink:href="#PingFangSC-Regular-13"/>
      <use xlink:href="#PingFangSC-Regular-11" transform="translate(60 0)"/>
      <use xlink:href="#PingFangSC-Regular-1b" transform="translate(86.40625 0)"/>
@@ -1977,15 +2010,24 @@ L 657.391304 118.8
     </g>
    </g>
    <g id="text_40">
-    <!-- 0.84 -->
-    <g style="fill: #191919" transform="translate(592.94747 303.06) scale(0.095 -0.095)">
+    <!-- 0.86 -->
+    <g style="fill: #191919" transform="translate(600.992116 275.66) scale(0.095 -0.095)">
      <use xlink:href="#PingFangSC-Regular-13"/>
      <use xlink:href="#PingFangSC-Regular-11" transform="translate(60 0)"/>
      <use xlink:href="#PingFangSC-Regular-1b" transform="translate(86.40625 0)"/>
-     <use xlink:href="#PingFangSC-Regular-17" transform="translate(146.40625 0)"/>
+     <use xlink:href="#PingFangSC-Regular-19" transform="translate(146.40625 0)"/>
     </g>
    </g>
    <g id="text_41">
+    <!-- 0.86 -->
+    <g style="fill: #191919" transform="translate(600.992116 303.06) scale(0.095 -0.095)">
+     <use xlink:href="#PingFangSC-Regular-13"/>
+     <use xlink:href="#PingFangSC-Regular-11" transform="translate(60 0)"/>
+     <use xlink:href="#PingFangSC-Regular-1b" transform="translate(86.40625 0)"/>
+     <use xlink:href="#PingFangSC-Regular-19" transform="translate(146.40625 0)"/>
+    </g>
+   </g>
+   <g id="text_42">
     <!-- Windows (F1) -->
     <g style="fill: #191919" transform="translate(521.217391 108.8) scale(0.105 -0.105)">
      <defs>
@@ -2066,32 +2108,32 @@ z
    </g>
    <g id="line2d_57">
     <g clip-path="url(#p69c6091764)">
-     <use xlink:href="#m278e40d06f" x="537.237852" y="162.64" style="fill: #00b894; stroke: #ffffff; stroke-width: 1.8"/>
+     <use xlink:href="#m278e40d06f" x="563.726708" y="162.64" style="fill: #00b894; stroke: #ffffff; stroke-width: 1.8"/>
     </g>
    </g>
    <g id="line2d_58">
     <g clip-path="url(#p69c6091764)">
-     <use xlink:href="#m278e40d06f" x="514.234114" y="190.04" style="fill: #00b894; stroke: #ffffff; stroke-width: 1.8"/>
+     <use xlink:href="#m278e40d06f" x="539.145049" y="190.04" style="fill: #00b894; stroke: #ffffff; stroke-width: 1.8"/>
     </g>
    </g>
    <g id="line2d_59">
     <g clip-path="url(#p69c6091764)">
-     <use xlink:href="#m278e40d06f" x="581.73913" y="217.44" style="fill: #00b894; stroke: #ffffff; stroke-width: 1.8"/>
+     <use xlink:href="#m278e40d06f" x="609.462598" y="217.44" style="fill: #00b894; stroke: #ffffff; stroke-width: 1.8"/>
     </g>
    </g>
    <g id="line2d_60">
     <g clip-path="url(#p69c6091764)">
-     <use xlink:href="#m6598f4f4b7" x="615.583524" y="244.84" style="fill: #257de0; stroke: #ffffff; stroke-width: 1.8"/>
+     <use xlink:href="#m6598f4f4b7" x="627.252209" y="244.84" style="fill: #257de0; stroke: #ffffff; stroke-width: 1.8"/>
     </g>
    </g>
    <g id="line2d_61">
     <g clip-path="url(#p69c6091764)">
-     <use xlink:href="#m6598f4f4b7" x="624.104348" y="272.24" style="fill: #257de0; stroke: #ffffff; stroke-width: 1.8"/>
+     <use xlink:href="#m6598f4f4b7" x="629.60071" y="272.24" style="fill: #257de0; stroke: #ffffff; stroke-width: 1.8"/>
     </g>
    </g>
    <g id="line2d_62">
     <g clip-path="url(#p69c6091764)">
-     <use xlink:href="#m6598f4f4b7" x="621.556064" y="299.64" style="fill: #257de0; stroke: #ffffff; stroke-width: 1.8"/>
+     <use xlink:href="#m6598f4f4b7" x="629.60071" y="299.64" style="fill: #257de0; stroke: #ffffff; stroke-width: 1.8"/>
     </g>
    </g>
   </g>
@@ -2112,7 +2154,7 @@ L 704.703764 118.8
 " clip-path="url(#pf4cf4a3aa8)" style="fill: none; stroke: #e7e7e7; stroke-width: 0.8; stroke-linecap: square"/>
      </g>
      <g id="line2d_64"/>
-     <g id="text_42">
+     <g id="text_43">
       <!-- $0.01 -->
       <g style="fill: #666666" transform="translate(692.995014 330.25) scale(0.095 -0.095)">
        <defs>
@@ -2175,7 +2217,7 @@ L 755.157794 118.8
 " clip-path="url(#pf4cf4a3aa8)" style="fill: none; stroke: #e7e7e7; stroke-width: 0.8; stroke-linecap: square"/>
      </g>
      <g id="line2d_66"/>
-     <g id="text_43">
+     <g id="text_44">
       <!-- $0.10 -->
       <g style="fill: #666666" transform="translate(743.449044 330.25) scale(0.095 -0.095)">
        <use xlink:href="#PingFangSC-Regular-7"/>
@@ -2193,7 +2235,7 @@ L 805.611824 118.8
 " clip-path="url(#pf4cf4a3aa8)" style="fill: none; stroke: #e7e7e7; stroke-width: 0.8; stroke-linecap: square"/>
      </g>
      <g id="line2d_68"/>
-     <g id="text_44">
+     <g id="text_45">
       <!-- $1 -->
       <g style="fill: #666666" transform="translate(800.857371 330.25) scale(0.095 -0.095)">
        <use xlink:href="#PingFangSC-Regular-7"/>
@@ -2225,7 +2267,7 @@ L 805.611824 118.8
      <g id="line2d_75"/>
     </g>
    </g>
-   <g id="text_45">
+   <g id="text_46">
     <!-- free -->
     <g style="fill: #666666" transform="translate(685.695172 138.66) scale(0.095 -0.095)">
      <defs>
@@ -2257,7 +2299,7 @@ z
      <use xlink:href="#PingFangSC-Regular-48" transform="translate(129.296875 0)"/>
     </g>
    </g>
-   <g id="text_46">
+   <g id="text_47">
     <!-- free -->
     <g style="fill: #666666" transform="translate(685.695172 166.06) scale(0.095 -0.095)">
      <use xlink:href="#PingFangSC-Regular-49"/>
@@ -2266,7 +2308,7 @@ z
      <use xlink:href="#PingFangSC-Regular-48" transform="translate(129.296875 0)"/>
     </g>
    </g>
-   <g id="text_47">
+   <g id="text_48">
     <!-- free -->
     <g style="fill: #666666" transform="translate(685.695172 193.46) scale(0.095 -0.095)">
      <use xlink:href="#PingFangSC-Regular-49"/>
@@ -2275,7 +2317,7 @@ z
      <use xlink:href="#PingFangSC-Regular-48" transform="translate(129.296875 0)"/>
     </g>
    </g>
-   <g id="text_48">
+   <g id="text_49">
     <!-- free -->
     <g style="fill: #666666" transform="translate(685.695172 220.86) scale(0.095 -0.095)">
      <use xlink:href="#PingFangSC-Regular-49"/>
@@ -2284,7 +2326,7 @@ z
      <use xlink:href="#PingFangSC-Regular-48" transform="translate(129.296875 0)"/>
     </g>
    </g>
-   <g id="text_49">
+   <g id="text_50">
     <!-- $0.02 -->
     <g style="fill: #191919" transform="translate(731.895187 248.26) scale(0.095 -0.095)">
      <use xlink:href="#PingFangSC-Regular-7"/>
@@ -2294,7 +2336,7 @@ z
      <use xlink:href="#PingFangSC-Regular-15" transform="translate(206.40625 0)"/>
     </g>
    </g>
-   <g id="text_50">
+   <g id="text_51">
     <!-- $0.48 -->
     <g style="fill: #191919" transform="translate(755.246667 275.66) scale(0.095 -0.095)">
      <use xlink:href="#PingFangSC-Regular-7"/>
@@ -2304,7 +2346,7 @@ z
      <use xlink:href="#PingFangSC-Regular-1b" transform="translate(206.40625 0)"/>
     </g>
    </g>
-   <g id="text_51">
+   <g id="text_52">
     <!-- $0.82 -->
     <g style="fill: #191919" transform="translate(767.005003 303.06) scale(0.095 -0.095)">
      <use xlink:href="#PingFangSC-Regular-7"/>
@@ -2314,7 +2356,7 @@ z
      <use xlink:href="#PingFangSC-Regular-15" transform="translate(206.40625 0)"/>
     </g>
    </g>
-   <g id="text_52">
+   <g id="text_53">
     <!-- US$ per home (log) -->
     <g style="fill: #191919" transform="translate(684.626087 108.8) scale(0.105 -0.105)">
      <defs>
@@ -2475,7 +2517,7 @@ z
     </g>
    </g>
   </g>
-  <g id="text_53">
+  <g id="text_54">
    <!-- Recognizing doors and windows: Haiku comes close to Sonnet and Opus at 1/20 to 1/35 of the price -->
    <g style="fill: #191919" transform="translate(16.992 24.42) scale(0.15 -0.15)">
     <defs>
@@ -2812,41 +2854,10 @@ z
     <use xlink:href="#PingFangSC-Semibold-48" transform="translate(4769.265625 0)"/>
    </g>
   </g>
-  <g id="text_54">
+  <g id="text_55">
    <!-- 33 development rooms, one photo per request, low effort. The recognizer changes the outline by less than 3 points; doors and windows by much more. -->
    <g style="fill: #666666" transform="translate(16.992 43.72) scale(0.1 -0.1)">
     <defs>
-     <path id="PingFangSC-Regular-16" d="M 1965 4659 
-C 1530 4659 1178 4538 909 4288 
-C 627 4038 461 3693 422 3251 
-L 941 3251 
-C 973 3558 1075 3795 1254 3962 
-C 1427 4128 1664 4205 1971 4205 
-C 2266 4205 2502 4134 2669 3981 
-C 2822 3840 2906 3642 2906 3386 
-C 2906 3130 2822 2931 2662 2790 
-C 2502 2656 2272 2586 1965 2586 
-L 1613 2586 
-L 1613 2176 
-L 1984 2176 
-C 2304 2176 2547 2106 2726 1952 
-C 2906 1798 2995 1587 2995 1312 
-C 2995 1043 2899 819 2720 640 
-C 2522 454 2259 358 1933 358 
-C 1645 358 1408 442 1216 595 
-C 992 781 870 1056 858 1414 
-L 326 1414 
-C 365 902 544 512 870 243 
-C 1146 26 1498 -90 1933 -90 
-C 2406 -90 2790 45 3085 314 
-C 3373 576 3520 915 3520 1331 
-C 3520 1600 3443 1824 3290 2003 
-C 3149 2182 2944 2310 2675 2394 
-C 3174 2560 3424 2906 3424 3418 
-C 3424 3802 3290 4102 3027 4326 
-C 2758 4550 2400 4659 1965 4659 
-z
-" transform="scale(0.015625)"/>
      <path id="PingFangSC-Regular-59" d="M 32 3309 
 L 1280 0 
 L 1798 0 
@@ -3384,7 +3395,7 @@ z
      <use xlink:href="#maf5e8da021" x="23.4952" y="76.325" style="fill: #257de0; stroke: #257de0; stroke-width: 1.6"/>
     </g>
    </g>
-   <g id="text_55">
+   <g id="text_56">
     <!-- Claude API -->
     <g style="fill: #666666" transform="translate(35.8452 79.65) scale(0.095 -0.095)">
      <defs>
@@ -3455,7 +3466,7 @@ z
      <use xlink:href="#mde202be605" x="108.919497" y="76.325" style="fill: #00b894; stroke: #00b894; stroke-width: 1.6"/>
     </g>
    </g>
-   <g id="text_56">
+   <g id="text_57">
     <!-- Offline model (Apache-2.0) -->
     <g style="fill: #666666" transform="translate(121.269497 79.65) scale(0.095 -0.095)">
      <defs>
@@ -3537,7 +3548,7 @@ z
      <use xlink:href="#m8bfa6913ac" x="266.959419" y="76.325" style="fill: #b8b8b8; stroke: #b8b8b8; stroke-width: 1.6"/>
     </g>
    </g>
-   <g id="text_57">
+   <g id="text_58">
     <!-- No recognition, geometry only -->
     <g style="fill: #666666" transform="translate(279.309419 79.65) scale(0.095 -0.095)">
      <use xlink:href="#PingFangSC-Regular-31"/>

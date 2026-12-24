@@ -79,8 +79,14 @@ def draw_home(ax, t, h, truth=True, labels=True):
             grid = [Point(u, v) for u in np.linspace(lo[0], hi[0], 40) for v in np.linspace(lo[1], hi[1], 40)]
             good = [g for g in grid if free.contains(g) and free.boundary.distance(g) > min(0.85 * r, 0.8)] or [x]
             x = min(good, key=free.centroid.distance)  # near the middle, among the places with enough room
-            name = "" if kind == "BATHROOM" and m["area_m2"] > 12 or r < 0.55 else room_label(kind) + "\n"  # the dataset calls one hall with a bath "bathroom"
-            ax.text(x.x / 0.7, x.y, f"{name}{m['area_m2']:.1f} m²", ha="center", va="center", fontsize=6.4, color=t["ink2"], zorder=5, linespacing=1.25)
+            y0, y1 = free.bounds[1], free.bounds[3]
+            wide = min((c.length for y in (x.y - 0.35, x.y, x.y + 0.35) if y0 < y < y1 for c in [free.intersection(LineString([(lo[0] - 1, y), (hi[0] + 1, y)]))]
+                        for c in getattr(c, "geoms", [c]) if c.distance(x) < 0.4), default=0) / 0.7
+            fits = lambda q: sum(0.6 if ord(k) > 0x2E80 else 0.37 for k in q) < wide  # noqa: E731  # meters that the text covers at this scale
+            full = "" if kind == "BATHROOM" and m["area_m2"] > 12 or r < 0.55 else room_label(kind)  # the dataset calls one hall with a bath "bathroom"
+            name = next((q + "\n" for q in (full, full.split(" + ")[-1], full.split(" + ")[-1].split("/")[0]) if q and fits(q)), "")
+            area = f"{m['area_m2']:.1f}" + (" m²" if fits(f"{m['area_m2']:.1f} m²") else "")
+            ax.text(x.x / 0.7, x.y, name + area, ha="center", va="center", fontsize=6.4, color=t["ink2"], zorder=5, linespacing=1.25)
     for q in h["plan"]["openings"]:
         ax.fill(*T(q["polygon"]).T, color=t["s"][OPEN[q["kind"]]], lw=0, zorder=3)
     if truth:
@@ -93,22 +99,22 @@ def draw_home(ax, t, h, truth=True, labels=True):
 
 
 def fig_homes(theme, prev):
-    H = load("check_homes_offline")
+    H = (load("check_homes_offline") or []) + (load("fresh_homes_offline") or [])  # third and fourth held-out set
     if not H:
         return
     t = THEMES[theme]
     n, nc = len(H), 3
     nr = -(-n // nc)
-    w, h, top = 1180, 175 + 330 * nr, 130
+    w, h, top = 1180, 200 + 330 * nr, 155
     fig, axs = plt.subplots(nr, nc, figsize=(w / 100, h / 100), dpi=100, squeeze=False)
     fig.patch.set_facecolor(t["bg"])
     fig.subplots_adjust(left=0.015, right=0.985, top=1 - top / h, bottom=0.015, wspace=0.04, hspace=0.17)
     iou, area = np.mean([x["iou_mean"] for x in H]), np.mean([abs(x["area_err"]) for x in H])
     heading(fig, t, tr(f"{n} homes the method never saw: mean room overlap {iou:.0%}, floor area off by {area:.1%} on average",
-                       f"{n} 套从未用来调参的房子：房间平均重合度 {iou:.0%}，总面积平均误差 {area:.1%}"),
-            tr("Photos → plan, fully offline. All homes of the last held-out set are shown. Real apartment layouts (Swiss Dwellings, CC BY 4.0), rendered photos, simulated AR drift.",
-               "照片 → 平面图，完全离线。最后一批留出的房子全部列出，没有挑选。户型是真实公寓（Swiss Dwellings，CC BY 4.0），照片为渲染，AR 漂移为模拟。"))
-    legend_keys(fig, t, [(tr("Window", "窗"), t["s"][0], {"marker": "s"}), (tr("Door or passage", "门或门洞"), t["s"][1], {"marker": "s"}), (tr("True room outline", "真实房间轮廓"), t["s"][2], {"marker": "_"})])
+                       f"{n} 套从没见过的房子：房间平均重合度 {iou:.0%}，总面积平均误差 {area:.1%}"),
+            tr("Photos → plan, fully offline. All homes of the last two held-out sets are shown. Real apartment layouts (Swiss Dwellings, CC BY 4.0), rendered photos, simulated AR drift.\nThe current door and window rules had already seen the first eight homes; for doors and windows, only the last five are an unseen test.",
+               "照片 → 平面图，完全离线。最后两批留出的房子全部列出，没有挑选。户型是真实公寓（Swiss Dwellings，CC BY 4.0），照片为渲染，AR 漂移为模拟。\n现在的门窗规则参考过前 8 套；对门窗来说，只有最后 5 套是没见过的测试。"))
+    legend_keys(fig, t, [(tr("Window", "窗"), t["s"][0], {"marker": "s"}), (tr("Door or passage", "门或门洞"), t["s"][1], {"marker": "s"}), (tr("True room outline", "真实房间轮廓"), t["s"][2], {"marker": "_"})], y_px=94)
     for ax in axs.flat:
         ax.axis("off")
     big = 0
@@ -133,8 +139,8 @@ def fig_tiers(theme, prev):
     heading(fig, t, tr("Recognizing doors and windows: Haiku comes close to Sonnet and Opus at 1/20 to 1/35 of the price", "识别门窗：Haiku 只比 Sonnet、Opus 低几个点，价格是它们的 1/20 到 1/35"),
             tr(f"{D['n_rooms']} development rooms, one photo per request, low effort. The recognizer changes the outline by less than 3 points; doors and windows by much more.\nCost is for a home of 8 rooms. “Offline” models run on the same machine and cost nothing per call.",
                f"{D['n_rooms']} 个开发房间，每次请求一张照片，low effort。换识别模型，轮廓重合度相差不到 3 个点，门窗差得多。\n费用按 8 间房的房子计算。“离线”模型在本机运行，没有调用费。"))
-    spec = [("own_iou", tr("Room outline overlap (IoU)", "房间轮廓重合度（IoU）"), (0.85, 0.95), "{:.3f}"), ("door_f1", tr("Doors (F1)", "门（F1）"), (0.4, 1.0), "{:.2f}"),
-            ("window_f1", tr("Windows (F1)", "窗（F1）"), (0.4, 1.0), "{:.2f}"), ("usd_home", tr("US$ per home (log)", "每套房费用（美元，对数）"), (0.004, 2.0), "${:.2f}")]
+    spec = [("own_iou", tr("Room outline overlap (IoU)", "房间轮廓重合度（IoU）"), (0.85, 0.95), "{:.3f}"), ("door_f1", tr("Doors (F1)", "门（F1）"), (0.3, 1.0), "{:.2f}"),
+            ("window_f1", tr("Windows (F1)", "窗（F1）"), (0.3, 1.0), "{:.2f}"), ("usd_home", tr("US$ per home (log)", "每套房费用（美元，对数）"), (0.004, 2.0), "${:.2f}")]
     for ax, (k, title, lim, f) in zip(axs, spec):
         ax.set_xlim(*lim), ax.set_ylim(len(rows) - 0.4, -0.6)
         if k == "usd_home":
