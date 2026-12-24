@@ -1,0 +1,152 @@
+{
+ "home": "examples/home_3b2b",
+ "detector": "gdino_s416",
+ "device": "Apple M6, MPS",
+ "true_area_m2": 83.66,
+ "runs": [
+  {
+   "order": "in order",
+   "net_area_m2": 83.8782,
+   "rooms": {
+    "01_bath": 4.341,
+    "02_kitchen": 10.456,
+    "03_living": 16.333,
+    "04_room": 16.829,
+    "05_bath_2": 1.872,
+    "06_room_2": 12.976,
+    "07_hall": 7.905,
+    "08_room_3": 13.167
+   },
+   "doors": 9,
+   "windows": 7
+  },
+  {
+   "order": "in order",
+   "net_area_m2": 83.8782,
+   "rooms": {
+    "01_bath": 4.341,
+    "02_kitchen": 10.456,
+    "03_living": 16.333,
+    "04_room": 16.829,
+    "05_bath_2": 1.872,
+    "06_room_2": 12.976,
+    "07_hall": 7.905,
+    "08_room_3": 13.167
+   },
+   "doors": 9,
+   "windows": 7
+  },
+  {
+   "order": "in order",
+   "net_area_m2": 83.8782,
+   "rooms": {
+    "01_bath": 4.341,
+    "02_kitchen": 10.456,
+    "03_living": 16.333,
+    "04_room": 16.829,
+    "05_bath_2": 1.872,
+    "06_room_2": 12.976,
+    "07_hall": 7.905,
+    "08_room_3": 13.167
+   },
+   "doors": 9,
+   "windows": 7
+  },
+  {
+   "order": "in order",
+   "net_area_m2": 83.8782,
+   "rooms": {
+    "01_bath": 4.341,
+    "02_kitchen": 10.456,
+    "03_living": 16.333,
+    "04_room": 16.829,
+    "05_bath_2": 1.872,
+    "06_room_2": 12.976,
+    "07_hall": 7.905,
+    "08_room_3": 13.167
+   },
+   "doors": 9,
+   "windows": 7
+  },
+  {
+   "order": "in order",
+   "net_area_m2": 83.8782,
+   "rooms": {
+    "01_bath": 4.341,
+    "02_kitchen": 10.456,
+    "03_living": 16.333,
+    "04_room": 16.829,
+    "05_bath_2": 1.872,
+    "06_room_2": 12.976,
+    "07_hall": 7.905,
+    "08_room_3": 13.167
+   },
+   "doors": 9,
+   "windows": 7
+  },
+  {
+   "order": "in order",
+   "net_area_m2": 83.8782,
+   "rooms": {
+    "01_bath": 4.341,
+    "02_kitchen": 10.456,
+    "03_living": 16.333,
+    "04_room": 16.829,
+    "05_bath_2": 1.872,
+    "06_room_2": 12.976,
+    "07_hall": 7.905,
+    "08_room_3": 13.167
+   },
+   "doors": 9,
+   "windows": 7
+  },
+  {
+   "order": "shuffled, seed 1",
+   "net_area_m2": 82.6565,
+   "rooms": {
+    "01_bath": 4.24,
+    "02_kitchen": 10.268,
+    "03_living": 16.422,
+    "04_room": 17.013,
+    "05_bath_2": 2.049,
+    "06_room_2": 12.577,
+    "07_hall": 7.152,
+    "08_room_3": 12.936
+   },
+   "doors": 9,
+   "windows": 5
+  },
+  {
+   "order": "shuffled, seed 2",
+   "net_area_m2": 81.4179,
+   "rooms": {
+    "01_bath": 3.203,
+    "02_kitchen": 10.295,
+    "03_living": 16.483,
+    "04_room": 16.858,
+    "05_bath_2": 1.986,
+    "06_room_2": 12.667,
+    "07_hall": 6.846,
+    "08_room_3": 13.081
+   },
+   "doors": 11,
+   "windows": 6
+  },
+  {
+   "order": "shuffled, seed 3",
+   "net_area_m2": 83.468,
+   "rooms": {
+    "01_bath": 4.548,
+    "02_kitchen": 10.335,
+    "03_living": 16.263,
+    "04_room": 17.132,
+    "05_bath_2": 2.232,
+    "06_room_2": 12.321,
+    "07_hall": 7.646,
+    "08_room_3": 12.992
+   },
+   "doors": 9,
+   "windows": 7
+  }
+ ]
+}

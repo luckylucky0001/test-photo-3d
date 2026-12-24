@@ -82,7 +82,7 @@ def run(home, a, res, det):
             lost.append(int(r[4:]))  # photographed, but no outline: counts as a room with overlap 0 and as missing area
             continue
         cp.append(np.array(o["cams"])[:, :2, 3]), ct.append(np.array([true[n]["cam2world"] for n in o["names"]])[:, :2, 3])
-        rooms.append(dict(name=r, polygon=o["polygon"], openings=o["openings"], partitions=o.get("partitions", []), ceiling_height_m=o["ceiling_height_m"], cameras=np.array(o["cams"])[:, :2, 3].tolist())), idx.append(int(r[4:]))
+        rooms.append(dict(name=r, polygon=o["polygon"], openings=o["openings"], partitions=o.get("partitions", []), ceiling_height_m=o["ceiling_height_m"], ceiling_seen=o.get("ceiling_seen", True), cameras=np.array(o["cams"])[:, :2, 3].tolist())), idx.append(int(r[4:]))
     if not rooms:
         raise SystemExit(f"{home}: no room has an outline, count this home as failed (overlap 0)")
     H = home_plan(rooms, align=not a.no_align)

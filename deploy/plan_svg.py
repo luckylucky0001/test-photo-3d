@@ -43,7 +43,7 @@ def plan_svg(H, px=70, margin=50, names=None, title=None):
         small = p.area < 3.5
         label = escape((names or {}).get(r["name"], r["name"]))
         s.append(f'<text x="{c[0]:.0f}" y="{c[1]:.0f}" font-size="{11 if small else 14}" text-anchor="middle" fill="{INK}" font-weight="600">{label}</text>')
-        s.append(f'<text x="{c[0]:.0f}" y="{c[1] + (13 if small else 17):.0f}" font-size="{10 if small else 12}" text-anchor="middle" fill="{TEXT}">{p.area:.1f} m²</text>')
+        s.append(f'<text x="{c[0]:.0f}" y="{c[1] + (13 if small else 17):.0f}" font-size="{10 if small else 12}" text-anchor="middle" fill="{TEXT}">{p.area:.1f} m²{" ?" if r.get("check_size") else ""}</text>')
         A, B = q, np.roll(q, -1, 0)
         L = np.linalg.norm(B - A, axis=1)
         sg = np.sign(np.sum(q[:, 0] * np.roll(q[:, 1], -1) - np.roll(q[:, 0], -1) * q[:, 1]))

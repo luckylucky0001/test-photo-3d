@@ -168,7 +168,7 @@ class HomeScan:
                 self.log(f"{name}: {self.problems[name]}, room left out")
                 continue
             if len(o["polygon"]) >= 3:
-                out.append(dict(name=name, polygon=o["polygon"], openings=o["openings"], partitions=o["partitions"], ceiling_height_m=o["ceiling_height_m"], cameras=np.array(o["cams"])[:, :2, 3].tolist()))
+                out.append(dict(name=name, polygon=o["polygon"], openings=o["openings"], partitions=o["partitions"], ceiling_height_m=o["ceiling_height_m"], ceiling_seen=o["ceiling_seen"], cameras=np.array(o["cams"])[:, :2, 3].tolist()))
             else:
                 self.problems[name] = o["problem"]
                 self.log(f"{name}: {o['problem']}, room left out")
@@ -294,6 +294,8 @@ def main():
         labels = {n: re.sub(r"^\d+_", "", n).replace("_", " ").capitalize() for n in S.rooms}
         (a.out / "plan.svg").write_text(plan_svg(H, names=labels))
         log(f"{len(H['rooms'])} rooms, {H['net_area_m2']:.1f} m2; {time.time() - t1:.1f} s in all, {time.time() - t2:.1f} s after the last photo -> {a.out}")
+        if any(r["check_size"] for r in H["rooms"]):
+            log("size uncertain, the ceiling is in no photo (hold the phone upright, or check with a tape): " + ", ".join(r["name"] for r in H["rooms"] if r["check_size"]))
         if H["missing_rooms"]:
             log("not in the plan, enter their size by hand: " + "; ".join(f"{n} ({H['problems'].get(n, 'unknown')})" for n in H["missing_rooms"]))
     finally:

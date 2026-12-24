@@ -24,6 +24,7 @@ from shapely.ops import unary_union
 
 EXTERIOR = 0.30  # drawn thickness of outside walls; photos taken inside cannot measure it (m)
 MAX_WALL = 0.65  # rooms closer than this share a wall (m)
+SMALL_ROOM = 5.0  # m2; below this a room whose ceiling is in no photo gets "check_size"
 
 
 def _edges(poly):
@@ -496,7 +497,7 @@ def home_plan(rooms, align=True):
     """rooms: [{"polygon", "openings": [{wall, start, end, kind, votes, ...}], "name", "ceiling_height_m", "cameras" or "cams"}] in one
     frame, in the order they were photographed. cameras: [x, y] of every photo, cams: their 4x4 poses; without them, space
     that two rooms claim is not resolved. Rooms without an outline are left out and listed under "missing_rooms"; room numbers in
-    the result count the rooms in its "rooms" list."""
+    the result count the rooms in its "rooms" list. check_size: a small room whose ceiling is in no photo, its size is often wrong."""
     t0 = time.time()
     missing = [r.get("name", f"room {k + 1}") for k, r in enumerate(rooms) if len(r["polygon"]) < 3]
     rooms = [{**r, "name": r.get("name", f"room {k + 1}"), "cameras": r.get("cameras") if r.get("cameras") is not None else [[c[0][3], c[1][3]] for c in r.get("cams", [])]}
@@ -537,6 +538,7 @@ def home_plan(rooms, align=True):
     Q = [q + x for q, x in zip(Q, X)]
     Q = [np.array([s for s in q.reshape(-1, 2, 2) if Polygon(p).buffer(0.1).contains(LineString(s))]).reshape(-1, 2) for q, p in zip(Q, P)]
     return dict(rooms=[dict(name=r.get("name", f"room {k + 1}"), polygon=p.tolist(), partitions=Q[k].reshape(-1, 2, 2).tolist(), area_m2=a, ceiling_height_m=r.get("ceiling_height_m"),
+                            check_size=not r.get("ceiling_seen", True) and a < SMALL_ROOM,
                             shift_cm=[float(100 * v) for v in x], turn_deg=float(d)) for k, (r, p, a, x, d) in enumerate(zip(rooms, P, area, X, turn))],
                 openings=joined, walls=[dict(outer=np.array(w.exterior.coords).tolist(), holes=[np.array(h.coords).tolist() for h in w.interiors]) for w in walls],
                 unseen=[np.array(u.exterior.coords).tolist() for u in unseen if u.geom_type == "Polygon"], net_area_m2=float(sum(area)), missing_rooms=missing,

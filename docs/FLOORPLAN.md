@@ -42,7 +42,7 @@ This writes `plan.json` (rooms, walls, doors, windows, areas in meters) and `pla
 3. **Recognition.** A vision model boxes doors, windows and tall furniture in the photos. The boxes are cut with the measured walls, which gives their position and width in meters. Tall furniture is marked so that a wardrobe is not mistaken for a wall. Depth then checks every opening, after the photos that show it have been combined: a window has to lie at least 4 cm behind the wall surface, otherwise it is taken for a picture or a mirror. A "door" that stands 40 cm or more in front of the wall is usually a wardrobe, so it counts only if the next room shows a door there too. Where the wall around the box has no usable depth, a window is dropped, and a door is kept but marked as doubtful unless both rooms show it.
 4. **Outline.** Looking from above, the program separates "inside" from "outside" with a minimum cut: it follows walls that were seen, closes gaps behind furniture, and prefers few corners. Walls can have any direction. This is plain geometry on the CPU, with no trained model and therefore no extra license.
 5. **Home.** Rooms are joined in the AR frame. Drift between consecutive rooms is corrected with doors seen from both sides and wall thickness. If two rooms claim the same space, it goes to the room whose photos were taken there; two rooms joined by a wide opening are split along the wall line between them.
-6. **Doubts are marked.** A door or window with little evidence, such as one seen in only two photos, gets `"confirm": true` in `plan.json` and a dashed outline in the drawing, so the app can ask the user about just those.
+6. **Doubts are marked.** A door or window with little evidence, such as one seen in only two photos, gets `"confirm": true` in `plan.json` and a dashed outline in the drawing, so the app can ask the user about just those. A room under 5 m² whose ceiling is in no photo gets `"check_size": true` and a question mark behind its area: hold the phone upright and photograph it again, or check it with a tape.
 7. **Failures stay small.** A room that cannot be measured is left out and listed under `missing_rooms` with the reason, so the app can ask for its size. The rest of the home is still delivered.
 
 ### The one fix that mattered most
@@ -157,6 +157,21 @@ The app should upload each photo as it is taken. The server then works while the
 * Loading the models takes about 15 s, once, when the server starts.
 * One Mac serves one user at a time at this speed. Several users at once, NVIDIA GPUs and cloud costs were not measured.
 
+## Same photos, same plan?
+
+Yes, as long as the photos arrive in the same order. Tested on the 3B2B example (8 rooms, offline recognition, Mac GPU):
+
+| Test | Result |
+|---|---|
+| Same photos, 6 runs | **Identical every time**: walls, doors, windows and areas |
+| Same photos, order within each room shuffled, 3 runs | Total area 81.4–83.5 m² instead of 83.9 m² (true: 83.7 m²). Rooms above 10 m² change by up to about 5%, the hall (7.9 m²) by up to 13%, the small bathrooms by up to 26%. The number of doors and windows drawn changes by up to two each |
+| Photos only (no AR), 33 rooms, 2 runs | The point clouds are identical in all 33 rooms |
+
+* **Why the order matters:** photos are reconstructed in groups of four in the order they arrive. Neighboring photos see the same walls; a shuffled group may not. The shuffled plans were not all worse (room overlap 0.89 to 0.92, 0.91 in order), but the worst single room was: 32% off instead of 9%.
+* **So the app should number the photos and send them in the order they were taken**, also when uploads finish out of order.
+* **Repeatable is not the same as accurate.** The same photos always give the same errors. New photos of the same home give a slightly different plan.
+* **Not tested:** repeated runs with Claude Haiku, whose answers can vary between calls (this can change doors and windows, and slightly the outline), and whether a different machine or GPU gives exactly the same numbers.
+
 ## How to photograph
 
 The capture matters as much as the model, and the app can guide it:
@@ -164,18 +179,22 @@ The capture matters as much as the model, and the app can guide it:
 * **One AR session for the whole home**, with a "next room" button. Do not restart it between rooms.
 * **Normal rooms: hold the phone sideways, 10–20 photos**, walking along the walls with your back to the wall next to you, so that each photo looks across the room. Capture every corner.
 * **Small bathrooms and storage rooms (under about 6 m²): hold the phone upright and aim at the floor edge and the ceiling edge in turn.** On the 13 rooms that led to this rule (geometry only, groups of four photos) it raised the overlap from 0.67 to 0.87 and cut the median area error from 24% to 9%. New small rooms photographed this way reached 0.81 (second held-out set), 0.88 (third) and 0.81 (fourth, with one failed room counted as 0). All overlaps in this paragraph compare each room on its own; with its position in the assembled home included, as in the results above, the last three are 0.76, 0.83 and 0.79. In rooms above 6 m² the same style is worse (0.87 against 0.93), because each photo covers less wall.
-* **Closets of 1–1.5 m²: let the user type in the size.** The phone is half a meter from every wall and sees almost nothing but blank surface. In the scoring runs the program now reports the three smallest rooms (0.66–1.06 m²) as unmeasurable; that check was added because of them. In the fourth set it reported one new room, a storage room of 2.2 m². The limit is not sharp: depending on a floor height error of 4 cm, a 1.13 m² closet is either reported as unmeasurable or drawn 46% too large without a warning. Of four rooms of 1.1–1.5 m², three came out 29–46% off without a warning, and so did one bathroom of 2.5 m² (30%). In the fourth set, two storage rooms of 1.5 m² were about 8% off or less, but a 1.7 m² bathroom came out 46% too small, and a 5.2 m² corridor 62% too large on its own (21% in the assembled home), both without a warning. Let the user check the size of every very small room.
+* **Closets of 1–1.5 m²: let the user type in the size.** The phone is half a meter from every wall and sees almost nothing but blank surface. In the scoring runs the program now reports the three smallest rooms (0.66–1.06 m²) as unmeasurable; that check was added because of them. In the fourth set it reported one new room, a storage room of 2.2 m². The limit is not sharp: depending on a floor height error of 4 cm, a 1.13 m² closet is either reported as unmeasurable or drawn 46% too large without a warning. Of four rooms of 1.1–1.5 m², three came out 29–46% off without a warning, and so did one bathroom of 2.5 m² (30%). In the fourth set, two storage rooms of 1.5 m² were about 8% off or less, but a 1.7 m² bathroom came out 46% too small, and a 5.2 m² corridor 62% too large on its own (21% in the assembled home); neither was flagged in that run.
+* **When the ceiling is in no photo, the program now says so** (`check_size`). On the 33 earlier homes this marks 31 of 250 measured rooms: they are 17.9% off on average, the others 5.7%, and 13 of the 29 rooms that are more than 15% off are among them. On the five new homes it marks one of 43, the bathroom that came out 47% too small. This rule was picked after looking at those five homes, so it still needs an unseen test. A broader rule that also marked every room under 3 m² was tried first and dropped: on the new homes 7 of its 8 marks were on rooms within 15%. **Errors in larger rooms are not detected**; none of the signals tried predicts them reliably. Let the user check the size of every very small room.
 * **One straight photo of every door.** Doors seen only at a shallow angle are the ones that get missed.
 * **1× camera only.** Turn off the ultra-wide lens.
 
 ## Without AR
 
-Photos and focal length alone are not enough. With rendered photos of 33 rooms:
+Photos and focal length alone are not enough. With rendered photos of 33 rooms (16.5 m² on average), recognition by Claude Haiku:
 
-| What the user provides | Rooms within 5% of the true area | Rooms more than 15% off |
-|---|---|---|
-| Photos only | 3 of 33 | 15 of 33 |
-| Photos + exact ceiling height | 14 of 33 | 10 of 33 |
+| What the user provides | Area error, average | Median | Worst | Rooms within 5% | Rooms more than 15% off |
+|---|---|---|---|---|---|
+| Photos only | 20.6% | 10.9% | −63% to +77% | 3 of 33 | 15 of 33 |
+| Photos + ceiling height (1.5 cm error) | 21.4% | 6.6% | −39% to +167% | 14 of 33 | 10 of 33 |
+| **Photos + AR, same rooms** | **4.9%** | **2.9%** | −18% to +11% | **24 of 33** | 2 of 33 |
+
+Without AR some rooms come out too large and others too small. All 33 together are only 1.6% off because the errors cancel out; that says nothing about a single room.
 
 The rooms also cannot be joined into a home, because each one has its own coordinate system. AR stays a requirement.
 
